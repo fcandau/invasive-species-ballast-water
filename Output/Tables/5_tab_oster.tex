@@ -1,0 +1,47 @@
+\begin{tabular}{l*{3}{c}}
+\hline\hline
+            &\multicolumn{3}{c}{\textbf{OLS (Conley SE)}}\\\cmidrule(lr){2-4}
+            &\multicolumn{1}{c}{Panel A}&\multicolumn{1}{c}{Panel B}&\multicolumn{1}{c}{Panel C}\\
+            &\multicolumn{1}{c}{Occurrence}&\multicolumn{1}{c}{Shannon H$'$}&\multicolumn{1}{c}{New Arrivals}\\
+\hline
+\multicolumn{4}{l}{\textit{Controlled regression (treatment + controls + FE)}}\\[0.3em]
+$\hat{\beta}$ (controlled)&    -0.1101\sym{***}&              0.0002&      -0.0720\sym{*}\\
+            &            (0.0249)&            (0.0215)&            (0.0421)\\
+[0.3em]
+$\tilde{R}^2$ (controlled)&              0.0022&              0.0184&              0.0043\\
+[0.8em]
+\multicolumn{4}{l}{\textit{Uncontrolled regression (treatment + FE only)}}\\[0.3em]
+$\hat{\beta}$ (uncontrolled)&             -0.1033&              0.0011&             -0.0682\\
+            &            (0.0205)&            (0.0219)&            (0.0430)\\
+[0.3em]
+$\tilde{R}^2$ (uncontrolled)&              0.0002&              0.0000&              0.0003\\
+[0.8em]
+\multicolumn{4}{l}{\textit{Oster (2019) diagnostics}}\\[0.3em]
+$R^2_{\max} = \min(1,\, 1.3 \times \tilde{R}^2)$&              0.0029&              0.0239&              0.0056\\
+[0.3em]
+$\delta$&              -47.63&                0.67&              -58.35\\
+[0.3em]
+$\beta^*(\delta=1)$&             -0.1125&             -0.0001&             -0.0733\\
+[0.3em]
+Identified set&  [-0.1125, -0.1101]&   [-0.0001, 0.0002]&  [-0.0733, -0.0720]\\
+[0.5em]
+Observations&              19,871&               1,777&               2,115\\
+\hline\hline
+\end{tabular}
+% Oster (2019) coefficient stability test for D2 OLS specification.
+% Sample: all non-US ports (Partners + Neighbors), matching Table 2 columns 2 and 4.
+% Treatment variable: nb_bwts (count of BWTS-equipped vessels from the US).
+% Controls: sea surface temperature, bathymetry.
+% Uncontrolled regression: treatment + FE only.
+% Controlled regression: treatment + controls + FE (same as Table 2 OLS).
+% R² is within R² (variation explained by regressors after absorbing FE),
+% per Oster (2019, Section 3.3) recommendation for models with FE.
+% R²_max = min(1, 1.3 × R²_controlled), per Oster (2019, Table 3) calibration.
+% delta: selection on unobservables relative to observables needed to
+%   explain away the coefficient. |delta| > 1 indicates robustness.
+% beta*(delta=1): bias-adjusted coefficient under proportional selection.
+% Identified set: [beta_controlled, beta*(delta=1)].
+% If the identified set excludes zero, the result survives the Oster test.
+% Conley spatial HAC SE (500 km Bartlett kernel).
+% Panel A: country + year + species FE. Panels B--C: country + year FE.
+% * p<0.10, ** p<0.05, *** p<0.01.

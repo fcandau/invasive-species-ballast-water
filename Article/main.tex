@@ -1,0 +1,745 @@
+\documentclass[12pt]{article}
+
+\usepackage{mathpazo}
+\usepackage{amsmath}
+\usepackage{floatrow}
+\usepackage[natbib=true,style=authoryear,sorting=nyt, uniquelist=false,maxbibnames=9,maxcitenames=2]{biblatex}
+\addbibresource{ballast_litterature.bib}
+\usepackage[a4paper, total={6in, 8in}]{geometry}
+%\linespread{1.5}
+\usepackage{epstopdf}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{dcolumn}
+\usepackage{caption,subcaption}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{pifont}
+\newcommand{\cmark}{\ding{51}}  % coche
+\newcommand{\sym}[1]{\ifmmode^{#1}\else\(^{#1}\)\fi}
+\definecolor{redfab}{rgb}{0.6, 0.0, 0.0}
+\usepackage[colorlinks=true, linkcolor=redfab, citecolor=redfab, urlcolor=black]{hyperref}
+\usepackage{etoolbox}
+\AtBeginEnvironment{tabular}{\fontsize{10}{12}\selectfont}
+
+\usepackage{bbm}
+\usepackage{rotating}
+\usepackage{pdflscape}
+\counterwithout{figure}{section}
+
+\setlength{\footnotesep}{10pt}
+
+\begin{document}
+\title{Clean Ports, Exported Invasions? The U.S. Ballast Water Management Act}
+\author{\large F. Candau,\thanks{UPPA E2S, TREE, France. fabien.candau@univ-pau.fr}\thanks{We would like to express our gratitude to all the participants of several seminars for their comments (RITM, BSE, TREE) as well as participants at the 29th Annual Conference of the EAERE and at the Conference of the International Association of Maritime Economists at Bergen.
+We are grateful for the excellent working conditions provided by Paris Saclay and Pompeu Fabra University. Finally, we thank the Region Nouvelle-Aquitaine and the UPPA (project PORTeur) for funding this research.} \large F. Lafferrere,\thanks{UPPA E2S, TREE, France.}
+\large J. Schlick\thanks{Paris Saclay, RITM, France.}}
+
+\maketitle
+
+\begin{abstract}
+Does ballast-water regulation reduce marine invasive species? We study the U.S. Ballast Water Management Act (2012), which permits two compliance margins: mid-ocean exchange and onboard treatment. Exchange-based compliance (2007--2015) did not reduce invasions: after controlling for pre-existing trends, ballast-water exchange increased IAS occurrence at both U.S. and neighboring ports. By contrast, treatment-based compliance (2015--2019) delivers ecological improvement: each additional BWTS-equipped vessel reduces expected IAS occurrence at partner ports by approximately 5\%. The technology of compliance---not the existence of regulation---drives the policy's ecological effectiveness.
+\end{abstract}
+
+\medskip
+\noindent\textbf{JEL codes:} Q56, Q58, F18, R41
+
+\smallskip
+\noindent\textbf{Keywords:} invasive species, ballast water, environmental regulation, maritime trade, difference-in-differences
+
+
+\section{Introduction}
+
+Ballast water discharged by commercial vessels is one of the main pathways through which marine Invasive Alien Species (IAS)\footnote{The International Union for Conservation of Nature (IUCN) defines IAS as ``an alien species which becomes established in natural or semi-natural ecosystems or habitat'' and which ``is an agent of change that threatens native biological diversity.''} cross biogeographic boundaries \parencite{Kim2022}. Ships take on seawater for stability, carry it across oceans, and release it in distant ports together with bacteria, plankton, invertebrates, and larval stages that can colonize recipient ecosystems \parencite{Molnar2008,Seebens2017}. The economic costs are large: IAS damage fisheries, aquaculture, tourism, and coastal infrastructure, with global estimates running into billions of dollars annually \parencite{Bax2003,Pimentel2005,Cuthbert2021}. Regulation is therefore necessary---but it is also costly. Installing a ballast-water treatment system (BWTS) on a single vessel runs between \$1 and \$5 million, a cost ultimately borne by shipowners, freight rates, and consumers. Whether that expense reduces biological invasions or merely adds a compliance burden is an open empirical question.
+
+This paper addresses the question of whether the U.S. Ballast Water Management Act, adopted in 2012, effectively reduces invasive species---and whether its ecological incidence extends beyond U.S. borders. The Act permits two compliance margins with sharply different spatial predictions. Under exchange-based compliance (D1), vessels replace coastal ballast with mid-ocean water before discharging in port. Under treatment-based compliance (D2), vessels install BWTS that kill or remove organisms before discharge. Exchange was the dominant compliance strategy between 2012 and 2015; treatment adoption begins in 2015 and increases steadily thereafter (Figure~\ref{fig:switcher_graph}). We exploit this sequencing to study whether exchange and treatment differ in their ecological effectiveness at U.S. ports, and whether each margin generates transboundary externalities---positive or negative---at foreign ports along U.S.-connected shipping corridors.
+
+A biological and engineering literature evaluates BWTS technologies under laboratory conditions \parencite{Bradie2018,HessErga2019,Lakshmi2021}, and a growing body of work links maritime trade to marine invasions \parencite{Bax2003,Molnar2008,Seebens2017,LevineDAntonio2003}. An environmental economics literature has examined how trade patterns shape invasion risk and how trade policy can reduce unintentional introductions \parencite{McAuslandCostello2004,CostelloSpringbornMcAuslandSolow2007}, but no study has used econometric methods to estimate the realized ecological consequences of ballast-water regulation at the port-policy level. The cross-border incidence of the policy---whether exchange displaces IAS toward neighboring countries or treatment generates positive spillovers at partner ports---has not been examined. The maritime-economics literature documents how environmental regulation reshapes vessel routing and fleet composition \parencite{Behrens2006,Behrens2011,Brancaccio2020,Ganapati2024,Ducruet2024}, but has not connected these behavioral responses to ecological outcomes.
+
+We make three contributions. First, we find no evidence that ballast-water exchange reduced IAS at U.S. ports: after controlling for pre-existing trends, the post-2012 increase in exchange raised IAS occurrence and lowered community evenness at both U.S. and neighboring ports. This finding is consistent with a mechanism emphasized in the ecology literature considering that mid-ocean water is not sterile, and residual organisms survive the exchange process \parencite{Gerhard2019}. Exchange-based compliance, though mandated and costly, did not deliver the intended ecological benefit. Second, we show that treatment-based compliance (2015--2019) delivers ecological improvements. At partner ports, BWTS-equipped vessels from the U.S. generate positive cross-border spillovers, with fewer IAS occurrences at ports receiving more treated vessels. In the U.S., ports with more active exchange-based management record better ecological outcomes during the transition, though this cross-sectional pattern reflects selection among actively managed ports rather than a causal benefit of exchange itself. The contrast between the two regimes indicates that the technology of compliance matters. Third, we assemble a novel dataset linking voyage-level ballast-water management reports (NBIC), global invasive-species occurrence records (WRiMS), and vessel movement data (Lloyd's List Intelligence) to construct port-level IAS measures and treatment exposure for over 900 ports worldwide. To our knowledge, no prior study has combined ballast-water management data with global IAS occurrence at this geographic scale.
+
+Section~2 presents the institutional background. Section~3 describes the data. Section~4 estimates the effect of exchange on IAS over 2007--2015. Section~5 documents BWTS adoption and vessel reallocation. Section~6 estimates the effect of treatment exposure on IAS over 2015--2019. Section~7 concludes.
+
+
+\section{Background}
+
+The U.S. Coast Guard finalized its ballast-water management rule in 2012, establishing discharge standards for living organisms in ballast water released in U.S. waters.\footnote{See the Federal Register notice ``Standards for Living Organisms in Ships' Ballast Water Discharged in U.S. Waters'' (2012): \url{https://www.federalregister.gov/documents/2012/03/23/2012-6579/standards-for-living-organisms-in-ships-ballast-water-discharged-in-us-waters}.} The rule permits two compliance margins---exchange (D1) and treatment (D2)---that generate distinct spatial predictions for IAS risk. This section describes each margin and the empirical patterns they imply.
+
+\subsection{Exchange-based compliance (D1)}
+
+Under D1, vessels replace coastal ballast water with open-ocean water before discharging in port (typically targeting 95\% tank-volume replacement; see \textcite{Miller2011}). This reduces the density of coastal organisms in discharged ballast but necessarily entails mid-ocean discharge, so that some biological material is released along the vessel's approach route rather than at the destination port.
+
+The spatial implication is that if exchange occurs within neighboring countries' Exclusive Economic Zones (EEZs), it can generate transboundary externalities. Figure~\ref{fig:D1_map} shows that U.S.-bound vessels routinely exchange ballast water within the EEZs of Caribbean and Central American countries. Descriptive evidence confirms the relevance of this behavior; for several EEZs, U.S.-bound traffic represents a disproportionate share of the passing fleet, and exchange volumes shifted from U.S. waters toward neighboring EEZs after 2012 (Figures~\ref{fig:45line}--\ref{fig:BW_discharge_graph}, \hyperref[app:B]{Appendix~B}). The D1 analysis therefore estimates IAS outcomes both in U.S. ports and in neighboring ports along these approach routes.
+
+A further complication is that exchange efficacy depends on environmental gradients. Exchange substantially reduces introduction risk when organisms face strong salinity or temperature shocks, but is less effective when gradients are weak; residual water and sediments in tanks are never fully eliminated \parencite{Gerhard2019}. The net ecological effect of exchange is therefore an empirical question.
+
+\begin{figure}[H]
+\begin{centering}
+\caption{BWE map in U.S. and neighboring countries\protect\label{fig:D1_map}}
+\par\end{centering}
+\centering{}\includegraphics[width=0.8\textwidth]{../Output/Figures/map_d1_2.png}
+\begin{flushleft}
+    {\footnotesize Note: Black dots show ballast-water exchange (BWE) discharges by vessels bound for the United States, within U.S. coastal waters and neighboring EEZs. U.S. ports are in red; neighboring ports in blue. Map depicts the D1 analysis period (2007--2015).}
+\end{flushleft}
+\end{figure}
+
+\subsection{Treatment-based compliance (D2)}
+
+Under D2, ballast water must meet biological concentration limits before discharge, which in practice requires installing a ballast-water treatment system (BWTS).\footnote{See 33 CFR \S 151.2080 for the USCG penalty structure: civil penalties up to \$35{,}000 per violation per day (\url{https://www.law.cornell.edu/cfr/text/33/151.2080}).} Unlike exchange, treatment reduces biological pressure in the ballast stream itself, so that treated vessels discharge cleaner water at every subsequent port of call---generating potential positive spillovers abroad.
+
+BWTS adoption was effectively absent in U.S. arrivals before 2015 and then increased steadily, as shown in Figure~\ref{fig:switcher_graph}. This timing creates a natural separation: 2007--2015 captures the exchange-dominant period, while 2015--2019 captures treatment adoption. The IMO BWM Convention, which entered into force in September 2017, reinforced D2 incentives globally by tying BWTS installation to ships' certificate renewal schedules.\footnote{See IMO, ``Implementing the BWM Convention'': \url{https://www.imo.org/en/mediacentre/hottopics/pages/implementing-the-bwm-convention.aspx}.}
+
+\begin{figure}[H]
+\begin{centering}
+\caption{Share of vessels with Ballast Water Treatment System (in \%, by type)\protect\label{fig:switcher_graph}}
+\par\end{centering}
+\centering{}\includegraphics[width=0.8\textwidth]{../Output/Figures/2_stat_desc.png}
+\begin{flushleft}
+    {\footnotesize Note: Share of vessels with an effectively used BWTS among all vessels entering U.S. ports, 2012--2023. Each vessel is counted from the date of first effective BWTS use or, for untreated vessels, from the date of its first observed trip.}
+\end{flushleft}
+\end{figure}
+
+\section{Data}
+
+This paper combines three main data sources. First, we use occurrence records of introduced marine species from the World Register of Introduced Marine Species (WRiMS), a thematic sub-register of the World Register of Marine Species (WoRMS) that compiles expert-validated information on marine species introduced beyond their native range through human activities.\footnote{WRiMS is accessible through the WoRMS platform (\texttt{marinespecies.org/introduced}). It records introduced species and associated distribution information and explicitly excludes purely natural colonizations (i.e., range expansions not attributed to human-mediated introductions).} Second, we use ship-level ballast-water management reports from the U.S. National Ballast Information Clearinghouse (NBIC), which collects and standardizes ballast-water management reporting forms submitted to the U.S. Coast Guard.\footnote{NBIC was established in 1997 pursuant to the National Invasive Species Act of 1996. The stated aims include quantifying amounts and origins of ballast water discharged in U.S. coastal systems and documenting whether ballast water underwent open-ocean exchange or alternative treatment.} Third, to characterize post-installation routing patterns of ships equipped with ballast-water treatment systems (BWTS) beyond U.S. waters, we link NBIC-identified vessels to port-to-port movement records from Lloyd's List Intelligence (LLI) over the period covered by our license.
+
+All spatial operations (buffers and spatial joins) are performed using geographic coordinates in a common reference system. Port locations are harmonized across sources (NBIC and LLI) using unique vessel identifiers (IMO/MMSI) and standardized port names; ambiguous cases are resolved by manual checks when necessary.
+
+\subsection{Dependent Variables}
+
+\subsubsection{Marine Invasive Alien Species (IAS)}
+
+Our invasive-species outcomes are based on WRiMS occurrence information for introduced marine species. WRiMS identifies species that have been introduced deliberately or accidentally by human activities into areas outside their native distribution, and it excludes natural dispersal-based range extensions. The WRiMS information is directly linked to WoRMS taxonomy, which improves nomenclatural consistency across time and data providers.
+
+WRiMS provides occurrence information at multiple spatial resolutions (e.g., georeferenced points, countries/areas, and broader marine regions). We structure our analysis around marine ecoregions as defined by the Marine Ecoregions of the World (MEOW) classification.\footnote{MEOW provides a nested biogeographic classification of coastal and shelf waters into 232 ecoregions (within provinces and realms) designed to capture relatively homogeneous ecological and evolutionary conditions in nearshore marine environments.} Eco-regions are preferable to administrative boundaries in our setting because they are designed to reflect underlying biogeographic similarity, which is relevant for establishment risk.
+
+To obtain port-level measures, we overlay each port with a 30 km buffer and retain WRiMS occurrence locations that fall within this radius.\footnote{The 30 km radius is intended to capture the near-port coastal environment that is most plausibly affected by port calls and ballast-water operations, while remaining narrow enough to preserve spatial variation across ports.} The raw data contain multiple observation-locations within each port buffer; we collapse the data to the (port, species, year) level before estimation, summing occurrence counts and averaging environmental controls across locations (see Section~4.1.1 for details). Each observation in the estimation panel is therefore indexed by $(i, s, t)$. When buffers overlap between nearby ports, occurrence locations are assigned consistently using a deterministic rule (e.g., nearest port centroid), and the rule is held fixed across all years to avoid time-varying assignment.
+
+We construct three IAS outcomes that capture distinct ecological dimensions.\footnote{See \hyperref[app:A]{Appendix~A}, Tables~\ref{tab:stat_desc_D1}--\ref{tab:stat_desc_D2}, for summary statistics; Figures~\ref{fig:dep_var_dist}--\ref{fig:panel_complete} for distributions.}
+First, \emph{occurrence} counts the total number of records of species $s$ within the 30~km buffer of port $i$ in year $t$ (summed across observation-locations; see Section~4.1.1). This measures the stock of established IAS (the cumulative footprint of past introductions) and reflects the size of the resident invasive community. Second, the \emph{Shannon diversity index} $H' = -\sum_s p_s \ln(p_s)$, where $p_s$ is the relative abundance of species $s$ in the port's invasive community \parencite{Shannon1948}, measures compositional evenness at the port-year level. A high $H'$ indicates that many species contribute equally to the community; a low $H'$ indicates dominance by a few species. As a community-level measure, the Shannon index captures ecological restructuring that occurrence alone cannot detect. Third, the \emph{new arrivals} variable counts the species detected for the first time at a port in a given year, aggregated to the port-year level. This captures the flow of new introductions: a policy that intercepts organisms in transit should reduce first detections, while a policy that displaces organisms should increase them.
+
+As with most global occurrence compilations, WRiMS outcomes reflect a combination of ecological processes and observation effort. Invasion records are subject to geographic and temporal reporting heterogeneity (e.g., more monitoring and expert reporting in higher-income contexts), and the database does not capture species that expand their range through natural dispersal mechanisms. We address these limitations econometrically by combining fixed effects (port, species, and year) with local environmental controls; nevertheless, we interpret the estimates as relationships in observed occurrences rather than a complete census of introductions.
+
+\subsubsection{Adoption of Ballast-Water Treatment Systems (BWTS)}
+
+To analyze BWTS adoption at the vessel level, we draw on NBIC ballast-water management reports. The NBIC data include, for each vessel voyage to U.S. waters, reported ballast-water uptake and discharge volumes, management method (open-ocean exchange or treatment), and---when applicable---information on installed treatment systems.
+
+A key empirical requirement is to distinguish the presence of an installed BWTS from its effective operational use. We track each vessel over time and define the BWTS as effectively used from the first period in which voyage reports indicate treatment and no longer report mid-ocean exchange. This operational date determines the ``treated'' status in the empirical analysis. We also identify vessels that never transition to BWTS use during our observation window, i.e., vessels that continue to report exchange-based management.
+
+NBIC does not record ports visited outside U.S. waters. To analyze the routing of BWTS-equipped vessels toward U.S. partner ports, we link NBIC-identified vessels to Lloyd's List Intelligence (LLI) port-call movements for the period covered by our license (2016--2021, May--October). LLI provides port-to-port movement records and vessel identifiers (IMO, MMSI), allowing us to reconstruct international itineraries.\footnote{See Map~\ref{map:routes} for reconstructed maritime routes and Map~\ref{map:lloyds} for the set of ports observed with LLI (\hyperref[app:B]{Appendix~B}). \textcite{Ducruet2018} provides a detailed description of this class of port-call data, and \textcite{Ducruet2024} discusses long-run historical patterns.}
+
+\subsection{Explanatory Variables}
+
+\subsubsection{Ballast water exchanged and discharged ($BWE_{it}$)}
+
+A central explanatory variable in the analysis of Regulation D1 is the amount of ballast water managed via exchange and subsequent discharge. We construct this measure from NBIC voyage-level reports, which record (i) the amount and source location of ballast water taken onboard, (ii) the location and volume of any open-ocean exchanges, and (iii) the location and volume of ballast water discharged in port.
+
+NBIC distinguishes between (a) ballast water that is exchanged (i.e., coastal source water replaced in the open ocean) and (b) ballast water discharged that originates from open-ocean uptake after exchange. While the regulatory premise is that open-ocean water is lower risk, prior work emphasizes that residual organisms and sediments can remain in tanks and be discharged even when open-ocean exchange is performed (see \textcite{Gerhard2019} for a review). Accordingly, our baseline measure $BWE_{it}$ aggregates these two reported volumes to capture the total ballast-water volume managed through exchange and subsequently discharged in the vicinity of port $i$ in year $t$ (consistent with the construction described in the empirical section).
+
+For neighboring countries, we use NBIC to identify voyages bound for the United States that report open-ocean exchange within foreign waters proximate to ports located along direct maritime approaches to the U.S. We then compute the volume of ballast water exchanged within a 30 km buffer around these neighboring ports. Throughout the paper, ``neighbors'' refers to ports in countries located close to the U.S. maritime border and near direct shipping routes to U.S. ports; the list of countries is provided in \hyperref[app:A]{Appendix~A} (Table~\ref{tab:subsample_neighbors}).
+
+\subsubsection{Ballast water exchange volume (D2, U.S. ports)}
+
+For the D2 analysis in U.S. ports, we retain the same explanatory variable and data source as in the D1 analysis: the total volume of ballast water managed via exchange ($BWE_{it}$), constructed from NBIC voyage reports. This ensures full comparability across the two compliance periods. The D2 period covers 2015--2019, during which BWTS adoption increases steadily while exchange volumes continue to be reported for non-treated vessels. The identifying variation comes from within-port changes in BWE volume across years, as ports gradually shift from exchange-managed to treatment-managed ballast water. Note that $BWE_{it}$ captures the \emph{exchange} margin of ballast-water management; it does not directly measure BWTS adoption. We also estimate a specification using the count of BWTS-equipped vessels as an alternative treatment variable, but within-port variation in vessel counts is insufficient to identify significant effects in either OLS or PPML after absorbing port and year fixed effects (Table~\ref{tab:BWTS_US}, \hyperref[app:C]{Appendix~C}).
+
+\subsubsection{Control variables: environmental conditions}
+
+Because establishment and detection of introduced species depend on local environmental conditions, we control for sea surface temperature and bathymetry. These variables are initially observed at the observation-location level within each port buffer, merged to the WRiMS occurrence locations using gridded oceanographic products commonly used in marine ecology and biogeography, and then averaged across locations within each (port, species, year) cell during the collapsing step (Section~4.1.1). After this aggregation, both controls vary at the port-year level. Sea surface temperature captures key physiological constraints and can influence survival during transport and following discharge. Bathymetry (depth and seafloor topography) is relevant because coastal depth profiles can shape nearshore circulation and habitat suitability; prior work links invasion outcomes and ballast-mediated risk to coastal depth and exchange conditions \parencite{McCollin2007}.
+
+\subsubsection{Vessel traffic control (D1, U.S. ports)}
+
+Ballast-water exchange is correlated with the total volume of shipping traffic at a port: ports receiving more overseas vessel arrivals mechanically receive more ballast water, including more exchanged water. To isolate the BWE treatment channel from the general shipping-intensity channel---which encompasses hull fouling, cargo-associated organisms, and other non-ballast pathways---we control for the number of overseas vessel arrivals at each U.S. port-year in the D1 regressions. This count is constructed from NBIC voyage records by tallying all overseas-transit vessel arrivals at each port in each year. Since the D1 model is estimated by PPML, which specifies a multiplicative conditional mean $E[Y|X] = \exp(X'\beta)$, all regressors---including the vessel arrival count---enter in levels, consistent with the exponential link function.
+
+
+\section{The Effects of Ballast Water Exchanges}
+
+\subsection{Empirical strategy}
+
+To examine how ballast-water management under Regulation D1 is associated with IAS outcomes in U.S. ports and in neighboring ports along main routes to the United States, we estimate the following trend-adjusted fixed-effects specification over the period 2007--2015:
+\begin{multline}
+\text{IAS}_{sit} = \exp\!\Big(\beta_{1}\big(\text{Post2012}_{t}\times \text{BWE}_{it}\big) + \beta_{2}\, \text{BWE}_{it} \\
+ + \beta_{3}\big(\text{Year}_{t}\times \text{BWE}_{it}\big) + Z_{it}'\gamma + f_{i} + f_{t} + f_{s}\Big)\cdot \eta_{sit}.
+\label{eq:d1}
+\end{multline}
+The linear $\text{Year} \times \text{BWE}$ interaction absorbs any pre-existing trend in the BWE--IAS relationship, so that $\hat{\beta}_1$ measures the discrete break at 2012 net of any linear drift ($\beta_3$). A baseline specification without this trend control is reported in Table~\ref{tab:D1_baseline} (\hyperref[app:C]{Appendix~C}).
+
+The dependent variable $IAS_{sit}$ measures the occurrence of invasive species $s$ observed in year $t$ within a 30~km buffer around port $i$, collapsed to the (port, species, year) level as described in Section~3. We stop the analysis in 2015 because BWTS begin to be used thereafter (Figure~\ref{fig:switcher_graph}), making it difficult to isolate the exchange channel. We begin the analysis in 2007 rather than at the start of the available OBIS data (2005) because the earliest years exhibit left-censoring artifacts in first-detection measures: species that were already present but unrecorded before the start of the observation window are mechanically classified as ``new'' in early years, inflating new-arrival counts.\footnote{This left-censoring concern is standard in the invasion-ecology literature when constructing first-detection measures from occurrence databases with a fixed start date.} $Post2012_t$ equals one for years $t \geq 2012$ and zero otherwise. $BWE_{it}$ is the total volume of ballast water managed via exchange and subsequently discharged in the vicinity of port $i$ in year $t$, measured in millions of metric tons. The interaction $Post2012_t \times BWE_{it}$ allows the association between ballast-water activity and IAS to shift after the 2012 regulation.
+
+The vector $Z_{it}$ includes sea surface temperature and bathymetry---both averaged across observation-locations within the port buffer (Section~3)---and, for U.S. ports, the number of overseas vessel arrivals at port $i$ in year $t$ and GBIF survey effort (the count of datasets recording species observations within the port buffer). All controls vary at the port-year level. Vessel arrivals separate the BWE treatment effect from general shipping intensity, which encompasses hull fouling and cargo-associated pathways unrelated to the ballast-water management regime. Survey effort controls for temporal variation in monitoring intensity, since WRiMS occurrence records reflect both ecological processes and reporting effort. For neighbor ports, NBIC data are not available, so vessel arrivals and survey effort are not included; $Z_{it}$ contains only sea surface temperature and bathymetry. As a robustness check, we add GBIF survey effort to the neighbor specification (Table~\ref{tab:D1_survey}, \hyperref[app:C]{Appendix~C}).
+
+The regression includes port ($f_i$), year ($f_t$), and---in Panel~A---species ($f_s$) fixed effects. Standard errors are clustered at the port level (45 clusters for the U.S., 194 for neighbors).
+
+We estimate Equation~\ref{eq:d1} by both OLS and Poisson Pseudo-Maximum Likelihood (PPML). The OLS specification uses $\log(BWE_{MT}+1)$ as the treatment variable. PPML specifies the conditional mean as $E[IAS_{sit} \mid \cdot] = \exp(X_{sit}'\beta)$ and is consistent under correct specification of the conditional mean, regardless of the true distribution of the dependent variable \parencite{SantosSilva2006}. Because PPML uses an exponential link function, all regressors enter in levels.\footnote{Table~\ref{tab:subsample_diag} in \hyperref[app:A]{Appendix~A} reports cluster counts, singleton diagnostics, and overdispersion ratios for all five estimation samples.}
+
+The coefficient of interest is $\beta_1$, which captures the post-2012 change in the association between BWE and IAS outcomes. The identifying variation comes from within-port changes in the BWE--IAS relationship before versus after 2012, net of common annual shocks (year FE) and stable port and species differences (port and species FE). The identifying assumption is that, absent the 2012 policy, the within-port association between BWE and IAS would have remained stable over time. This assumption would be violated if, for example, trade composition or monitoring effort changed differentially across high- and low-BWE ports at the same time as the 2012 regulation.
+
+A natural question is what variation drives $\beta_1$ in a specification with continuous treatment intensity. Following \textcite{CallawayGoodmanBaconSantAnna2024}, Equation~\ref{eq:d1} is a continuous-treatment difference-in-differences design in which BWE measures the dose and $Post2012$ marks the policy regime. The coefficient of interest captures the average causal response of IAS to an additional unit of exchange-managed ballast water in the post-2012 period, relative to the pre-2012 association, under a parallel trends assumption generalized to continuous doses: absent the 2012 regulation, the within-port relationship between BWE and IAS would have evolved identically across ports regardless of their BWE level. A positive $\beta_1$ therefore means that ports more exposed to the exchange regime experienced worse ecological outcomes after the mandate---not that a physical ton of ballast water became inherently more damaging. Two institutional channels may nonetheless contribute to a change in the per-unit ecological footprint. First, \hyperref[app:B]{Appendix~B} documents that exchange volumes shifted from U.S.\ coastal waters toward neighboring EEZs after 2012 (Figure~\ref{fig:BW_discharge_graph}), and exchange performed closer to coastlines is less effective because replacement water carries higher coastal plankton densities \parencite{Gerhard2019}. Second, the marginal ton of post-2012 BWE may embed lower compliance quality than the pre-2012 average. This concern is especially relevant for long-distance voyages, where most organisms in the original coastal ballast water die during transit \parencite{Gollasch2000}. In contrast, exchanging near the destination effectively restocks the tank with viable coastal organisms that face only a short remaining journey to port.
+
+We assess the plausibility of this identifying assumption using detrended event-study specifications. These replace the single $\text{Post2012}$ indicator with year-specific interactions, fit a linear trend through the pre-period (2007--2011) coefficients, and subtract that trend from all years. This procedure isolates the discrete break at 2012 from any pre-existing drift in the BWE--IAS relationship (Figures~\ref{fig:dt_occ}--\ref{fig:dt_det}). The raw (non-detrended) event studies are reported in Figures~\ref{fig:es_occ}--\ref{fig:es_det} (\hyperref[app:C]{Appendix~C}).
+
+\subsubsection{Measurement challenges and panel construction}
+
+Three features of the WRiMS data require attention before estimation: temporal volatility in species detection, pseudo-replication, and the distinction between species-level and port-level outcomes.
+
+WRiMS compiles occurrence records from heterogeneous data providers, including OBIS (the Ocean Biodiversity Information System), national monitoring programs, and expert surveys. The number and geographic coverage of contributing datasets change from year to year, producing large swings in raw detection counts that reflect variation in survey effort rather than ecological change \parencite{GotelliColwell2001}. A dataset added in a single year can generate dozens of new species records at a port, only for those species to disappear from the record when the dataset is not updated. This observation-driven volatility poses two distinct risks: it can inflate measures of new introductions with artifacts, and it can bias diversity indices by including transient detections alongside established populations \parencite{Magurran2004}.
+
+We address these concerns differently across outcomes. For the Shannon diversity index (Panel~B), we apply a persistence filter: only species observed at a port in at least two distinct years are included in the computation. This standard ecological practice removes one-off detections---species that appear in a single survey year and never return---from the diversity calculation, ensuring that $H'$ reflects the composition of established communities rather than sampling noise \parencite{Magurran2004,GotelliColwell2001}. For occurrence (Panel~A), we do not apply a persistence filter. This outcome is measured at the port-species-year level, where species fixed effects absorb cross-species differences in baseline detection probability, and port and year fixed effects absorb location- and time-specific monitoring intensity. The treatment effect $\beta_1$ is therefore identified from within-port, within-species changes in the occurrence--BWE relationship around 2012, which is robust to level differences in survey effort across species or ports. For new arrivals (Panel~C), the count of first detections per port-year is inherently volatile because it captures the tail of the detection distribution. Year and port fixed effects absorb common trends and port-level monitoring heterogeneity, and the GBIF survey effort control (for U.S. ports) directly adjusts for time-varying observation intensity.
+
+Pseudo-replication arises because OBIS records may contain multiple spatial entries for the same species at the same port in the same year, originating from overlapping datasets or multiple sampling locations within the 30~km port buffer. In the raw data, a single (port, year, species) combination can generate over ten rows. We collapse the data to the (port, year, species) level by summing occurrence counts and averaging environmental controls (sea surface temperature, bathymetry) across observation-locations within each cell, so that each species-port-year contributes exactly one observation. This aggregation eliminates pseudo-replication while preserving the total detection intensity as a continuous measure of species presence. After collapsing, all regressors---including the averaged environmental controls---vary at the port-year level.
+
+The three-panel structure exploits the species dimension in two distinct ways. Panel~A operates at the port-species-year level: within each port-year, many species are observed, and species fixed effects absorb cross-species heterogeneity in baseline occurrence. This structure is analogous to worker-level wage regressions with firm-level treatment \parencite{CardHeningKline2013}: the species dimension adds statistical power by providing multiple within-port observations per year, while the treatment varies at the port-year level. Panels~B and C collapse to the port-year level, where the Shannon index and new arrival counts provide community-level summaries that cannot be decomposed by species.
+
+\subsection{Results}
+Table~\ref{tab:D1_trend} reports trend-adjusted OLS and PPML estimates for U.S. ports (Columns~1--2) and for neighboring ports along maritime routes to the United States (Columns~3--4). Each coefficient measures the discrete post-2012 break in the BWE--IAS relationship, net of any linear pre-trend ($Year \times BWE$). The U.S. sample includes 45 port clusters; the neighbor sample includes 194 port clusters across 28 countries (Table~\ref{tab:subsample_neighbors}, \hyperref[app:A]{Appendix~A}).\footnote{PPML is well suited to these data: the D1 U.S. occurrence variable exhibits massive overdispersion (Table~\ref{tab:subsample_diag}, \hyperref[app:A]{Appendix~A}). OLS columns use $\log(BWE_{MT}+1)$ as the treatment variable; PPML columns use BWE in millions of metric tons (levels). A baseline specification without the trend control is reported in Table~\ref{tab:D1_baseline} (\hyperref[app:C]{Appendix~C}).}
+
+The strongest evidence against exchange effectiveness comes from the stock of established IAS (Panel~A). Ports receiving more exchange-managed ballast water host more IAS after the 2012 regulation, with both OLS and PPML coefficients positive and statistically significant. The trend-adjusted estimates are larger than the baseline without the trend control (Table~\ref{tab:D1_baseline}, \hyperref[app:C]{Appendix~C}), indicating that the pre-2012 linear trend was partially masking the discrete post-2012 increase. At the mean $Post2012 \times BWE$ of 0.043~million~MT (Table~\ref{tab:stat_desc_D1}), the PPML semi-elasticity implies a 9\% increase in expected occurrence, relative to a port-species-year mean of 121.
+
+The Shannon diversity index tells a similar story (Panel~B). Exchange concentrated the invasive community around fewer dominant species, as shown by the negative coefficients in both OLS and PPML. This pattern is consistent with exchange introducing organisms from open-ocean biogeographic pools---some of which may establish large populations, crowding out rarer species and reducing evenness. The trend adjustment strengthens the Shannon result substantially relative to the baseline, where only OLS was significant.
+
+The evidence on new arrivals is inconclusive (Panel~C). Once the linear trend is removed, the OLS coefficient reverses sign relative to the baseline, indicating that the discrete 2012 break is associated with \emph{fewer} first detections. The PPML estimate is positive but statistically insignificant. A leave-one-out diagnostic on the baseline specification (Table~\ref{tab:D1_loo}, \hyperref[app:C]{Appendix~C}) shows that the positive OLS baseline coefficient is not driven by any single port, but the trend-adjusted reversal shows that the baseline result reflected a pre-existing trend rather than a discrete policy break.
+
+Neighboring ports confirm the occurrence and diversity patterns. Exchange increased IAS occurrence at neighboring ports (Panel~A). The trend-adjusted PPML estimate strengthens relative to the baseline, though the OLS estimate loses statistical significance. Exchange also reduced community evenness at neighboring ports (Panel~B): the Shannon coefficient reverses from positive in the baseline specification (Table~\ref{tab:D1_baseline}) to negative once the trend is removed, indicating that the baseline result was driven by a pre-existing trend. The sensitivity of this result to the trend control warrants caution. Neighbor new-arrivals coefficients are negative in both estimators but neither is statistically significant (Panel~C). Adding the detection of IAS via the survey variable to the trend-adjusted neighbor specification preserves the sign and statistical significance of the results (Table~\ref{tab:D1_survey}, \hyperref[app:C]{Appendix~C}).
+
+Taken together, the trend-adjusted results paint a consistent picture for occurrence and diversity. Exchange-based compliance failed to improve ecological outcomes. At both U.S. and neighboring ports, exchange increased IAS occurrence (Panel~A) and reduced community evenness (Panel~B) after controlling for pre-existing trends. The new-arrivals evidence is weaker: the baseline positive effect at U.S. ports (Table~\ref{tab:D1_baseline}) reflects a pre-existing upward trend rather than a discrete policy break, and the trend-adjusted estimates are inconclusive. Mid-ocean water is not sterile, and exchanging coastal water for deep-sea water merely substitutes one set of organisms for another.
+
+\begin{table}[H]
+  \centering
+  \caption{Effect of the D1 Regulation on Invasive Species (Trend-Adjusted)}
+  \label{tab:D1_trend}
+  \input{../Output/Tables/4_tab_D1_trend}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} Each panel reports the coefficient on $Post2012 \times BWE$ from a specification that includes a linear $Year \times BWE$ trend interaction. The coefficient measures the discrete break at 2012 above and beyond any linear trend in the BWE--IAS slope. $Post2012_t = 1$ for $t \geq 2012$. Columns~(1), (3): OLS (\texttt{reghdfe}); treatment = $\log(BWE_{MT}+1)$. Columns~(2), (4): PPML (\texttt{ppmlhdfe}); treatment = BWE (millions MT, levels). Panel~A: port-year-species level with port, year, and species fixed effects. Panels~B--C: port-year level with port and year fixed effects. U.S. controls (not shown): BWE level, $Year \times BWE$, vessel arrivals, survey effort, sea surface temperature, bathymetry. Neighbor controls (not shown): BWE level, $Year \times BWE$, sea surface temperature, bathymetry. For Neighbors, port FE subsume country FE. Singleton observations dropped \parencite{Correia2015}. Standard errors clustered at the port level in parentheses. Time period: 2007--2015. The baseline specification without trend control is in Table~\ref{tab:D1_baseline} (\hyperref[app:C]{Appendix~C}). \sym{*} \(p<0.10\), \sym{**} \(p<0.05\), \sym{***} \(p<0.01\).\\
+  \end{minipage}
+\end{table}
+
+\subsubsection{Detrended event studies}
+
+To assess the plausibility of parallel trends, we estimate event-study specifications that replace the single $Post2012$ indicator with year-specific interactions $\mathbbm{1}\{t = \tau\} \times BWE_{it}$ for each year $\tau$ in the sample, using 2011 as the reference year. The event studies are estimated by OLS with the same controls as the main specification (vessel arrivals and survey effort for U.S. ports; sea surface temperature and bathymetry for all ports), so that the parallel-trends diagnostic mirrors the identifying variation in Table~\ref{tab:D1_trend}. We then fit a linear trend through the pre-period (2007--2011) coefficients and subtract it from all years, so that the detrended pre-period coefficients scatter around zero by construction. This procedure isolates the discrete post-2012 break from any linear drift in the BWE--IAS relationship and provides the most informative visual diagnostic for the trend-adjusted specification in Table~\ref{tab:D1_trend}. Joint $F$-tests fail to reject the null that the pre-period coefficients (2007--2010) are jointly zero for all six specifications (U.S. and Neighbors, three panels each). The raw (non-detrended) event studies are reported in \hyperref[app:C]{Appendix~C} (Figures~\ref{fig:es_occ}--\ref{fig:es_det}).
+
+Figures~\ref{fig:dt_occ}--\ref{fig:dt_det} present the detrended results for U.S. and neighboring ports side by side. For occurrence (Figure~\ref{fig:dt_occ}), the detrended pre-2012 coefficients scatter tightly around zero for both samples, confirming that the linear trend removal is adequate. After 2012, the U.S. coefficients increase sharply, consistent with the positive trend-adjusted estimates in Table~\ref{tab:D1_trend}. The neighbor coefficients also shift upward, though with wider confidence intervals. For Shannon diversity (Figure~\ref{fig:dt_sha}), the detrended pre-period coefficients are flat for both samples. After 2012, the U.S. coefficients decline markedly---consistent with the strongly negative Shannon coefficient in Table~\ref{tab:D1_trend}---and the neighbor coefficients also turn negative. For new arrivals (Figure~\ref{fig:dt_det}), the detrended pre-period coefficients are near zero. The post-2012 U.S. coefficients are negative, consistent with the trend-adjusted OLS reversal discussed above. Neighbor coefficients are also negative post-2012, though confidence intervals are wide.
+
+\begin{figure}[H]
+  \centering
+  \caption{Detrended Event Study: Occurrence (Panel A)\protect\label{fig:dt_occ}}
+  \includegraphics[width=0.85\textwidth]{../Output/Figures/4_dt_occ.png}
+  \begin{flushleft}
+    {\footnotesize Note: OLS event-study estimates of $\mathbbm{1}\{t = \tau\} \times \log(BWE_{MT}+1)$ on occurrence, 2007--2015, with 2011 as the reference year, detrended by subtracting a linear trend fitted through pre-period (2007--2011) coefficients. Port, year, and species fixed effects. U.S.\ controls: vessel arrivals, survey effort, bathymetry, SST. Neighbor controls: bathymetry, SST. 95\% confidence intervals shown, based on standard errors clustered at the port level. Left panel: U.S. ports. Right panel: neighboring ports.}
+  \end{flushleft}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \caption{Detrended Event Study: Shannon Diversity (Panel B)\protect\label{fig:dt_sha}}
+  \includegraphics[width=0.85\textwidth]{../Output/Figures/4_dt_sha.png}
+  \begin{flushleft}
+    {\footnotesize Note: OLS event-study estimates of $\mathbbm{1}\{t = \tau\} \times \log(BWE_{MT}+1)$ on Shannon~H$'$, 2007--2015, with 2011 as the reference year, detrended by subtracting a linear trend fitted through pre-period (2007--2011) coefficients. Port and year fixed effects. U.S.\ controls: vessel arrivals, survey effort, bathymetry, SST. Neighbor controls: bathymetry, SST. 95\% confidence intervals shown, based on standard errors clustered at the port level. Left panel: U.S. ports. Right panel: neighboring ports.}
+  \end{flushleft}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \caption{Detrended Event Study: New Arrivals (Panel C)\protect\label{fig:dt_det}}
+  \includegraphics[width=0.85\textwidth]{../Output/Figures/4_dt_det.png}
+  \begin{flushleft}
+    {\footnotesize Note: OLS event-study estimates of $\mathbbm{1}\{t = \tau\} \times \log(BWE_{MT}+1)$ on new arrivals, 2007--2015, with 2011 as the reference year, detrended by subtracting a linear trend fitted through pre-period (2007--2011) coefficients. Port and year fixed effects. U.S.\ controls: vessel arrivals, survey effort, bathymetry, SST. Neighbor controls: bathymetry, SST. 95\% confidence intervals shown, based on standard errors clustered at the port level. Left panel: U.S. ports. Right panel: neighboring ports.}
+  \end{flushleft}
+\end{figure}
+
+\subsubsection{Sensitivity to parallel trends violations}
+
+We complement the detrended event studies with the \textcite{Rambachan2023} sensitivity framework, which constructs robust confidence sets allowing for nonparametric violations of parallel trends. Under the relative magnitudes restriction ($\Delta_{RM}$), post-treatment violations are bounded by $\bar{M}$ times the largest pre-treatment deviation, without imposing any parametric structure on the confound. The U.S. occurrence result (Panel~A) remains significant for $\bar{M} \leq 0.5$, meaning that a post-treatment confounder would need to exceed half the magnitude of the largest pre-period noise to overturn the finding. The Shannon and new-arrivals OLS estimates are more sensitive under this framework, with confidence sets crossing zero already at $\bar{M} = 0.5$, consistent with the smaller samples and wider confidence intervals in Panels~B and~C. The full sensitivity plots are reported in Figures~\ref{fig:hd_occ}--\ref{fig:hd_det} (\hyperref[app:C]{Appendix~C}).
+
+\subsubsection{Conditional-on-detection robustness}
+
+The Panel~A estimates in Table~\ref{tab:D1_trend} are obtained on a sample that conditions on detection: only (port, species, year) cells in which at least one occurrence record exists enter the regression. This sample construction means that changes in the composition of detected species---driven, for instance, by evolving OBIS coverage---could mechanically shift estimated coefficients if new species enter the panel differentially at high-BWE ports after 2012. To assess whether the results are driven by this intensive-margin conditioning, we construct a balanced panel in which every species ever observed at a given port over 2007--2015 appears in every year, with occurrence set to zero when no record exists. This expansion adds approximately 22{,}700 zero-occurrence rows for U.S.\ ports (70\% of the balanced sample) and 70{,}400 for neighbors (71\%). The resulting panel captures both the intensive margin (how many times a detected species is recorded) and the extensive margin (whether a species is present in the record).
+
+Table~\ref{tab:D1_zero} (\hyperref[app:C]{Appendix~C}) re-estimates the trend-adjusted Panel~A specification on this balanced panel. All four coefficients remain positive and the three PPML estimates remain strongly significant. The U.S.\ PPML point estimate increases from 2.10 to 2.73, indicating that the policy effect extends to the extensive margin: ports receiving more exchange-managed ballast water are also more likely to record a species in a given year after 2012. The OLS coefficients are smaller in magnitude, as expected when the dependent variable includes many zero observations, but the U.S.\ OLS estimate becomes significant at the 1\% level (versus 5\% in Table~\ref{tab:D1_trend}). We conclude that the Panel~A results are not an artifact of conditioning on detection.
+
+\section{Ballast Water Treatment Adoption}
+This section examines how fleet composition on U.S.-connected routes changes after BWTS become operational. We address two questions using a staggered DiD event-study design that exploits heterogeneity in the timing of effective BWTS use across vessels. First, do BWTS-equipped vessels concentrate on U.S.-connected corridors after adoption? Second, do vessels that stop visiting U.S. ports redirect their traffic toward other destinations?
+
+\subsection{Design and sample}
+As described in Section~3, we measure adoption using the first date at which a vessel is observed effectively operating a BWTS, rather than the date of administrative approval or installation. Throughout this section, the term ``adoption'' refers to effective use.
+
+The adoption panel tracks vessels over 2012--2019, a window that begins two years before the earliest observed BWTS use and extends to the last pre-COVID year.\footnote{The earliest effective BWTS use in our data is 2014; the 2012 start date therefore provides three pre-treatment placebos, which we use uniformly across both the adoption and eviction specifications. Both panels are unbalanced: the \textcite{Chaisemartin2020} estimator restricts each estimate to the subset of cohorts with sufficient consecutive observations. Enforcing a strictly balanced panel yields identical qualitative results.\label{fn:panel_balance}} We restrict attention to vessels that make at least one trip to the United States in a given year and exclude entrants to limit confounding from regulatory requirements applying to newly constructed vessels. Vessels are retained if they are active on the relevant routes in at least three of the eight panel years. \hyperref[app:D]{Appendix~D} reports cohort sizes and descriptive statistics by adoption group.
+
+The outcome variable captures the intensity of U.S.-route usage within a fixed set of 30 countries. We rank all sovereign states by their total number of vessel connections to U.S. ports in the Lloyd's List Intelligence data over the sample period and retain the 30 most connected. Among these, 11 are Caribbean and Central American countries that also belong to the set of 37 maritime neighbors defined in Section~3 (e.g., Mexico, Panama, the Bahamas, Jamaica). The remaining 19 are distant trading partners (e.g., Japan, China, Brazil, Canada, the United Kingdom). The dependent variable is the share of a vessel's connections on this 30-country route set over its total connections in a given year.
+
+For the eviction analysis, we define the treatment date as the last year in which a vessel visits a U.S. port. The eviction indicator equals one from that year onward. The panel spans the same 2012--2019 window and uses an unbalanced sample (see footnote~\ref{fn:panel_balance}). We estimate two specifications that differ in the destination set over which route shares are measured: countries outside the 30 most connected partners (hereafter ``low partner countries'') and the 37 maritime neighbors defined in Section~3.
+
+\subsection{Estimator and event-study specification}
+With staggered treatment adoption and potentially heterogeneous treatment effects across cohorts and over time, conventional two-way fixed-effects (TWFE) estimators may place negative weights on some comparisons and rely on already-treated units as controls, generating biased estimates under heterogeneity \parencite{Chaisemartin2020,Borusyak2024}. We therefore implement the staggered DiD estimator of \textcite{Chaisemartin2020}, which is designed to remain valid under treatment-effect heterogeneity in the timing dimension. As a robustness check, \hyperref[app:E]{Appendix~E} reports estimates obtained using the alternative approaches of \textcite{Callaway2021} and \textcite{Sun2021}; the qualitative patterns are unchanged.
+
+We estimate the dynamic effects using the following event-study regression:
+\begin{equation}
+A_{vt}=\sum_{\ell}\beta_{\ell}\,\mathbbm{1}\left\{t-o_{v}=\ell\right\}+f_{v}+f_{t}+\varepsilon_{vt},
+\label{eq:stagg}
+\end{equation}
+where $v$ indexes vessels and $t$ indexes years. The outcome $A_{vt}$ measures the share of the vessel's connections on the relevant route set over its total connections in year $t$. The onset date $o_{v}$ is the first year of effective BWTS use for the adoption specification, or the last year of U.S. port visits for the eviction specification. Vessel fixed effects $f_{v}$ absorb time-invariant vessel characteristics (including design, size, and baseline routing patterns), while year fixed effects $f_{t}$ absorb common shocks affecting the shipping sector. Standard errors are clustered at the flag-state level.
+
+The causal interpretation of $\beta_\ell$ for $\ell \geq 0$ rests on the \emph{parallel-trends assumption}: absent treatment, treated and not-yet-treated vessels would have followed the same trajectory in their connection shares, conditional on vessel and year fixed effects. This assumption is not directly testable, but the event-study coefficients for $\ell < 0$ provide an informative diagnostic.
+
+We do not include additional time-varying controls. The natural candidates (e.g., destination composition, operational variables) are plausibly affected by BWTS adoption itself, and conditioning on post-treatment variables can induce ``bad control'' bias in dynamic designs \parencite{Caetano2022,Caetano2024}. The fixed-effects structure in Equation~\ref{eq:stagg} delivers a transparent comparison based on within-vessel changes relative to not-yet-treated vessels in the same calendar years.
+
+\subsection{Adoption results}
+Figure~\ref{fig:SDID_adoption} reports the dynamic estimates of BWTS adoption effects. The dependent variable is the share of a vessel's connections between the United States and 30 partner and neighbor countries over its total connections. The post-adoption coefficients are positive and increase over time, indicating that BWTS-equipped vessels become more concentrated on U.S.-connected corridors after effective treatment begins.
+
+The pre-adoption coefficients are small and statistically indistinguishable from zero, supporting the absence of differential pre-trends. Anticipation effects are limited, since effective BWTS operation is not observed before 2014. Potential interference across vessels---through within-firm learning or coordinated deployment---is constrained by the ownership structure of the sample: only a small number of vessels belong to the same owner. Robustness checks using the alternative estimators of \textcite{Callaway2021} and \textcite{Sun2021} confirm these patterns (\hyperref[app:E]{Appendix~E}).
+
+\begin{figure}[H]
+\begin{centering}
+\caption{BWTS adoption: staggered dynamic effects on connection share \protect\label{fig:SDID_adoption}}
+\par\end{centering}
+\centering{}\includegraphics[width=0.8\textwidth]{../Output/Figures/2_SDID_adoption.png}
+\begin{flushleft}
+{\footnotesize Note: Event-study estimates of the dynamic effect of effective BWTS use using the staggered DiD estimator of \textcite{Chaisemartin2020}, with five post-treatment effects and three pre-treatment placebos. The dependent variable is the share of connections between the United States and 30 partner and neighbor countries over total connections. The panel spans 2012--2019 and retains vessels active in at least three years. Standard errors clustered at the flag-state level.}
+\end{flushleft}
+\end{figure}
+
+\subsection{Where do vessels without BWTS go?}
+The concentration of BWTS-equipped vessels on U.S.-connected corridors raises a natural question: do vessels that stop visiting U.S. ports redirect their traffic elsewhere? We re-estimate Equation~\ref{eq:stagg} with an absorbing treatment indicator equal to one from the year a vessel last visits a U.S. port. The dependent variable is the share of the vessel's connections directed to a given destination set over its total connections.
+
+Figure~\ref{fig:SDID_eviction} reports the results for two destination sets. The left panel measures reallocation toward low partner countries---destinations outside the 30 most connected partners defined above. The post-eviction coefficients are positive and statistically significant, with no evidence of differential pre-trends. Evicted vessels increase their share of connections directed to less connected destinations, consistent with a crowding-out mechanism in which untreated capacity shifts away from the most U.S.-connected routes.
+
+The right panel measures reallocation toward the 37 maritime neighbors in the Caribbean and Central America. The post-eviction coefficients are not statistically significant. Eviction from U.S. routes does not translate into a detectable increase in traffic toward these specific neighbor ports.
+
+Taken together, these results indicate that vessel reallocation following eviction is real but geographically diffuse. Evicted vessels redirect toward a broad set of peripheral destinations rather than concentrating on the maritime neighbors that constitute our ecological sample in Section~6.
+
+\begin{figure}[H]
+\begin{centering}
+\caption{Eviction from U.S. routes: staggered dynamic effects on connection share \protect\label{fig:SDID_eviction}}
+\par\end{centering}
+\centering{}\includegraphics[width=0.95\textwidth]{../Output/Figures/2_SDID_eviction.png}
+\begin{flushleft}
+{\footnotesize Note: Event-study estimates of vessel reallocation after eviction from U.S. routes using the staggered DiD estimator of \textcite{Chaisemartin2020}, with five post-treatment effects and three pre-treatment placebos. The treatment is an absorbing indicator equal to one from the last year of U.S. port visits. Left panel: share of connections directed to low partner countries (outside the 30 most connected partners). Right panel: share of connections directed to 37 maritime neighbors. The panel spans 2012--2019. Standard errors clustered at the flag-state level.}
+\end{flushleft}
+\end{figure}
+
+\section{The Consequences of Ballast Water Treatment on Invasive Species}
+
+The vessel-level evidence in Section~5 shows that BWTS adoption reshapes fleet composition on U.S.-connected corridors: treated vessels concentrate on major partner routes, while evicted vessels redirect toward a broad set of peripheral destinations---though not specifically toward the maritime neighbors in our ecological sample. We now test whether the treatment transition has ecological consequences.
+
+\subsection{Empirical strategy}
+
+The D2 analysis uses two specifications, reflecting the different data available for U.S. and foreign ports. For U.S. ports, we retain BWE volume from NBIC voyage reports as the explanatory variable, ensuring full comparability with D1 (Equation~\ref{eq:d2_us}):
+\begin{equation}
+\text{IAS}_{sit} = \exp\!\left(\beta_{1}\, \text{BWE}_{it} + Z_{it}'\gamma + f_{i} + f_{t} + f_{s}\right)\cdot \eta_{sit}.
+\label{eq:d2_us}
+\end{equation}
+Unlike D1, there is no post-policy interaction because the entire 2015--2019 period falls within the treatment regime. The identifying variation comes from within-port changes in BWE volume across years, as ports gradually shift from exchange-managed to treatment-managed ballast water. Because BWE measures exchange volume rather than BWTS adoption, $\beta_1$ captures the association between exchange intensity and IAS during the transition period. A negative $\beta_1$ indicates that ports with higher exchange volumes record fewer IAS, but does not directly identify the BWTS treatment effect. The treatment channel is identified at partner and neighbor ports through BWTS vessel counts (Equation~\ref{eq:d2_noUS}). Controls ($Z_{it}$) include vessel arrivals, GBIF survey effort, sea surface temperature, and bathymetry. The regression includes port, year, and---in Panel~A---species fixed effects, with standard errors clustered at the port level. All panels are estimated by PPML.
+
+For foreign ports, volume-level NBIC data are not available. We instead use the count of BWTS-equipped vessels arriving from the United States at each port-year ($BWTS_{it}$, denoted \textit{nb\_bwts} in tables), constructed from LLI port-call records linked to NBIC-identified treatment status. A vessel is counted as BWTS-equipped from the year of its first observed U.S. arrival with operational BWTS, so the treatment variable is time-varying at the vessel level. The specification is:
+\begin{equation}
+\text{IAS}_{sit} = \exp\!\left(\beta_{1}\, \text{BWTS}_{it} + Z_{it}'\gamma + f_{c(i)} + f_{t} + f_{s}\right)\cdot \eta_{sit}.
+\label{eq:d2_noUS}
+\end{equation}
+We use country ($f_{c(i)}$) rather than port fixed effects because much of the BWTS vessel count variation lies between ports within the same country; port fixed effects would absorb this identifying variation. This comes at the cost of not absorbing port-specific confounders, a limitation that country fixed effects and environmental controls only partially address. This represents a change relative to the D1 neighbor specification, where port fixed effects subsume country fixed effects; the D2 estimates for foreign ports therefore absorb less unobserved heterogeneity. Controls include sea surface temperature and bathymetry. We estimate Equation~\ref{eq:d2_noUS} by both OLS and PPML. The OLS specification uses Conley spatial HAC standard errors with a Bartlett kernel and 500~km cutoff \parencite{Conley1999,Colella2023}, which accounts for within-port clustering and cross-port spatial dependence. The PPML specification clusters at the port level. For the neighbor sample, which has only 36 port clusters across 14 countries, we report wild cluster bootstrap $p$-values (9{,}999 Rademacher reps, clustered at country level) for the OLS specification. Singleton observations are dropped in all specifications \parencite{Correia2015}.\footnote{Table~\ref{tab:subsample_diag} in \hyperref[app:A]{Appendix~A} reports cluster counts, singleton diagnostics, and treatment-variable zero shares. The treatment variable $nb\_bwts$ is zero for 93\% of partner port-years and 74\% of neighbor port-years, indicating that variation is concentrated among a minority of observations (Figure~\ref{fig:treat_dist}).}
+
+Because the U.S. and foreign specifications use different treatment variables, the magnitudes of $\hat{\beta}_1$ are not directly comparable across columns.
+
+\subsection{Results}
+Table~\ref{tab:D2} reports PPML estimates for U.S. ports (Column~1) and both OLS and PPML estimates for partner ports (Columns~2--3) and neighbor ports (Columns~4--5).
+
+At U.S. ports, the BWE coefficient is negative and statistically significant in all three panels. Ports with higher exchange volumes record fewer IAS occurrences (Panel~A) and fewer first detections (Panel~C). The negative Shannon coefficient (Panel~B) indicates that exchange concentrates the invasive community around fewer dominant species---the same compositional pattern observed in D1.
+
+The sign of the BWE coefficient differs between D1 and D2, and the difference reflects the distinct estimands. In D1, the coefficient on $Post2012 \times BWE$ captures a \emph{change} in the BWE--IAS relationship after 2012, relative to its pre-2012 level. A positive coefficient means that the marginal association between exchange and IAS worsened after the mandate---consistent with exchange shifting toward less effective near-coast locations and embedding lower compliance quality (Section~4.1). In D2, the coefficient on BWE captures the \emph{level} association between exchange intensity and IAS during a period in which all ports operate under the same regime. A negative coefficient means that, within the 2015--2019 window, ports where exchange volumes remain higher record fewer IAS. This does not constitute causal evidence that exchange became beneficial. During 2015--2019, all U.S. ports operated under the same regulatory regime, and BWE volumes were declining as vessels switched from exchange to BWTS. The cross-sectional variation in BWE therefore reflects the fact that some ports still receive many exchange-managed vessels while others have already shifted to treatment. The negative coefficient likely captures a selection effect---ports with persistently high exchange volumes differ systematically from early adopters---rather than a causal link, though the association with ecological outcomes is positive.
+
+Because BWE captures the exchange margin rather than BWTS adoption directly, these coefficients do not measure the treatment channel per se. We also estimated a specification replacing BWE with the count of BWTS-equipped vessels arriving at each U.S. port, but within-port variation in vessel counts is insufficient to identify significant effects in either OLS or PPML after absorbing port and year fixed effects (Table~\ref{tab:BWTS_US}, \hyperref[app:C]{Appendix~C}).
+
+At partner ports, BWTS-equipped vessels from the U.S. generate positive ecological spillovers (Panel~A). Ports receiving more treated vessels experience fewer IAS occurrences, with both OLS and PPML yielding negative and statistically significant coefficients. Each additional BWTS vessel reduces expected occurrence by approximately 5\% (PPML) to 11\% (OLS). The OLS estimate for new arrivals is also negative and marginally statistically significant (Panel~C), though the PPML estimate is not. Adding GBIF survey effort as a control preserves these patterns (Table~\ref{tab:D2_survey}, \hyperref[app:C]{Appendix~C}).
+
+At neighbor ports (530 observations, 36 port clusters across 14 countries), inference requires particular caution. The Shannon diversity coefficient is positive in both OLS and PPML (Panel~B), but the wild cluster bootstrap $p$-value for the OLS estimate is 0.381, indicating that the Conley-based significance does not survive correction for the small number of country clusters. The statistical evidence remains fragile. The occurrence coefficient is negative in both estimators (Panel~A), though the OLS bootstrap $p$-value (0.120) again warrants caution.
+
+The D2 results complement D1. At U.S. ports, the negative BWE coefficients indicate that ports with more active exchange-based management record better ecological outcomes during the transition period, though this reflects cross-sectional selection rather than a causal reversal of the exchange mechanism. At partner ports, the treatment channel is directly identified: BWTS-equipped vessels from the U.S. reduce IAS occurrences, providing evidence of positive cross-border spillovers. The neighbor results are suggestive but statistically fragile due to the small number of country clusters.
+
+\begin{table}[H]
+  \centering
+  \caption{Effect of the D2 Regulation on Invasive Species}
+  \label{tab:D2}
+  \input{../Output/Tables/3_tab_all_D2}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} Standard errors in parentheses. Column~(1): PPML (\texttt{ppmlhdfe}) for U.S. ports; standard errors clustered at the port level. Treatment: BWE (millions MT, levels); same data source as D1. Port, year, and species (Panel~A) fixed effects absorbed. Controls (not shown): vessel arrivals, survey effort, sea surface temperature, bathymetry. Columns~(2)--(3) (``All Partners''): all non-U.S. ports with country and year fixed effects; OLS with Conley spatial HAC standard errors (Bartlett kernel, 500~km cutoff) and PPML with standard errors clustered at the port level. Columns~(4)--(5) (``Neighbors''): restricted to the 37 maritime neighbor countries. Treatment: count of BWTS-equipped vessels from the U.S.\@ (\textit{nb\_bwts}). Controls (not shown): sea surface temperature, bathymetry. Country, year, and species (Panel~A) fixed effects. Column~(4): wild cluster bootstrap $p$-values (9{,}999 Rademacher reps, clustered at country level) in square brackets. Singleton observations dropped \parencite{Correia2015}. Time period: 2015--2019. \sym{*} \(p<0.10\), \sym{**} \(p<0.05\), \sym{***} \(p<0.01\).\\
+  \end{minipage}
+
+\end{table}
+
+
+\subsection{Robustness checks}
+
+The main threat to identification in the D2 foreign-port specification is that unobserved, time-varying confounders may simultaneously drive BWTS vessel counts and IAS outcomes. We address this concern through two complementary approaches: an instrumental variable strategy and a coefficient stability test.
+
+We attempted an IV strategy using the IOPP certificate renewal schedule as an instrument for $nb\_bwts$. However, country and year fixed effects absorb nearly all instrument variation (first-stage $F < 1$), as the renewal schedule varies primarily between countries and over time rather than across ports within a country-year. The control function residual is insignificant in all panels, failing to reject exogeneity \parencite{Terza2008}. We argue that our baseline estimates are conservative: the most plausible confound (port commercial attractiveness) biases the coefficient toward zero, making our negative estimates a lower bound on the true effect.
+
+To complement this argument, we apply the coefficient stability test of \textcite{Oster2019}. This test compares the OLS coefficient from a short regression (treatment and fixed effects only) with the controlled regression (adding SST and bathymetry), and asks how large selection on unobservables---relative to selection on observables---would need to be to explain away the result. The key diagnostic is $\delta$: if $|\delta| > 1$, unobservable confounders would need to be more important than the observed controls to eliminate the coefficient, which is considered evidence of robustness. Table~\ref{tab:oster} reports the results using the recommended bound $R^2_{\max} = \min(1,\, 1.3 \times \tilde{R}^2_{\text{controlled}})$ from \textcite{Oster2019}.
+
+For occurrence (Panel~A) and new arrivals (Panel~C)---the two outcomes with significant baseline coefficients---the Oster $\delta$ values are large in absolute value ($|\delta| = 47.6$ and $|\delta| = 58.3$, respectively), the identified sets under proportional selection ($\delta = 1$) exclude zero, and the negative sign of $\delta$ indicates that adding controls \emph{strengthens} the treatment coefficient. This pattern is consistent with the direction-of-bias argument: commercially attractive ports receive both more BWTS-equipped vessels and more IAS through non-ballast pathways, so omitting controls biases the coefficient toward zero. A caveat is warranted: the within $R^2$ values are low (0.002 for occurrence, 0.004 for new arrivals), reflecting the limited explanatory power of SST and bathymetry after absorbing country and year fixed effects. The large $\delta$ values are therefore partly mechanical---when observables explain little variation, the Oster framework requires proportionally large unobservable selection to explain away the coefficient. The primary evidence for robustness thus rests on the direction-of-bias argument rather than on $\delta$ alone. For Shannon diversity (Panel~B), the Oster test is uninformative ($|\delta| < 1$), but the baseline OLS coefficient is itself indistinguishable from zero, so no robustness claim is needed for this outcome.
+
+\begin{table}[H]
+  \centering
+  \caption{Oster (2019) Coefficient Stability Test}
+  \label{tab:oster}
+  \input{../Output/Tables/5_tab_oster}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} OLS specification with Conley spatial HAC standard errors (Bartlett kernel, 500~km cutoff). Standard errors in parentheses. Sample: all non-U.S. ports (Partners and Neighbors pooled). Time period: 2015--2019. Treatment: count of BWTS-equipped vessels from the U.S.\@ (\textit{nb\_bwts}). Controls: sea surface temperature, bathymetry. Uncontrolled regression includes treatment and fixed effects only. $\tilde{R}^2$: within $R^2$ (variation explained by regressors after absorbing fixed effects). $R^2_{\max} = \min(1,\, 1.3 \times \tilde{R}^2_{\text{controlled}})$, following the calibration in \textcite{Oster2019}, Table~3. $\delta$: ratio of selection on unobservables to selection on observables needed to explain away the coefficient; $|\delta| > 1$ indicates robustness. $\beta^*(\delta = 1)$: bias-adjusted coefficient under proportional selection. Identified set: $[\hat{\beta}_{\text{controlled}},\, \beta^*]$. Panel~A: country + year + species FE. Panels~B--C: country + year FE. \sym{*} \(p<0.10\), \sym{**} \(p<0.05\), \sym{***} \(p<0.01\).\\
+  \end{minipage}
+\end{table}
+
+
+\section{Conclusion}
+
+A large country bears a particular ecological responsibility, since its trade policy can alter biological outcomes worldwide. We study this responsibility by analyzing the consequences of the U.S. Ballast Water Management Act (2012) on invasive species at U.S. ports, in trade partner ports, and in neighboring foreign waters.
+
+The central finding is that the technology of compliance matters more than the existence of regulation. Under exchange-based compliance (2007--2015), mid-ocean exchange failed to reduce biological invasions: after controlling for pre-existing trends, exchange increased IAS occurrence and lowered community evenness at both U.S. and neighboring ports (Table~\ref{tab:D1_trend}). Mid-ocean water is not sterile, and exchanging coastal water for deep-sea water merely substitutes one set of organisms for another. Under treatment-based compliance (2015--2019), a different pattern emerges. At partner ports, the treatment channel is directly identified through BWTS vessel counts: ports receiving more treated vessels from the U.S. record fewer IAS occurrences, providing evidence of positive cross-border spillovers. At U.S. ports, ports with more active exchange-based management record better ecological outcomes during the transition, though this cross-sectional association reflects selection among actively managed ports rather than a causal reversal of the exchange mechanism. The contrast between D1 and D2 shows that fleet composition matters: as BWTS-equipped vessels increasingly serve U.S. corridors and carry treated ballast water to partner ports, the biological pressure from ballast-water discharge declines. Installing treatment systems at \$1--5 million per vessel was not a waste.
+
+Two caveats deserve attention. First, the vessel-reallocation evidence in Section~5 shows that BWTS-equipped capacity concentrates on high-traffic routes, leaving less commercially attractive routes with untreated capacity. The neighbor results---a positive Shannon coefficient whose statistical significance is fragile under bootstrap correction---are suggestive of a displacement effect: as untreated vessels shift toward peripheral destinations, they may introduce organisms that diversify the invasive community. The IMO BWM Convention may help address this gap by extending treatment requirements beyond U.S.-connected routes. Second, our ecological outcomes measure the count and diversity of invasive species but do not capture their impact on native biota or the economic damages they cause. Linking invasion occurrence to ecological damage assessments would strengthen the policy case for treatment investment on less profitable routes.
+
+\printbibliography
+
+
+\section*{Appendix A: Descriptive Statistics and Sample Diagnostics}\label{app:A}
+
+Tables~\ref{tab:stat_desc_D1}--\ref{tab:stat_desc_D2} report summary statistics. D1 samples cover the period 2007--2015. D1~US has 9{,}999 occurrence observations and D1~Neighbors has 28{,}920. D2 samples are smaller (609 to 20{,}630 obs.). Occurrence counts exhibit massive overdispersion in all samples, confirming PPML as the appropriate estimator. The D2 non-US treatment variable \textit{nb\_bwts} is zero for 93\% of Partner and 74\% of Neighbor port-years. SST has mild missingness in D2 samples (1--2\%).
+
+\begin{table}[H]
+  \centering
+  \caption{Descriptive Statistics -- D1 Samples (2007--2015)}
+  \label{tab:stat_desc_D1}
+  \input{../Output/Appendix/6_stat_desc_D1}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} Occurrence is at the port-year-species level; New Arrivals and Shannon~H$'$ at the port-year level. Treatment and control statistics are computed at the port-year level. Zeros~(\%) = share of non-missing observations equal to zero. Miss.~(\%) = share of missing values.
+  \end{minipage}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Descriptive Statistics -- D2 Samples (2015--2019)}
+  \label{tab:stat_desc_D2}
+  \input{../Output/Appendix/6_stat_desc_D2}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} Occurrence is at the port-year-species level; New Arrivals and Shannon~H$'$ at the port-year level. Treatment and control statistics are computed at the port-year level. Zeros~(\%) = share of non-missing observations equal to zero. Miss.~(\%) = share of missing values.
+  \end{minipage}
+\end{table}
+
+Table~\ref{tab:subsample_diag} reports sample diagnostics. D1 panels are well balanced (approximately 90\%), D2~US is also well balanced (84\%), but D2~Partners (62\%) and D2~Neighbors (49\%) are less so. D2~Neighbors has only 36 clusters, motivating wild cluster bootstrap inference.
+
+\begin{table}[H]
+  \centering
+  \caption{Sample Diagnostics}
+  \label{tab:subsample_diag}
+  \input{../Output/Appendix/6_subsample_diag}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} Panel balance = observed port-years / maximum possible. Singleton ports appear in only one year. Occ.~var/mean is the overdispersion diagnostic. Treatment zeros are at the port-year level.
+  \end{minipage}
+\end{table}
+
+Tables~\ref{tab:subsample_neighbors}--\ref{tab:subsample_partners} break down observations by country. In D1~Neighbors, Venezuela and Trinidad and Tobago account for the largest shares. In D2~Partners, the United Kingdom alone represents 34\%. D2~Neighbors has only 14 countries, several with 1--2 observations.
+
+\begin{table}[H]
+  \centering
+  \caption{Neighbor Countries: D1 and D2}
+  \label{tab:subsample_neighbors}
+  \footnotesize
+  \input{../Output/Appendix/6_subsample_neighbors}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} D1 neighbors are countries whose ports lie along direct maritime approaches to the United States and within whose EEZs U.S.-bound vessels routinely perform ballast-water exchange (see Figure~\ref{fig:D1_map}). D2 neighbors are the subset of D1 neighbors observed in the D2 non-US sample (2015--2019). Countries sorted alphabetically.
+  \end{minipage}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{D2 Partner Countries}
+  \label{tab:subsample_partners}
+  \footnotesize
+  \input{../Output/Appendix/6_subsample_partners}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} All non-US countries in the D2 sample (2015--2019). ISO 3166-1 alpha-3 codes. Countries sorted by descending observations.
+  \end{minipage}
+\end{table}
+
+Figures~\ref{fig:dep_var_dist}--\ref{fig:panel_complete} display the distributions of dependent variables, treatment variables, and panel completeness.
+
+\begin{figure}[H]
+  \centering
+  \caption{Distribution of Dependent Variables\protect\label{fig:dep_var_dist}}
+  \includegraphics[width=0.95\textwidth]{../Output/Appendix/6_dep_var_distributions.png}
+  \begin{flushleft}
+    {\footnotesize Note: Occurrence displayed as $\log(1 + \text{count})$. New Arrivals and Shannon~H$'$ at the port-year level. Vertical axis: kernel density.}
+  \end{flushleft}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \caption{Distribution of Treatment Variables\protect\label{fig:treat_dist}}
+  \includegraphics[width=0.95\textwidth]{../Output/Appendix/6_treatment_distributions.png}
+  \begin{flushleft}
+    {\footnotesize Note: D1 BWE conditional on BWE~$> 0$. D2 non-US panels show \textit{nb\_bwts} for all observations (left) and conditional on positive values (right).}
+  \end{flushleft}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \caption{Panel Completeness: Species Count per Port-Year\protect\label{fig:panel_complete}}
+  \includegraphics[width=0.99\textwidth]{../Output/Appendix/6_panel_completeness.png}
+  \begin{flushleft}
+    {\footnotesize Note: Each cell = distinct species at a port in a given year. Ports sorted by total observations (top~40). Darker = more species.}
+  \end{flushleft}
+\end{figure}
+
+
+\section*{Appendix B: Routes, Maritime Connectivity, and D1 Externalities}\label{app:B}
+
+We reconstruct global ship trajectories using the Searoutes routing algorithm applied to Lloyd's List Intelligence (LLI) vessel movements (2006--2021), yielding a network of over 4,300 ports.
+
+\begin{figure}[H]
+\captionsetup{name=Map}%
+    \resizebox{15cm}{!}{\includegraphics{../Output/Appendix/maritime_routes_connection.png}}
+    \centering
+    \caption{Maritime routes through neighboring EEZs}
+    \label{map:routes}
+    \floatfoot{Note: Maritime routes passing through EEZs of countries neighboring the USA, generated using the Searoutes algorithm. Projection: EPSG:5070 (WGS 84).}
+\end{figure}
+
+\begin{figure}[H]
+\captionsetup{name=Map}%
+    \resizebox{15cm}{!}{\includegraphics{../Output/Appendix/lloyds_ports.png}}
+    \centering
+    \caption{Ports in the LLI vessel movement data}
+    \label{map:lloyds}
+    \floatfoot{Note: Ports observed in bulk carrier and cargo movements, 2006--2021.}
+\end{figure}
+
+Figure~\ref{fig:45line} compares U.S.-bound traffic intensity within each neighboring EEZ to domestic port-call activity. For several EEZs, U.S.-bound traffic represents a disproportionate share of the passing fleet, motivating the transboundary externality channel.
+
+\begin{figure}[H]
+\begin{centering}
+\caption{Exposure to U.S.-bound traffic in neighboring EEZs\protect\label{fig:45line}}
+\par\end{centering}
+\centering{}\includegraphics[width=0.9\textwidth]{../Output/Appendix/scatter_plot_shipping_deadweight.png}
+\begin{flushleft}
+    {\footnotesize Note: Each point = ratio of U.S.-bound DWT passing through a country's EEZ to total DWT calling at domestic ports (log scale), averaged 2006--2012. Distances from CEPII gravity database.}
+\end{flushleft}
+\end{figure}
+
+Figure~\ref{fig:BW_discharge_graph} shows that exchange volumes decreased in U.S. waters after 2012 while increasing in several neighboring EEZs (Cuba, Mexico, Jamaica, Cayman Islands), consistent with the relocation mechanism.
+
+\begin{figure}[H]
+\begin{centering}
+\caption{Ballast Water Exchanges in Mid-Ocean by EEZ\protect\label{fig:BW_discharge_graph}}
+\par\end{centering}
+\centering{}\includegraphics[width=0.8\textwidth]{../Output/Appendix/2_D1_ballast_water_exchange_by_zone.png}
+\begin{flushleft}
+    {\footnotesize Note: Sum of reported mid-ocean exchange volumes (tankers, bulkers, container ships, general cargo) within each EEZ boundary.}
+\end{flushleft}
+\end{figure}
+
+
+
+\section*{Appendix C: D1 and D2 Robustness Tables and Figures}\label{app:C}
+
+\subsection*{C.1\quad D1 baseline specification and event studies}
+
+Table~\ref{tab:D1_baseline} reports the D1 specification without the linear $Year \times BWE$ trend control used in the main text (Table~\ref{tab:D1_trend}). Figures~\ref{fig:es_occ}, \ref{fig:es_sha}, and~\ref{fig:es_det} show the raw (non-detrended) event studies; the detrended versions appear in the main text (Figures~\ref{fig:dt_occ}--\ref{fig:dt_det}).
+
+\begin{table}[H]
+  \centering
+  \caption{Baseline D1 Specification (Without Trend Control)}
+  \label{tab:D1_baseline}
+  \input{../Output/Appendix/1_tab_all_D1}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} Each panel reports the coefficient on $Post2012 \times BWE$ from a specification \emph{without} the linear $Year \times BWE$ trend control. Compare with Table~\ref{tab:D1_trend} (main text), which includes the trend interaction. Columns~(1), (3): OLS (\texttt{reghdfe}); treatment = $\log(BWE_{MT}+1)$. Columns~(2), (4): PPML (\texttt{ppmlhdfe}); treatment = BWE (millions MT, levels). Panel~A: port-year-species level with port, year, and species fixed effects. Panels~B--C: port-year level with port and year fixed effects. U.S. controls (not shown): BWE level, vessel arrivals, survey effort, sea surface temperature, bathymetry. Neighbor controls (not shown): BWE level, sea surface temperature, bathymetry. Singleton observations dropped \parencite{Correia2015}. Standard errors clustered at the port level in parentheses. \sym{*} \(p<0.10\), \sym{**} \(p<0.05\), \sym{***} \(p<0.01\).\\
+  \end{minipage}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \caption{Raw Event Study: Occurrence (Panel A)\protect\label{fig:es_occ}}
+  \includegraphics[width=0.85\textwidth]{../Output/Appendix/4_es_occ.png}
+  \begin{flushleft}
+    {\footnotesize Note: OLS event-study estimates of $\mathbbm{1}\{t = \tau\} \times \log(BWE_{MT}+1)$ on occurrence, 2007--2015, with 2011 as the reference year. No detrending applied. Port, year, and species fixed effects. U.S.\ controls: vessel arrivals, survey effort, bathymetry, SST. Neighbor controls: bathymetry, SST. Left panel: U.S. ports. Right panel: neighboring ports. 95\% confidence intervals, clustered at the port level. Compare with the detrended version in Figure~\ref{fig:dt_occ} (main text).}
+  \end{flushleft}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \caption{Raw Event Study: Shannon Diversity (Panel B)\protect\label{fig:es_sha}}
+  \includegraphics[width=0.85\textwidth]{../Output/Appendix/4_es_sha.png}
+  \begin{flushleft}
+    {\footnotesize Note: OLS event-study estimates of $\mathbbm{1}\{t = \tau\} \times \log(BWE_{MT}+1)$ on Shannon~H$'$, 2007--2015, with 2011 as the reference year. No detrending applied. Port and year fixed effects. U.S.\ controls: vessel arrivals, survey effort, bathymetry, SST. Neighbor controls: bathymetry, SST. Left panel: U.S. ports. Right panel: neighboring ports. 95\% confidence intervals, clustered at the port level. Compare with the detrended version in Figure~\ref{fig:dt_sha} (main text).}
+  \end{flushleft}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \caption{Raw Event Study: New Arrivals (Panel C)\protect\label{fig:es_det}}
+  \includegraphics[width=0.85\textwidth]{../Output/Appendix/4_es_det.png}
+  \begin{flushleft}
+    {\footnotesize Note: OLS event-study estimates of $\mathbbm{1}\{t = \tau\} \times \log(BWE_{MT}+1)$ on new arrivals, 2007--2015, with 2011 as the reference year. No detrending applied. Port and year fixed effects. U.S.\ controls: vessel arrivals, survey effort, bathymetry, SST. Neighbor controls: bathymetry, SST. Left panel: U.S. ports. Right panel: neighboring ports. 95\% confidence intervals, clustered at the port level. Compare with the detrended version in Figure~\ref{fig:dt_det} (main text).}
+  \end{flushleft}
+\end{figure}
+
+\subsection*{C.2\quad D1 robustness checks}
+
+Table~\ref{tab:D1_survey} adds GBIF survey effort to the neighbor trend-adjusted specification. Table~\ref{tab:D1_loo} reports a leave-one-out diagnostic for U.S.\ new arrivals. Table~\ref{tab:D1_zero} re-estimates the occurrence result on a balanced panel that includes zero-occurrence rows.
+
+\begin{table}[H]
+  \centering
+  \caption{Robustness: D1 Neighbors with Survey Effort Control (Trend-Adjusted)}
+  \label{tab:D1_survey}
+  \input{../Output/Appendix/1_tab_D1_survey_nb}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} Neighbor regressions with GBIF survey effort control (trend-adjusted). All regressions include a linear $Year \times BWE$ trend interaction. The coefficient reported is on $Post2012 \times BWE$, measuring the discrete 2012 break net of any linear pre-trend. Sample restricted to port-years with positive survey observations. Column~(1): OLS; treatment = $\log(BWE_{MT}+1)$. Column~(2): PPML; treatment = BWE (millions MT, levels). Controls (not shown): BWE level, $Year \times BWE$, survey effort (levels), sea surface temperature, bathymetry. Standard errors clustered at the port level in parentheses. \sym{*} \(p<0.10\), \sym{**} \(p<0.05\), \sym{***} \(p<0.01\).\\
+  \end{minipage}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Leave-One-Out: D1 U.S. New Arrivals (Panel C)}
+  \label{tab:D1_loo}
+  \input{../Output/Appendix/1_tab_D1_loo}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} Each row drops one U.S. port and re-estimates the Panel~C regression. Column~(1): OLS; treatment = $\log(BWE_{MT}+1)$. Column~(2): PPML; treatment = BWE (millions MT, levels). Controls (not shown): BWE level, vessel arrivals, survey effort, sea surface temperature, bathymetry. Port and year fixed effects. Standard errors clustered at the port level in parentheses.\\
+  \end{minipage}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Robustness: D1 Occurrence on a Balanced Panel with Zeros}
+  \label{tab:D1_zero}
+  \input{../Output/Appendix/6_tab_zero}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} The estimation sample underlying Table~\ref{tab:D1_trend} contains only (port, species, year) cells with at least one occurrence record. This table re-estimates the trend-adjusted Panel~A specification on a balanced panel where every species ever observed at a port appears in every year, with occurrence set to zero when no record exists. The expansion adds 22{,}659 zero-occurrence rows for U.S.\ ports (70\% of the balanced sample) and 70{,}438 for neighbors (71\%). Specification identical to Table~\ref{tab:D1_trend}, Panel~A: OLS uses $\log(BWE_{MT}+1)$; PPML uses BWE in millions of metric tons (levels). All regressions include port, species, and year fixed effects plus a $Year \times BWE$ linear trend. U.S.\ controls: vessel arrivals, survey effort, SST, bathymetry. Neighbor controls: SST, bathymetry. Standard errors clustered at the port level in parentheses. \sym{*} \(p<0.10\), \sym{**} \(p<0.05\), \sym{***} \(p<0.01\).\\
+  \end{minipage}
+\end{table}
+
+\subsection*{C.3\quad Sensitivity to parallel trends violations}
+
+Figures~\ref{fig:hd_occ}--\ref{fig:hd_det} report the \textcite{Rambachan2023} sensitivity analysis for the OLS event-study specifications underlying Table~\ref{tab:D1_trend}. The relative magnitudes restriction ($\Delta_{RM}$) allows post-treatment violations of parallel trends to be up to $\bar{M}$ times the largest pre-treatment violation, where $\bar{M} \in \{0.5, 1, 1.5, 2\}$. Each panel shows the robust 95\% confidence set for the treatment effect at the first post-treatment period, alongside the original confidence interval (red). The analysis applies to OLS only, as the framework requires linearity.
+
+For occurrence (Figure~\ref{fig:hd_occ}), the U.S. result remains significant at $\bar{M} = 0.5$, indicating robustness to post-treatment confounds up to half the magnitude of the largest pre-period deviation. The confidence set crosses zero at $\bar{M} = 1$. The neighbor OLS estimate, which was already statistically insignificant in Table~\ref{tab:D1_trend}, remains so at all values of $\bar{M}$. For Shannon diversity (Figure~\ref{fig:hd_sha}), the U.S. OLS estimate is significant in the original specification but the confidence set crosses zero already at $\bar{M} = 0.5$, confirming the fragility noted in the main text. New arrivals (Figure~\ref{fig:hd_det}) were insignificant in the original OLS, and the sensitivity analysis confirms this for both samples.
+
+\begin{figure}[H]
+  \centering
+  \caption{Sensitivity to Parallel Trends Violations: Occurrence (Panel A)\protect\label{fig:hd_occ}}
+  \includegraphics[width=0.95\textwidth]{../Output/Appendix/4_honestdid_occ_rm.png}
+  \begin{flushleft}
+    {\footnotesize Note: \textcite{Rambachan2023} robust confidence sets under the relative magnitudes restriction ($\Delta_{RM}$). The x-axis reports $\bar{M}$: post-treatment violations of parallel trends bounded by $\bar{M} \times$ max pre-treatment violation. Red: original 95\% CI. Blue: robust confidence sets. OLS event-study specification with controls, port, year, and species fixed effects. Left: U.S. ports. Right: neighboring ports.}
+  \end{flushleft}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \caption{Sensitivity to Parallel Trends Violations: Shannon Diversity (Panel B)\protect\label{fig:hd_sha}}
+  \includegraphics[width=0.95\textwidth]{../Output/Appendix/4_honestdid_sha_rm.png}
+  \begin{flushleft}
+    {\footnotesize Note: \textcite{Rambachan2023} robust confidence sets under the relative magnitudes restriction ($\Delta_{RM}$). The x-axis reports $\bar{M}$: post-treatment violations of parallel trends bounded by $\bar{M} \times$ max pre-treatment violation. Red: original 95\% CI. Blue: robust confidence sets. OLS event-study specification with controls, port and year fixed effects. Left: U.S. ports. Right: neighboring ports.}
+  \end{flushleft}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \caption{Sensitivity to Parallel Trends Violations: New Arrivals (Panel C)\protect\label{fig:hd_det}}
+  \includegraphics[width=0.95\textwidth]{../Output/Appendix/4_honestdid_det_rm.png}
+  \begin{flushleft}
+    {\footnotesize Note: \textcite{Rambachan2023} robust confidence sets under the relative magnitudes restriction ($\Delta_{RM}$). The x-axis reports $\bar{M}$: post-treatment violations of parallel trends bounded by $\bar{M} \times$ max pre-treatment violation. Red: original 95\% CI. Blue: robust confidence sets. OLS event-study specification with controls, port and year fixed effects. Left: U.S. ports. Right: neighboring ports.}
+  \end{flushleft}
+\end{figure}
+
+\subsection*{C.4\quad D2 robustness checks}
+
+Table~\ref{tab:D2_survey} adds GBIF survey effort to the D2 partner and neighbor specifications. Table~\ref{tab:BWTS_US} replaces BWE with the BWTS vessel count (\textit{nb\_bwts}) as the treatment variable at U.S.\ ports.
+
+\begin{table}[H]
+  \centering
+  \caption{Robustness: D2 Partners and Neighbors with Survey Effort Control}
+  \label{tab:D2_survey}
+  \input{../Output/Appendix/3_tab_D2_survey_noUS}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} Partners and Neighbors regressions with GBIF survey effort control. Sample restricted to port-years with positive survey observations. Columns~(1), (3): OLS with Conley spatial HAC SE (500~km Bartlett kernel). Columns~(2), (4): PPML, clustered at port level. Treatment: \textit{nb\_bwts} (count of BWTS-equipped vessels from the U.S.). Controls (not shown): survey effort (levels for PPML, log for OLS), sea surface temperature, bathymetry. \sym{*} \(p<0.10\), \sym{**} \(p<0.05\), \sym{***} \(p<0.01\).\\
+  \end{minipage}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Robustness: D2 U.S.\ with BWTS Vessel Count as Treatment}
+  \label{tab:BWTS_US}
+  \input{../Output/Appendix/6_tab_BWTS}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} U.S.\ ports, 2015--2019. Treatment: \textit{nb\_bwts} (count of BWTS-equipped overseas vessel arrivals per port-year). Column~(1): OLS (\texttt{reghdfe}). Column~(2): PPML (\texttt{ppmlhdfe}). Controls (not shown): total vessel arrivals, GBIF survey effort ($\log(\text{survey}+1)$ for OLS, levels for PPML), sea surface temperature, bathymetry. Panel~A: port-year-species level with port, year, and species fixed effects. Panels~B--C: port-year level with port and year fixed effects. Standard errors clustered at the port level in parentheses. Both estimators yield statistically insignificant coefficients across all panels, consistent with the limited within-port variation in BWTS counts across only 33 ports and five years. \sym{*} \(p<0.10\), \sym{**} \(p<0.05\), \sym{***} \(p<0.01\).\\
+  \end{minipage}
+\end{table}
+
+
+\section*{Appendix D: BWTS Adoption Cohorts}\label{app:D}
+
+Table~\ref{tab:statBWTS} reports descriptive statistics for treated and control vessel cohorts used in the staggered DiD (Section~5).
+
+\begin{table}[H]
+  \centering
+  \caption{Descriptive statistics: treated and untreated cohorts}
+  \label{tab:statBWTS}
+  \input{../Output/Appendix/2_groupe_SDID}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} Descriptive statistics by BWTS adoption cohort, 2012--2019. Each row corresponds to a cohort-year-group combination. ``Individual'': number of vessels in the treated group (blank for control group, which comprises all not-yet-treated vessels in that year). ``Connection'': average number of connections between the United States and the 30 partner and neighbor countries per vessel. ``Total connection'': average total number of connections per vessel. ``Deadweight'': average deadweight tonnage (DWT) per vessel. Control group = vessels that have not yet adopted BWTS in a given year. Sample restricted to vessels with at least one U.S. trip per year; entrant vessels excluded.\\
+  \end{minipage}
+\end{table}
+
+
+\section*{Appendix E: Robustness of the Staggered DiD}\label{app:E}
+
+Figure~\ref{fig:SDID_robustness} re-estimates the adoption event study using the \textcite{Sun2021} interaction-weighted estimator and the semi-parametric estimator of \textcite{Callaway2021}. The qualitative pattern is unchanged: positive post-adoption dynamics become significant from the second year onward. The \textcite{Sun2021} estimator, which is parametrically more efficient by construction, yields tighter confidence intervals throughout. The \textcite{Callaway2021} estimator produces wider confidence intervals---especially at the most distant pre-treatment period ($t = -3$), where fewer group-time comparisons contribute---but the point estimates track the \textcite{Sun2021} results closely.
+
+\begin{figure}[H]
+\begin{centering}
+\caption{Staggered dynamic adoption effect (robustness)\protect\label{fig:SDID_robustness}}
+\par\end{centering}
+\centering{}\includegraphics[width=0.8\textwidth]{../Output/Appendix/2_robustness_estimators.png}
+\begin{flushleft}
+    {\footnotesize Note: Dependent variable: share of connections between the United States and 30 partner and neighbor countries over total connections. Same sample and event window ($-3$ to $+4$) as Figure~\ref{fig:SDID_adoption} (2012--2019, vessels active in at least three years). \textcite{Sun2021}: interaction-weighted OLS with vessel and year fixed effects. \textcite{Callaway2021}: semi-parametric doubly-robust estimator using not-yet-treated units as controls. Standard errors clustered at the flag-state level.}
+\end{flushleft}
+\end{figure}
+
+\end{document}

@@ -1,0 +1,41 @@
+# Raw data (hosted on Zenodo, too large for GitHub)
+Data/Raw/
+
+# Processed data (reproducible from code)
+Data/Processed/
+
+# LaTeX PDF output and auxiliary files
+Article/*.pdf
+Article/*.aux
+Article/*.bbl
+Article/*.bcf
+Article/*.blg
+Article/*.log
+Article/*.out
+Article/*.run.xml
+Article/*.synctex*
+Article/*.fdb_latexmk
+Article/*.fls
+Article/*.toc
+Article/*.lof
+Article/*.lot
+
+# Python
+Code/__pycache__/
+*.pyc
+
+# Stata temporary
+*.gph
+
+# R
+Code/.Rhistory
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Miscellaneous
+Output.txt
+
+# IDE
+.vscode/
