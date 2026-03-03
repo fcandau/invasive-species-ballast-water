@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Empirical economics research paper: **"Invasive Species and Ballast Water From the United States"** (Candau, Lafferrere, Schlick). Evaluates the U.S. Ballast Water Management Act (2012) across two compliance margins:
+Empirical economics research paper: **"Clean Ports, Exported Invasions? The U.S. Ballast Water Management Act"** (Candau, Lafferrere, Schlick). Evaluates the U.S. Ballast Water Management Act (2012) across two compliance margins:
 
 - **D1 (Exchange, 2007–2015):** Mid-ocean ballast water exchange. OLS/PPML on IAS at US ports vs. neighboring ports, with trend-adjusted and event-study specifications.
 - **D2 (Treatment, 2015–2019):** Onboard BWTS installation. Staggered DiD on vessel route reallocation; OLS/PPML on IAS at US, partner, and neighbor ports.

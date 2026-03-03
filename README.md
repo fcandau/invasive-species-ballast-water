@@ -1,17 +1,17 @@
-# Invasive Species and Ballast Water From the United States
+# Clean Ports, Exported Invasions? The U.S. Ballast Water Management Act
 
 **Authors:** Fabien Candau, Florian Lafferrere, Julie Schlick
 
 ## Overview
 
-This repository contains the replication code for "Invasive Species and Ballast Water From the United States." The paper evaluates the U.S. Ballast Water Management Act (2012) across two compliance margins:
+This repository contains the replication code for "Clean Ports, Exported Invasions? The U.S. Ballast Water Management Act." The paper evaluates the U.S. Ballast Water Management Act (2012) across two compliance margins:
 
 - **D1 (Exchange, 2007-2015):** Mid-ocean ballast water exchange
 - **D2 (Treatment, 2015-2019):** Onboard ballast water treatment system (BWTS) installation
 
 ## Data Availability
 
-Raw data files are available on Zenodo: [DOI: TBD]
+Raw data files are available on Zenodo: [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.18853913.svg)](https://doi.org/10.5281/zenodo.18853913)
 
 Download the data and place it in `Data/Raw/` before running the code.
 
