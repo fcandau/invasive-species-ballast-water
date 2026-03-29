@@ -1,52 +1,38 @@
-\begin{tabular}{l*{5}{c}}
+\begin{tabular}{l*{3}{c}}
 \hline\hline
-            &\multicolumn{1}{c}{\textbf{US}}&\multicolumn{2}{c}{\textbf{All Partners}}&\multicolumn{2}{c}{\textbf{Neighbors}}\\\cmidrule(lr){2-2}\cmidrule(lr){3-4}\cmidrule(lr){5-6}
-            &\multicolumn{1}{c}{(1)}&\multicolumn{1}{c}{(2)}&\multicolumn{1}{c}{(3)}&\multicolumn{1}{c}{(4)}&\multicolumn{1}{c}{(5)}\\
-            &\multicolumn{1}{c}{PPML}&\multicolumn{1}{c}{OLS}&\multicolumn{1}{c}{PPML}&\multicolumn{1}{c}{OLS}&\multicolumn{1}{c}{PPML}\\
+            &\multicolumn{1}{c}{\textbf{US}}&\multicolumn{1}{c}{\textbf{All Partners}}&\multicolumn{1}{c}{\textbf{Neighbors}$^\dagger$}\\\cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-4}
+            &\multicolumn{1}{c}{(1)}&\multicolumn{1}{c}{(2)}&\multicolumn{1}{c}{(3)}\\
+            &\multicolumn{1}{c}{PPML}&\multicolumn{1}{c}{PPML}&\multicolumn{1}{c}{PPML}\\
 \hline
-\multicolumn{6}{l}{\textit{Panel A: Occurrence}}\\[0.5em]
-BWE (M MT)&      -2.9242\sym{**}&                     &                     &                     &                     \\
-            &             (1.1590)&                     &                     &                     &                     \\
+BWE (M MT)&       -2.9242\sym{**}    &                     &                     \\
+            &    (1.2107)             &                     &                     \\
 [0.5em]
-BWTS Vessels from the US&                     &       -0.1101\sym{***}   &       -0.0514\sym{**}    &       -0.1418\sym{***}   &       -0.0398\sym{**}    \\
-            &                     &    (0.0249)             &    (0.0216)             &    (0.0434)             &    (0.0172)             \\
-            &                     &                     &                     &              [0.120]&                     \\
+BWTS Vessels from the US&                     &       -0.0514\sym{**}    &       -0.0398            \\
+            &                     &    (0.0216)             &    (0.0155)             \\
+            &                     &                     &              [0.078]\\
+Vessel arrivals&        0.0011            &                     &                     \\
+            &    (0.0008)             &                     &                     \\
+Survey effort&       -0.0176            &                     &                     \\
+            &    (0.0129)             &                     &                     \\
+Sea surface temp.&        0.0656            &        0.0829\sym{***}   &        0.3475\sym{***}   \\
+            &    (0.1462)             &    (0.0234)             &    (0.0349)             \\
+Bathymetry&       -0.0018            &       -0.0004            &        0.0007\sym{***}   \\
+            &    (0.0015)             &    (0.0005)             &    (0.0002)             \\
 [0.5em]
-Observations&                4,267&               19,871&               19,871&                  530&                  530\\
-[1em]
-\multicolumn{6}{l}{\textit{Panel B: Shannon Diversity (H$'$)}}\\[0.5em]
-BWE (M MT)&      -1.4852\sym{**}&                     &                     &                     &                     \\
-            &             (0.7256)&                     &                     &                     &                     \\
-[0.5em]
-BWTS Vessels from the US&                     &        0.0002            &        0.0015            &        0.0989\sym{***}   &        0.1062\sym{***}   \\
-            &                     &    (0.0215)             &    (0.0134)             &    (0.0185)             &    (0.0181)             \\
-            &                     &                     &                     &              [0.381]&                     \\
-[0.5em]
-Observations&                  163&                1,777&                1,761&                   64&                   62\\
-[1em]
-\multicolumn{6}{l}{\textit{Panel C: New Arrivals}}\\[0.5em]
-BWE (M MT)&    -17.8552\sym{***}&                     &                     &                     &                     \\
-            &             (4.7177)&                     &                     &                     &                     \\
-[0.5em]
-BWTS Vessels from the US&                     &       -0.0720\sym{*}     &       -0.0424            &        0.0694            &        0.0544            \\
-            &                     &    (0.0421)             &    (0.0372)             &    (0.2284)             &    (0.0811)             \\
-            &                     &                     &                     &              [0.741]&                     \\
-[0.5em]
-Observations&                  167&                2,115&                2,102&                   83&                   83\\
+Observations&                4,267&               19,871&                  530\\
 \hline
-Port FE     &             \cmark{}&                     &                     &                     &                     \\
-Year FE     &             \cmark{}&             \cmark{}&             \cmark{}&             \cmark{}&             \cmark{}\\
-Country FE  &                     &             \cmark{}&             \cmark{}&             \cmark{}&             \cmark{}\\
-Species FE  &              Panel A&              Panel A&              Panel A&              Panel A&              Panel A\\
+Port FE     &             \cmark{}&                     &                     \\
+Year FE     &             \cmark{}&             \cmark{}&             \cmark{}\\
+Country FE  &                     &             \cmark{}&             \cmark{}\\
+Species FE  &             \cmark{}&             \cmark{}&             \cmark{}\\
 \hline\hline
+\multicolumn{4}{l}{\footnotesize $^\dagger$ Asymptotic significance stars suppressed (14 country clusters); bootstrap $p$-values in brackets.}\\
 \end{tabular}
-% Notes: Each panel reports coefficients from separate regressions.
-% Col 1: US ports, PPML (ppmlhdfe). Treatment: BWE (M MT). Same source as D1.
-% Col 1 controls (not shown): vessel arrivals, survey effort, bathymetry, SST.
-% Cols 2,4: OLS with absorbed FE, Conley spatial HAC SE (500 km Bartlett kernel).
-% Cols 3,5: PPML (pyfixest fepois), clustered at port level.
-% Cols 2--5 controls (not shown): bathymetry, SST.
-% Panel A: port-year-species level. Panels B, C: port-year level.
-% US port FE absorbed in all panels.
-% Col 4: wild cluster bootstrap p-values (9999 Rademacher reps, clustered at country level) in square brackets.
-% * p<0.10, ** p<0.05, *** p<0.01.
+% PPML-only (pyfixest fepois). OLS removed: count data with extreme
+% overdispersion makes OLS inconsistent (Santos Silva & Tenreyro 2006).
+% Col 1: US ports; port FE; SE clustered at port level.
+% Col 2: Partner ports; country+year(+species) FE; SE clustered at port level.
+% Col 3: Neighbor ports; country+year(+species) FE; SE clustered at country level.
+%         Asymptotic stars suppressed (14 clusters); pairs cluster bootstrap
+%         p-values in square brackets (999 reps, percentile-t, cluster-robust SE).
+% * p<0.10, ** p<0.05, *** p<0.01 (cols 1-2 only).

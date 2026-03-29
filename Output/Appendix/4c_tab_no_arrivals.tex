@@ -1,0 +1,26 @@
+\begin{tabular}{lcc}
+\hline\hline
+ & (1) Baseline & (2) No arrival control \\
+ & With \textit{n\_arrivals} & Without \textit{n\_arrivals} \\
+\hline
+\multicolumn{3}{l}{\textit{Panel A: Occurrence}}\\[0.5em]
+D1 Policy $\times$ BWE &          2.0955\sym{***} &          2.1055\sym{***}\\
+             &     (   0.4107)          &     (   0.3941)         \\
+[0.5em]
+Observations & 9,769 & 9,769 \\
+\hline
+Port FE      & \cmark{} & \cmark{} \\
+Year FE      & \cmark{} & \cmark{} \\
+Species FE   & \cmark{} & \cmark{} \\
+Year $\times$ BWE trend & \cmark{} & \cmark{} \\
+\hline\hline
+\multicolumn{3}{p{0.75\linewidth}}{\footnotesize\textit{Notes:} 
+U.S.\ ports only. PPML (\texttt{ppmlhdfe}); treatment = BWE (millions MT, levels). 
+Column~(1) replicates the baseline trend-adjusted specification (Table~\ref{tab:D1_trend}, Column~1). 
+Column~(2) drops the vessel arrivals control (\textit{n\_arrivals}) to address the 
+concern that arrivals may be a bad control if the policy reallocates vessel routes. 
+Both columns include survey effort and all fixed effects. 
+Standard errors clustered at the port level. 
+\sym{*} $p<0.10$, \sym{**} $p<0.05$, \sym{***} $p<0.01$.}\\
+\hline\hline
+\end{tabular}

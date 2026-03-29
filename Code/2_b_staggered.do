@@ -14,9 +14,8 @@ global appendix "$output\Appendix"
 cap mkdir "$fig"
 cap mkdir "$appendix"
 
-* --- Period settings (change these to revert to original) ---
-global adopt_start 2012   /* original: 2015 */
-global evict_start 2012   /* original: 2012 */
+* --- Period settings ---
+global adopt_start 2012
 
 * --- Graph scheme (harmonized with D1 event studies in 4_robustness_D1.do) ---
 set scheme s2color
@@ -224,9 +223,10 @@ save "$intermediate\sdid_data_port_partner_tech_2_country_.dta", replace
 
 
 *****************************************************************
-*	POOLED ADOPTION (30 countries = 19 partners + 11 neighbors)
-*	Top 30 sovereign states by vessel connections to U.S. (excl. GIB)
-*	Approach C: tag-then-collapse, keep vessels active >= 3 years
+*  ADOPTION — PARTNERS
+*  Exactly the 62 partner countries in the D2 ecological sample
+*  (D2_noUS_data.csv, excluding the 14 maritime neighbors)
+*  Keep vessels active on partner routes in >= 3 years
 *****************************************************************
 {
 import delimited "$intermediate\final_data_official_port_tech_2.csv", clear bindquote(strict)
@@ -242,39 +242,76 @@ collapse (sum) connection deadweight ///
          (first) type_vessel group flag owner date_switch_year, ///
          by(year imo iso3_i iso3_j)
 
-* --- Top-30 partner+neighbor indicators (9 per inlist max) ---
-gen byte in30_i = ///
-    inlist(iso3_i, "CAN", "MEX", "PAN", "JPN", "KOR", "COL", "CHN", "BRA", "BHS") | ///
-    inlist(iso3_i, "ESP", "VEN", "GTM", "DOM", "NLD", "RUS", "CRI", "JAM", "HTI") | ///
-    inlist(iso3_i, "TTO", "HND", "GBR", "BEL", "DEU", "ZAF", "TUR", "CHL", "ITA") | ///
-    inlist(iso3_i, "FRA", "MAR", "SGP")
+* D2 partner countries (62): all non-US, non-neighbor countries in D2_noUS_data.csv
+gen byte is_d2_partner_j = ///
+    inlist(iso3_j, "ARE", "ARG", "ASM", "AUS", "BEL", "BHR", "BMU", "BRA", "CAN") | ///
+    inlist(iso3_j, "CHL", "CHN", "CMR", "DEU", "DNK", "DZA", "ESP", "EST", "FIN") | ///
+    inlist(iso3_j, "FJI", "FRA", "FRO", "FSM", "GBR", "GRC", "HRV", "IDN", "IND") | ///
+    inlist(iso3_j, "IRL", "IRN", "IRQ", "ISL", "ISR", "ITA", "JOR", "JPN", "KOR") | ///
+    inlist(iso3_j, "KWT", "LTU", "LVA", "MAR", "MLT", "MYS", "NCL", "NLD", "NOR") | ///
+    inlist(iso3_j, "NZL", "PER", "PHL", "PNG", "POL", "PRT", "QAT", "RUS", "SAU") | ///
+    inlist(iso3_j, "SLB", "SPM", "SVN", "SWE", "THA", "TUN", "TUR", "ZAF")
 
-gen byte in30_j = ///
-    inlist(iso3_j, "CAN", "MEX", "PAN", "JPN", "KOR", "COL", "CHN", "BRA", "BHS") | ///
-    inlist(iso3_j, "ESP", "VEN", "GTM", "DOM", "NLD", "RUS", "CRI", "JAM", "HTI") | ///
-    inlist(iso3_j, "TTO", "HND", "GBR", "BEL", "DEU", "ZAF", "TUR", "CHL", "ITA") | ///
-    inlist(iso3_j, "FRA", "MAR", "SGP")
+gen partner_conn = connection * is_d2_partner_j
 
-* Tag connections on US <-> partner/neighbor routes
-gen pooled_conn = connection * ///
-    ((iso3_j == "USA" & in30_i == 1) | (iso3_i == "USA" & in30_j == 1))
-
-* Collapse to (year, imo)
-collapse (sum) pooled_conn ///
+collapse (sum) partner_conn ///
          (max) switchers connection_totale ///
          (first) group flag owner date_switch_year, by(year imo)
 
-* Keep vessels with connections to the 30-country set in >= 3 years
-gen byte has_conn = (pooled_conn > 0)
+gen byte has_conn = (partner_conn > 0)
 bysort imo: egen n_active_years = total(has_conn)
 keep if n_active_years >= 3
 drop has_conn n_active_years
 
-gen variable = pooled_conn / connection_totale
+gen variable = partner_conn / connection_totale
 egen FE_imo = group(imo)
 egen FE_flag = group(flag)
 
-save "$intermediate\sdid_pooled_30_tech_2.dta", replace
+save "$intermediate\sdid_adopt_partners.dta", replace
+}
+
+
+*****************************************************************
+*  ADOPTION — NEIGHBORS
+*  Exactly the 14 maritime neighbors in the D2 ecological sample
+*  (D2_noUS_data.csv countries that are also in the neighbor_iso3 set)
+*  Keep vessels active on neighbor routes in >= 3 years
+*****************************************************************
+{
+import delimited "$intermediate\final_data_official_port_tech_2.csv", clear bindquote(strict)
+
+replace date_switch_year = 0 if date_switch_year == .
+drop if year > 2019
+drop if date_switch_year > 2019
+drop if year < $adopt_start
+
+* Collapse to country-level routes
+collapse (sum) connection deadweight ///
+         (max) switchers connection_totale deadweight_totale ///
+         (first) type_vessel group flag owner date_switch_year, ///
+         by(year imo iso3_i iso3_j)
+
+* D2 neighbor countries (14): ABW BHS COL GLP GUF HND JAM MEX MTQ PAN PRI SXM VEN VIR
+gen byte is_d2_neighbor_j = ///
+    inlist(iso3_j, "ABW", "BHS", "COL", "GLP", "GUF", "HND", "JAM", "MEX", "MTQ") | ///
+    inlist(iso3_j, "PAN", "PRI", "SXM", "VEN", "VIR")
+
+gen neighbor_conn = connection * is_d2_neighbor_j
+
+collapse (sum) neighbor_conn ///
+         (max) switchers connection_totale ///
+         (first) group flag owner date_switch_year, by(year imo)
+
+gen byte has_conn = (neighbor_conn > 0)
+bysort imo: egen n_active_years = total(has_conn)
+keep if n_active_years >= 3
+drop has_conn n_active_years
+
+gen variable = neighbor_conn / connection_totale
+egen FE_imo = group(imo)
+egen FE_flag = group(flag)
+
+save "$intermediate\sdid_adopt_neighbors.dta", replace
 }
 
 *****************************************************************************************
@@ -329,19 +366,38 @@ end
 
 
 *****************************************************************************************
-*			POOLED ADOPTION (30 countries) — STAGGERED ANALYSIS
+*	ADOPTION — STAGGERED DiD: PARTNERS AND NEIGHBORS (TWO-PANEL)
 *****************************************************************************************
+
+* === A. Partners =====================================================
 {
-use "$intermediate\sdid_pooled_30_tech_2.dta", clear
+use "$intermediate\sdid_adopt_partners.dta", clear
+
+qui levelsof FE_flag
+di as txt "  Flag-state clusters (adoption, partners): " r(r)
+local n_clusters_adopt_p = r(r)
 
 did_multiplegt_dyn variable imo year switchers, effects(5) placebo(3) cluster(FE_flag) graph_off
-extract_dyn "$intermediate\dyn_adoption.dta"
+extract_dyn "$intermediate\dyn_adopt_partners.dta"
+}
 
-* --- Adoption event study plot (D1 style) ---
-preserve
-use "$intermediate\dyn_adoption.dta", clear
+* === B. Neighbors ====================================================
+{
+use "$intermediate\sdid_adopt_neighbors.dta", clear
 
-* Explicit xlabel range from data
+qui levelsof FE_flag
+di as txt "  Flag-state clusters (adoption, neighbors): " r(r)
+local n_clusters_adopt_n = r(r)
+
+did_multiplegt_dyn variable imo year switchers, effects(5) placebo(3) cluster(FE_flag) graph_off
+extract_dyn "$intermediate\dyn_adopt_neighbors.dta"
+}
+
+* === C. Two-panel figure =============================================
+{
+* --- Panel A: Partners (navy circles) ---
+use "$intermediate\dyn_adopt_partners.dta", clear
+
 qui su period
 local xmin = r(min)
 local xmax = r(max)
@@ -352,85 +408,15 @@ twoway (rcap lo hi period if se > 0, lcolor(navy) lwidth(medium)) ///
     xline(0, lcolor(gs8) lpattern(dash) lwidth(medium)) ///
     xtitle("Event time") ///
     ytitle("Effect on connection share") ///
-    title("BWTS Adoption", size(medium)) ///
+    title("Trade Partners", size(medium)) ///
     graphregion(color(white)) bgcolor(white) ///
     legend(off) ///
+    note("") ///
     xlabel(`xmin'(1)`xmax', labsize(small) grid) ///
-    note("did_multiplegt_dyn (de Chaisemartin & D'Haultfoeuille). Clustered SEs (flag).", size(vsmall))
+    name(adopt_partners, replace)
 
-graph export "$fig\2_SDID_adoption.png", replace width(2400)
-restore
-
-cap erase "$intermediate\dyn_adoption.dta"
-}
-
-
-*****************************************************************************************
-*	EVICTION — OVERLAID EVENT STUDY (non-top-30 origins + 37 neighbor destinations)
-*
-*  Two specifications on the same graph (D1 style: twoway rcap + scatter):
-*    Cranberry triangles = non-top-30 origins (co-author's cylindre approach)
-*    Navy circles = 37 neighbor destinations (cylindre)
-*****************************************************************************************
-
-* === 1. Non-top-30 origins: estimate and extract ==============================
-{
-import delimited "$intermediate\eviction_data_all.csv", clear bindquote(strict)
-
-drop if year < $evict_start
-drop if year > 2019
-
-drop if date_last_us_trip_year < $evict_start
-drop if date_last_us_trip_year > 2019
-
-collapse (sum) connection (first) date_last_us_trip_year owner flag vessel_type connection_totale, by(imo year)
-
-gen eviction = 0
-	replace eviction = 1 if year >= date_last_us_trip_year
-
-egen FE_flag = group(flag)
-gen variable = connection / connection_totale
-
-did_multiplegt_dyn variable imo year eviction, effects(5) placebo(3) cluster(FE_flag) graph_off
-extract_dyn "$intermediate\dyn_ev_b30.dta"
-}
-
-* === 2. 37 neighbor destinations: estimate and extract ========================
-{
-import delimited "$intermediate\eviction_data_full.csv", clear bindquote(strict)
-
-drop if year < $evict_start
-drop if year > 2019
-
-drop if date_last_us_trip_year < $evict_start
-drop if date_last_us_trip_year > 2019
-
-* Filter routes to 37 neighbor countries
-gen byte neighbor_j = ///
-    inlist(iso3_j, "MEX", "PAN", "COL", "BHS", "DOM", "JAM", "HTI", "VEN", "TTO") | ///
-    inlist(iso3_j, "HND", "CRI", "CUB", "NIC", "BLZ", "BRB", "ATG", "DMA", "GRD") | ///
-    inlist(iso3_j, "KNA", "LCA", "VCT", "ABW", "CUW", "BES", "SXM", "CYM", "TCA") | ///
-    inlist(iso3_j, "VGB", "VIR", "PRI", "AIA", "MSR", "GLP", "MTQ", "BLM", "MAF") | ///
-    inlist(iso3_j, "GUF")
-
-keep if neighbor_j == 1
-
-collapse (sum) connection (first) date_last_us_trip_year owner flag vessel_type connection_totale, by(imo year)
-
-gen eviction = 0
-	replace eviction = 1 if year >= date_last_us_trip_year
-
-egen FE_flag = group(flag)
-gen variable = connection / connection_totale
-
-did_multiplegt_dyn variable imo year eviction, effects(5) placebo(3) cluster(FE_flag) graph_off
-extract_dyn "$intermediate\dyn_ev_nb.dta"
-}
-
-* === 3. Two-panel eviction event study ========================================
-{
-* --- Panel A: Non-top-30 origins (cranberry triangles) ---
-use "$intermediate\dyn_ev_b30.dta", clear
+* --- Panel B: Neighbors (cranberry triangles) ---
+use "$intermediate\dyn_adopt_neighbors.dta", clear
 
 qui su period
 local xmin = r(min)
@@ -442,43 +428,23 @@ twoway (rcap lo hi period if se > 0, lcolor(cranberry) lwidth(medium)) ///
     xline(0, lcolor(gs8) lpattern(dash) lwidth(medium)) ///
     xtitle("Event time") ///
     ytitle("Effect on connection share") ///
-    title("Low Partner Countries", size(medium)) ///
-    graphregion(color(white)) bgcolor(white) ///
-    legend(off) ///
-    xlabel(`xmin'(1)`xmax', labsize(small) grid) ///
-    name(ev_b30, replace)
-
-* --- Panel B: 37 neighbor destinations (navy circles) ---
-use "$intermediate\dyn_ev_nb.dta", clear
-
-qui su period
-local xmin = r(min)
-local xmax = r(max)
-
-twoway (rcap lo hi period if se > 0, lcolor(navy) lwidth(medium)) ///
-       (scatter beta period, mcolor(navy) msymbol(O) msize(medium)), ///
-    yline(0, lcolor(black) lwidth(thin)) ///
-    xline(0, lcolor(gs8) lpattern(dash) lwidth(medium)) ///
-    xtitle("Event time") ///
-    ytitle("Effect on connection share") ///
     title("Maritime Neighbors", size(medium)) ///
     graphregion(color(white)) bgcolor(white) ///
     legend(off) ///
+    note("") ///
     xlabel(`xmin'(1)`xmax', labsize(small) grid) ///
-    name(ev_nb, replace)
+    name(adopt_neighbors, replace)
 
 * --- Combine ---
-graph combine ev_b30 ev_nb, rows(1) ///
-    graphregion(color(white)) ///
-    note("did_multiplegt_dyn (de Chaisemartin & D'Haultfoeuille). Clustered SEs (flag).", size(vsmall))
+graph combine adopt_partners adopt_neighbors, rows(1) ///
+    graphregion(color(white)) note("")
 
-graph export "$fig\2_SDID_eviction.png", replace width(3000)
+graph export "$fig\2_SDID_adoption.png", replace width(3000)
 
-graph drop ev_b30 ev_nb
+graph drop adopt_partners adopt_neighbors
 
-* Clean up temp files
-cap erase "$intermediate\dyn_ev_b30.dta"
-cap erase "$intermediate\dyn_ev_nb.dta"
+cap erase "$intermediate\dyn_adopt_partners.dta"
+cap erase "$intermediate\dyn_adopt_neighbors.dta"
 }
 
 
@@ -534,5 +500,13 @@ file close `fh'
 
 }
 
+
+* Save flag-state cluster counts for figure notes
+tempname cfh
+file open `cfh' using "$appendix\2_cluster_counts_SDID.txt", write replace
+file write `cfh' "Flag-state clusters (adoption, partners): `n_clusters_adopt_p'" _n
+file write `cfh' "Flag-state clusters (adoption, neighbors): `n_clusters_adopt_n'" _n
+file close `cfh'
+di as txt "  Cluster counts saved to $appendix\2_cluster_counts_SDID.txt"
 
 * NOTE: Callaway & Sant'Anna and Sun & Abraham estimations are now in 2_c_staggered_sun.R

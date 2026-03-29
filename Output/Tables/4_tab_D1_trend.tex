@@ -1,39 +1,35 @@
-\begin{tabular}{l*{4}{c}}
+\begin{tabular}{l*{2}{c}}
 \hline\hline
-            &\multicolumn{2}{c}{\textbf{US}}&\multicolumn{2}{c}{\textbf{Neighbors}}\\\cmidrule(lr){2-3}\cmidrule(lr){4-5}
-            &\multicolumn{1}{c}{(1)}&\multicolumn{1}{c}{(2)}&\multicolumn{1}{c}{(3)}&\multicolumn{1}{c}{(4)}\\
-            &\multicolumn{1}{c}{OLS}&\multicolumn{1}{c}{PPML}&\multicolumn{1}{c}{OLS}&\multicolumn{1}{c}{PPML}\\
+            &\multicolumn{1}{c}{\textbf{US}}&\multicolumn{1}{c}{\textbf{Neighbors}}\\
+            &\multicolumn{1}{c}{(1)}&\multicolumn{1}{c}{(2)}\\
+            &\multicolumn{1}{c}{PPML}&\multicolumn{1}{c}{PPML}\\
 \hline
-\multicolumn{5}{l}{\textit{Panel A: Occurrence}}\\[0.5em]
-D1 Policy $\times$ BWE&        32.1916\sym{**}&         2.0955\sym{***}&         2.2658&         0.0975\sym{***}\\
-            &    (  13.8773)         &    (   0.4107)         &    (   6.6561)         &    (   0.0180)         \\
+D1 Policy $\times$ BWE&         2.0955\sym{***}&         0.0975\sym{***}\\
+            &    (   0.4107)         &    (   0.0180)         \\
 [0.5em]
-Observations&          9,769&          9,769&          28,393&          28,393\\
-[1em]
-\multicolumn{5}{l}{\textit{Panel B: Shannon Diversity (H$'$)}}\\[0.5em]
-D1 Policy $\times$ BWE&        -0.1572\sym{***}&        -0.6538\sym{**}&        -0.1549\sym{***}&        -0.0139\\
-            &    (   0.0371)         &    (   0.2612)         &    (   0.0580)         &    (   0.0389)         \\
+BWE (levels)&        -0.1471&         0.2275\sym{***}\\
+            &    (   0.3185)         &    (   0.0654)         \\
+Year $\times$ BWE trend&        -0.1314&        -0.0405\sym{***}\\
+            &    (   0.1035)         &    (   0.0089)         \\
+Vessel arrivals&        -0.0002&                     \\
+            &    (   0.0002)         &                     \\
+Survey effort&         0.0017&                     \\
+            &    (   0.0030)         &                     \\
+Sea surface temp.&         0.2107\sym{*}&        -0.5257\sym{***}\\
+            &    (   0.1152)         &    (   0.1180)         \\
+Bathymetry&        -0.0071\sym{***}&         0.0000\\
+            &    (   0.0018)         &    (   0.0001)         \\
 [0.5em]
-Observations&          353&          353&          1,534&          1,534\\
-[1em]
-\multicolumn{5}{l}{\textit{Panel C: New Arrivals}}\\[0.5em]
-D1 Policy $\times$ BWE&        -1.3959\sym{***}&         0.5884&        -0.5546&        -0.1028\\
-            &    (   0.4746)         &    (   0.7797)         &    (   0.4479)         &    (   0.0781)         \\
-[0.5em]
-Observations&          361&          361&          1,589&          1,589\\
+Observations&          9,769&          28,393\\
 \hline
-Port FE     &    \cmark{}&    \cmark{}&    \cmark{}&    \cmark{}\\
-Year FE     &    \cmark{}&    \cmark{}&    \cmark{}&    \cmark{}\\
-Species FE  &    Panel A&    Panel A&    Panel A&    Panel A\\
-Year $\times$ BWE trend&    \cmark{}&    \cmark{}&    \cmark{}&    \cmark{}\\
+Port FE               &    \cmark{}&    \cmark{}\\
+Year FE               &    \cmark{}&    \cmark{}\\
+Species FE            &    \cmark{}&    \cmark{}\\
+Year $\times$ BWE trend&    \cmark{}&    \cmark{}\\
 \hline\hline
 \end{tabular}
-% Robustness: Main D1 specification with linear trend control (year x BWE).
-% The coefficient on Post2012 x BWE measures the discrete break at 2012
-% above and beyond a linear trend in the BWE-IAS slope.
-% Cols 1,3: OLS (reghdfe). Cols 2,4: PPML (ppmlhdfe).
-% OLS: treatment = log(BWE MT + 1). PPML: treatment = BWE (millions MT, levels).
-% US controls: BWE, year*BWE, vessel arrivals, survey effort, bathymetry, SST.
-% Neighbor controls: BWE, year*BWE, bathymetry, SST.
-% Standard errors clustered at port level in parentheses.
+% PPML (ppmlhdfe). Occurrence (port-species-year). Port, year, species FE.
+% Treatment: Post2012 x BWE (millions MT). US controls: BWE level, Year x BWE,
+% vessel arrivals, survey effort, SST, bathymetry. Neighbor controls: BWE level,
+% Year x BWE, SST, bathymetry. Year centred at 2009. SE clustered at port level.
 % * p<0.10, ** p<0.05, *** p<0.01.

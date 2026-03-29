@@ -1,24 +1,42 @@
 /*==============================================================================
-  master.do
+  master.do  —  Full replication pipeline for main.tex
+  "Clean Ports, Exported Invasions? The U.S. Ballast Water Management Act"
+  Candau, Lafferrere, Schlick
 
-  Runs the full estimation pipeline in order.
   Python scripts are called via Stata's -shell- command.
   R script (2_c_staggered_sun.R) must be run manually in RStudio.
 
-  Run order:
-    0_prepa_data.py      → prepares D1_data.csv, D1_data_balanced.csv,
-                            D2_US_data.csv, D2_noUS_data.csv
-    1_estim_D1.do        → D1 main table (Output/Tables/)
-    2_a_staggered.py     → staggered DiD data prep + Figures/2_stat_desc.png
-    2_b_staggered.do     → staggered DiD adoption + eviction event studies
-    2_c_staggered_sun.R  → Sun & Abraham + Callaway & Sant'Anna (run in RStudio)
-    3_a_estim_D2.do      → D2 US fragments, BWE treatment (Output/Tables/)
-    3_b_estim_D2.py      → D2 merged table (Output/Tables/, Output/Appendix/)
-    4_robustness_D1.do   → D1 event studies + trend table (Output/Figures/, Output/Appendix/)
-    5_robustness_D2.py   → D2 Oster (2019) stability test (Output/Tables/)
-    6_appendix.py        → descriptive stats + diagnostics (Output/Appendix/)
-    6_appendix_BWTS.do   → D2 US nb_bwts robustness table (Output/Appendix/)
-    6_appendix_zero.do   → D1 balanced panel with zeros robustness (Output/Appendix/)
+  COMPLETE RUN ORDER:
+  ─────────────────────────────────────────────────────────────────────────────
+  Step 0   0_prepa_data.py        Data prep → D1_data.csv, D1_data_balanced.csv,
+                                    D2_US_data.csv, D2_noUS_data.csv (incl. bartik)
+
+  Step 1   1_estim_D1.do          D1 baseline tables + event studies + robustness
+
+  Step 2a  2_a_staggered.py       Staggered DiD data prep + stat_desc figure
+
+  Step 2b  2_b_staggered.do       Staggered DiD adoption event study
+                                    (partners vs neighbors, 2-panel figure)
+
+  Step 2c  2_c_staggered_sun.R    Sun & Abraham + Callaway & Sant'Anna robustness
+            [RUN MANUALLY]
+
+  Step 3   3_estim_D2.py          D2 regressions + Bartik + LOO + yearly profile
+                                    (Tables/3_tab_all_D2.tex,
+                                     Tables/3_tab_bartik_D2.tex,
+                                     Appendix/3_tab_D2_panels_BC.tex,
+                                     Appendix/5b_tab_loo_D2.tex,
+                                     Appendix/5c_fig_yearly_D2.png)
+
+  Step 4a  4_a_appendix.py        Descriptive stats + D2/D1 persistence filters
+                                    (Appendix/6_stat_desc_all.tex,
+                                     6_subsample_neighbors.tex,
+                                     Figures/3_occ_distribution.png,
+                                     Appendix/6b_tab_persist_D2.tex,
+                                     Appendix/6c_tab_persist_D1.tex)
+
+  (4_b_appendix.do merged into 1_estim_D1.do — balanced panel now Part 3 of Step 1)
+  ─────────────────────────────────────────────────────────────────────────────
 ==============================================================================*/
 
 clear all
@@ -46,11 +64,6 @@ if _rc {
     di as error "ERROR: D1_data.csv not found. Step 0 failed."
     error 601
 }
-cap confirm file "$root\Data\Processed\D2_US_data.csv"
-if _rc {
-    di as error "ERROR: D2_US_data.csv not found. Step 0 failed."
-    error 601
-}
 cap confirm file "$root\Data\Processed\D2_noUS_data.csv"
 if _rc {
     di as error "ERROR: D2_noUS_data.csv not found. Step 0 failed."
@@ -60,15 +73,19 @@ di as txt "Step 0 complete."
 
 
 * ==============================================================================
-*   Step 1: D1 estimation (Stata)
+*   Step 1: D1 estimation + robustness (Stata)
 * ==============================================================================
 di as txt ""
 di as txt "============================================"
-di as txt "  Step 1: D1 estimation (1_estim_D1.do)"
+di as txt "  Step 1: D1 estimation + robustness (1_estim_D1.do)"
 di as txt "============================================"
 
 do "$code\1_estim_D1.do"
 
+cap confirm file "$root\Output\Tables\4_tab_D1_trend.tex"
+if _rc {
+    di as error "WARNING: 4_tab_D1_trend.tex not found."
+}
 di as txt "Step 1 complete."
 
 
@@ -86,7 +103,7 @@ di as txt "Step 2a complete."
 
 
 * ==============================================================================
-*   Step 2b: Staggered DiD estimation — adoption + eviction (Stata)
+*   Step 2b: Staggered DiD estimation — adoption (Stata)
 * ==============================================================================
 di as txt ""
 di as txt "============================================"
@@ -99,126 +116,51 @@ cap confirm file "$root\Output\Figures\2_SDID_adoption.png"
 if _rc {
     di as error "WARNING: 2_SDID_adoption.png not found."
 }
-cap confirm file "$root\Output\Figures\2_SDID_eviction.png"
-if _rc {
-    di as error "WARNING: 2_SDID_eviction.png not found."
-}
 di as txt "Step 2b complete."
 di as txt "  NOTE: Run 2_c_staggered_sun.R manually in RStudio for Appendix E."
 
 
 * ==============================================================================
-*   Step 3a: D2 US estimation (Stata)
+*   Step 3: D2 estimation + Bartik + robustness (Python)
 * ==============================================================================
 di as txt ""
 di as txt "============================================"
-di as txt "  Step 3a: D2 US estimation (3_a_estim_D2.do)"
+di as txt "  Step 3: D2 estimation + Bartik (3_estim_D2.py)"
 di as txt "============================================"
 
-do "$code\3_a_estim_D2.do"
-
-di as txt "Step 3a complete."
-
-
-* ==============================================================================
-*   Step 3b: D2 Partners/Neighbors (Python — must run after Step 3a)
-* ==============================================================================
-di as txt ""
-di as txt "============================================"
-di as txt "  Step 3b: D2 merged table (3_b_estim_D2.py)"
-di as txt "============================================"
-
-shell "$python" "$code\3_b_estim_D2.py"
+shell "$python" "$code\3_estim_D2.py"
 
 cap confirm file "$root\Output\Tables\3_tab_all_D2.tex"
 if _rc {
-    di as error "ERROR: 3_tab_all_D2.tex not found. Step 3b failed."
+    di as error "ERROR: 3_tab_all_D2.tex not found. Step 3 failed."
     error 601
 }
-di as txt "Step 3b complete."
-
-
-* ==============================================================================
-*   Step 4: D1 robustness — event studies + trend table (Stata)
-* ==============================================================================
-di as txt ""
-di as txt "============================================"
-di as txt "  Step 4: D1 robustness (4_robustness_D1.do)"
-di as txt "============================================"
-
-do "$code\4_robustness_D1.do"
-
-di as txt "Step 4 complete."
-
-
-* ==============================================================================
-*   Step 5: D2 robustness — Oster (2019) stability test (Python)
-* ==============================================================================
-di as txt ""
-di as txt "============================================"
-di as txt "  Step 5: D2 robustness (5_robustness_D2.py)"
-di as txt "============================================"
-
-shell "$python" "$code\5_robustness_D2.py"
-
-cap confirm file "$root\Output\Tables\5_tab_oster.tex"
+cap confirm file "$root\Output\Tables\3_tab_bartik_D2.tex"
 if _rc {
-    di as error "ERROR: 5_tab_oster.tex not found. Step 5 failed."
+    di as error "WARNING: 3_tab_bartik_D2.tex not found."
+}
+di as txt "Step 3 complete."
+
+
+* ==============================================================================
+*   Step 4a: Appendix — descriptive stats + persistence filters (Python)
+* ==============================================================================
+di as txt ""
+di as txt "============================================"
+di as txt "  Step 4a: Appendix (4_a_appendix.py)"
+di as txt "============================================"
+
+shell "$python" "$code\4_a_appendix.py"
+
+cap confirm file "$root\Output\Appendix\6_stat_desc_all.tex"
+if _rc {
+    di as error "ERROR: 6_stat_desc_all.tex not found. Step 4a failed."
     error 601
 }
-di as txt "Step 5 complete."
+di as txt "Step 4a complete."
 
 
-* ==============================================================================
-*   Step 6a: Appendix — descriptive stats + diagnostics (Python)
-* ==============================================================================
-di as txt ""
-di as txt "============================================"
-di as txt "  Step 6a: Appendix (6_appendix.py)"
-di as txt "============================================"
-
-shell "$python" "$code\6_appendix.py"
-
-cap confirm file "$root\Output\Appendix\6_stat_desc_D1.tex"
-if _rc {
-    di as error "ERROR: 6_stat_desc_D1.tex not found. Step 6a failed."
-    error 601
-}
-di as txt "Step 6a complete."
-
-
-* ==============================================================================
-*   Step 6b: Appendix — D2 US BWTS vessel count robustness (Stata)
-* ==============================================================================
-di as txt ""
-di as txt "============================================"
-di as txt "  Step 6b: BWTS robustness (6_appendix_BWTS.do)"
-di as txt "============================================"
-
-do "$code\6_appendix_BWTS.do"
-
-cap confirm file "$root\Output\Appendix\6_tab_BWTS.tex"
-if _rc {
-    di as error "WARNING: 6_tab_BWTS.tex not found. BWTS table may have failed."
-}
-di as txt "Step 6b complete."
-
-
-* ==============================================================================
-*   Step 6c: Appendix — D1 balanced panel with zeros robustness (Stata)
-* ==============================================================================
-di as txt ""
-di as txt "============================================"
-di as txt "  Step 6c: Balanced panel (6_appendix_zero.do)"
-di as txt "============================================"
-
-do "$code\6_appendix_zero.do"
-
-cap confirm file "$root\Output\Appendix\6_tab_zero.tex"
-if _rc {
-    di as error "WARNING: 6_tab_zero.tex not found. Balanced panel table may have failed."
-}
-di as txt "Step 6c complete."
+* Step 4b removed: 4_b_appendix.do merged into 1_estim_D1.do (Part 3).
 
 
 * ==============================================================================
@@ -229,39 +171,22 @@ di as txt "============================================"
 di as txt "  Pipeline complete"
 di as txt "============================================"
 di as txt ""
-di as txt "Main-text outputs:"
-di as txt "  $root\Output\Appendix\1_tab_all_D1.tex"
-di as txt "  $root\Output\Figures\2_stat_desc.png"
-di as txt "  $root\Output\Figures\2_SDID_adoption.png"
-di as txt "  $root\Output\Figures\2_SDID_eviction.png"
-di as txt "  $root\Output\Tables\3_tab_all_D2.tex"
-di as txt "  $root\Output\Tables\5_tab_oster.tex"
-di as txt "  $root\Output\Figures\4_dt_occ.png"
-di as txt "  $root\Output\Figures\4_dt_sha.png"
-di as txt "  $root\Output\Figures\4_dt_det.png"
+di as txt "MAIN TEXT tables:"
+di as txt "  Tables/4_tab_D1_trend.tex        (D1 trend-adjusted, PPML)"
+di as txt "  Tables/3_tab_all_D2.tex           (D2 Panel A, 3-col PPML)"
+di as txt "  Tables/3_tab_bartik_D2.tex        (D2 Bartik + Port FE, 3-col)"
 di as txt ""
-di as txt "Appendix outputs:"
-di as txt "  $root\Output\Tables\4_tab_D1_trend.tex"
-di as txt "  $root\Output\Appendix\1_tab_all_D1.tex"
-di as txt "  $root\Output\Appendix\1_tab_D1_survey_nb.tex"
-di as txt "  $root\Output\Appendix\1_tab_D1_loo.tex"
-di as txt "  $root\Output\Appendix\2_D1_ballast_water_exchange_by_zone.png"
-di as txt "  $root\Output\Appendix\2_groupe_SDID.tex"
-di as txt "  $root\Output\Appendix\2_robustness_estimators.png  (from R)"
-di as txt "  $root\Output\Appendix\3_tab_D2_survey_noUS.tex"
-di as txt "  $root\Output\Appendix\4_es_occ.png"
-di as txt "  $root\Output\Appendix\4_es_sha.png"
-di as txt "  $root\Output\Appendix\4_es_det.png"
-di as txt "  $root\Output\Appendix\4_honestdid_occ_rm.png"
-di as txt "  $root\Output\Appendix\4_honestdid_sha_rm.png"
-di as txt "  $root\Output\Appendix\4_honestdid_det_rm.png"
-di as txt "  $root\Output\Appendix\6_stat_desc_D1.tex"
-di as txt "  $root\Output\Appendix\6_stat_desc_D2.tex"
-di as txt "  $root\Output\Appendix\6_subsample_neighbors.tex"
-di as txt "  $root\Output\Appendix\6_subsample_partners.tex"
-di as txt "  $root\Output\Appendix\6_subsample_diag.tex"
-di as txt "  $root\Output\Appendix\6_dep_var_distributions.png"
-di as txt "  $root\Output\Appendix\6_treatment_distributions.png"
-di as txt "  $root\Output\Appendix\6_panel_completeness.png"
-di as txt "  $root\Output\Appendix\6_tab_BWTS.tex"
-di as txt "  $root\Output\Appendix\6_tab_zero.tex"
+di as txt "APPENDIX outputs (11 items):"
+di as txt "  Map: maritime_routes_connection.png"
+di as txt "  Fig: scatter_plot_shipping_deadweight.png"
+di as txt "  Fig: 2_D1_ballast_water_exchange_by_zone.png"
+di as txt "  Tab: 6_stat_desc_all.tex"
+di as txt "  Tab: 6_subsample_neighbors.tex"
+di as txt "  Tab: D1 Specification Sensitivity (4b_quad_trend + 4c_no_arrivals + 4_pretrend_F)"
+di as txt "  Tab: 1_tab_D1_loo.tex"
+di as txt "  Tab: D1 Detection Artifacts (6_tab_zero + 6c_persist_D1)"
+di as txt "  Tab: 3_tab_D2_panels_BC.tex"
+di as txt "  Tab: D2 Robustness (5b_loo_D2 + 6b_persist_D2)"
+di as txt "  Fig: 5c_fig_yearly_D2.png"
+di as txt "  Tab: 2_groupe_SDID.tex"
+di as txt "  Fig: 2_robustness_estimators.png [from R]"

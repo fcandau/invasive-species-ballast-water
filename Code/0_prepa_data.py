@@ -288,7 +288,9 @@ def build_d1():
     df.columns = df.columns.str.lower()
     print(f"    Columns (lowercased): {list(df.columns)}")
 
-    # 2. Compute bwe: exchanged volumes only (co-authors' original definition)
+    # 2. Compute bwe: open-ocean exchange volume summed across vessel types.
+    #    Note: disch_vol_mt_* (discharge at port) equals bwe_mt_* (corr=1.0),
+    #    so bwe_mt_* captures the exchange-and-discharge event in a single measure.
     #    gen bwe = bwe_mt_bulker + bwe_mt_container + bwe_mt_generalcargo + bwe_mt_tanker
     bwe_cols = ["bwe_mt_bulker", "bwe_mt_container",
                 "bwe_mt_general cargo", "bwe_mt_tanker"]
@@ -907,15 +909,15 @@ def build_d2_nous():
     print(f"    After year filter (2015-2019): {len(df):,} rows")
     print(f"    First detections (2015-2019): {df['first_detect'].sum():,}")
 
-    # 6. Build nb_bwts from Lloyd's data
-    # 6a. Load Lloyd's vessel routes
+    # 6. Build nb_bwts and Bartik instrument from Lloyd's data
+    # 6a. Load Lloyd's vessel routes (include port_code_i for Bartik)
     lloyds_path = RAW /"lloyds_vessel_routes.csv"
     print(f"  Loading {lloyds_path.name} ...")
     lloyds = pd.read_csv(lloyds_path, low_memory=False)
     print(f"    Lloyd's raw rows: {len(lloyds):,}")
 
     # Keep needed columns and filter
-    lloyds = lloyds[["port_code_j", "year", "imo", "iso3_i"]].copy()
+    lloyds = lloyds[["port_code_i", "port_code_j", "year", "imo", "iso3_i"]].copy()
     lloyds = lloyds[(lloyds["year"] >= 2015) & (lloyds["year"] <= 2019)]
     lloyds = lloyds[lloyds["iso3_i"] == "USA"]
     print(f"    Lloyd's after filter (2015-2019, USA origin): {len(lloyds):,}")
@@ -961,14 +963,74 @@ def build_d2_nous():
     print(f"    nb_bwts computed for {len(bwts_agg):,} port-year pairs")
     print(f"    share_bwts: mean={bwts_agg['share_bwts'].mean():.4f}, "
           f"sd={bwts_agg['share_bwts'].std():.4f}")
+
+    # 6e. Bartik / shift-share instrument for D2 causal identification.
+    #
+    #   Used by: 3_Bartik_D2.py (reduced-form PPML + Mundlak decomposition).
+    #
+    #   Design (Goldsmith-Pinkham, Sorkin & Swift 2020):
+    #     shock_kt  = BWTS adoption rate at US departure port k in year t
+    #     share_jk  = foreign port j's baseline (2015) share of traffic from US port k
+    #     bartik_jt = Σ_k share_jk × shock_kt   (predicted BWTS exposure)
+    #
+    #   Identifying variation: different US ports adopt BWTS at different rates
+    #   (e.g., Portland 37% vs Miami 0% by 2019). Foreign ports connected to
+    #   early-adopting US ports get higher predicted treatment. This variation
+    #   is within-country-year and NOT absorbed by country or year FE.
+    print("    Building Bartik instrument ...")
+
+    # Shock: BWTS rate by US departure port × year
+    us_port_rate = (
+        lloyds.groupby(["port_code_i", "year"])
+        .agg(bwts_sum=("is_bwts", "sum"), vessel_count=("imo", "size"))
+        .reset_index()
+    )
+    us_port_rate["bwts_rate_kt"] = us_port_rate["bwts_sum"] / us_port_rate["vessel_count"]
+
+    # Share: baseline (2015) connectivity from foreign port j to US port k
+    baseline = lloyds[lloyds["year"] == 2015].copy()
+    share_jk = (
+        baseline.groupby(["port_code_j", "port_code_i"])
+        .size()
+        .reset_index(name="n_routes_2015")
+    )
+    total_j = (
+        share_jk.groupby("port_code_j")["n_routes_2015"]
+        .sum()
+        .reset_index(name="total_routes_2015")
+    )
+    share_jk = share_jk.merge(total_j, on="port_code_j")
+    share_jk["share_jk"] = share_jk["n_routes_2015"] / share_jk["total_routes_2015"]
+
+    # Predicted treatment: sum of share × shock over US ports
+    bartik = share_jk[["port_code_j", "port_code_i", "share_jk"]].merge(
+        us_port_rate[["port_code_i", "year", "bwts_rate_kt"]],
+        on="port_code_i", how="inner",
+    )
+    bartik["weighted_rate"] = bartik["share_jk"] * bartik["bwts_rate_kt"]
+    bartik_agg = (
+        bartik.groupby(["port_code_j", "year"])["weighted_rate"]
+        .sum()
+        .reset_index(name="bartik")
+    )
+    bartik_agg = bartik_agg.rename(columns={"port_code_j": "unlocode"})
+    print(f"    Bartik computed for {len(bartik_agg):,} port-year pairs")
+    print(f"    bartik: mean={bartik_agg['bartik'].mean():.4f}, "
+          f"sd={bartik_agg['bartik'].std():.4f}, "
+          f"nonzero={(bartik_agg['bartik'] > 0).sum():,}")
+
+    # Merge Bartik onto bwts_agg
+    bwts_agg = bwts_agg.merge(bartik_agg, on=["unlocode", "year"], how="left")
+    bwts_agg["bartik"] = bwts_agg["bartik"].fillna(0.0)
     nb_bwts = bwts_agg
 
-    # 6e. Merge onto main data
+    # 6f. Merge onto main data
     df = df.merge(nb_bwts, on=["unlocode", "year"], how="left")
     df["nb_bwts"] = df["nb_bwts"].fillna(0).astype(int)
     df["n_arrivals_us"] = df["n_arrivals_us"].fillna(0).astype(int)
     df["share_bwts"] = df["share_bwts"].fillna(0.0)
-    print(f"    After merge nb_bwts: {len(df):,} rows")
+    df["bartik"] = df["bartik"].fillna(0.0)
+    print(f"    After merge nb_bwts + bartik: {len(df):,} rows")
 
     # 7. Merge all_period
     sp_path = RAW /"species_panel_coverage.csv"
@@ -1011,7 +1073,7 @@ def build_d2_nous():
     # 12. Keep columns (include port coordinates for Conley SE)
     keep = [
         "unlocode", "year", "species", "iso3", "occurence",
-        "mean_sst", "mean_bathymetry", "imo", "nb_bwts", "n_arrivals_us", "share_bwts",
+        "mean_sst", "mean_bathymetry", "imo", "nb_bwts", "n_arrivals_us", "share_bwts", "bartik",
         "all_period", "first_detect", "new_arrivals", "richness",
         "shannon", "latitude_port", "longitude_port",
         "survey", "log_survey",

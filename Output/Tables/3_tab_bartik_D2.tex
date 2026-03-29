@@ -1,0 +1,29 @@
+\begin{tabular}{l*{3}{c}}
+\hline\hline
+ & (1) & (2) & (3) \\
+ & Baseline & Port FE & Bartik RF \\
+\hline
+\multicolumn{4}{l}{\textit{Partners}} \\[3pt]
+$nb\_bwts$ &               -0.0492 &               -0.0059 & \\
+ &              (0.0304) &              (0.0170) & \\
+Bartik & & &               -1.1050 \\
+ & & &              (0.7196) \\
+Observations &                19,300 &                19,246 &                19,300 \\
+[6pt]
+\multicolumn{4}{l}{\textit{Neighbors}} \\[3pt]
+$nb\_bwts$ &               -0.0398 &               -0.0602 & \\
+ &      (0.0155) [0.078] &              (0.0385) & \\
+Bartik & & &               -0.0862 \\
+ & & &      (0.2195) [0.666] \\
+Observations &                   530 &                   526 &                   530 \\
+\hline
+Country FE & \checkmark & & \checkmark \\
+Port FE & & \checkmark & \\
+Year FE & \checkmark & \checkmark & \checkmark \\
+Species FE & \checkmark & \checkmark & \checkmark \\
+Controls & \checkmark & \checkmark & \checkmark \\
+\hline\hline
+\end{tabular}
+% Col 1: Baseline PPML with nb_bwts, country FE.
+% Col 2: PPML with nb_bwts, port FE (within-port variation only).
+% Col 3: Bartik reduced form — bartik_jt = sum_k(share_jk * bwts_rate_kt).

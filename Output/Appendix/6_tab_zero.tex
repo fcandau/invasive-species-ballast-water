@@ -1,18 +1,17 @@
-\begin{tabular}{l*{4}{c}}
+\begin{tabular}{lcc}
 \hline\hline
-            &\multicolumn{2}{c}{\textbf{US}}&\multicolumn{2}{c}{\textbf{Neighbors}}\\\cmidrule(lr){2-3}\cmidrule(lr){4-5}
-            &\multicolumn{1}{c}{(1)}&\multicolumn{1}{c}{(2)}&\multicolumn{1}{c}{(3)}&\multicolumn{1}{c}{(4)}\\
-            &\multicolumn{1}{c}{OLS}&\multicolumn{1}{c}{PPML}&\multicolumn{1}{c}{OLS}&\multicolumn{1}{c}{PPML}\\
+            &\multicolumn{1}{c}{(1)}&\multicolumn{1}{c}{(2)}\\
+            &\multicolumn{1}{c}{\textbf{US}}&\multicolumn{1}{c}{\textbf{Neighbors}}\\
 \hline
-\multicolumn{5}{l}{\textit{Panel A: Occurrence (balanced panel)}}\\[0.5em]
-D1 Policy $\times$ BWE&        12.2132\sym{***}&         2.7299\sym{***}&         1.5495&         0.1800\sym{***}\\
-            &    (   4.2152)         &    (   0.4312)         &    (   1.0691)         &    (   0.0227)         \\
+\multicolumn{3}{l}{\textit{Panel A: Occurrence (balanced panel, PPML)}}\\[0.5em]
+D1 Policy $\times$ BWE&         2.7299\sym{***}&         0.1800\sym{***}\\
+            &    (   0.4312)         &    (   0.0227)         \\
 [0.5em]
-Observations&          32,428&          32,428&          98,831&          98,831\\
+Observations&          32,428&          98,831\\
 \hline
-Port FE     &    \cmark{}&    \cmark{}&    \cmark{}&    \cmark{}\\
-Year FE     &    \cmark{}&    \cmark{}&    \cmark{}&    \cmark{}\\
-Species FE  &    \cmark{}&    \cmark{}&    \cmark{}&    \cmark{}\\
-Year $\times$ BWE trend&    \cmark{}&    \cmark{}&    \cmark{}&    \cmark{}\\
+Port FE                       &    \cmark{}&    \cmark{}\\
+Year FE                       &    \cmark{}&    \cmark{}\\
+Species FE                    &    \cmark{}&    \cmark{}\\
+Year $\times$ BWE trend      &    \cmark{}&    \cmark{}\\
 \hline\hline
 \end{tabular}

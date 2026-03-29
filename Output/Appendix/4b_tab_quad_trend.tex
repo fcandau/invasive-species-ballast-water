@@ -1,0 +1,28 @@
+\begin{tabular}{l*{4}{c}}
+\hline\hline
+            &\multicolumn{2}{c}{\textbf{US PPML}}&\multicolumn{2}{c}{\textbf{Neighbors PPML}}\\\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+            &(1) Linear&(2) Quadratic&(3) Linear&(4) Quadratic\\
+\hline
+\multicolumn{5}{l}{\textit{Panel A: Occurrence}}\\[0.5em]
+D1 Policy $\times$ BWE&    2.0955\sym{***}&    3.9531\sym{***}&    0.0975\sym{***}&    0.1019\sym{***}\\
+            & (   0.4107)& (   0.7637)& (   0.0180)& (   0.0156)\\
+[0.5em]
+Observations& 9,769& 9,769& 28,393& 28,393\\
+\hline
+Port FE               & \cmark{} & \cmark{} & \cmark{} & \cmark{} \\
+Year FE               & \cmark{} & \cmark{} & \cmark{} & \cmark{} \\
+Species FE            & \cmark{} & \cmark{} & \cmark{} & \cmark{} \\
+Linear trend          & \cmark{} & \cmark{} & \cmark{} & \cmark{} \\
+Quadratic trend       &          & \cmark{} &          & \cmark{} \\
+\hline\hline
+\multicolumn{5}{p{0.85\linewidth}}{\footnotesize\textit{Notes:} 
+PPML (ppmlhdfe). Treatment = BWE (millions MT, levels). 
+Columns (1) and (3) include a linear $Year_c \times BWE$ interaction 
+(year centred at 2009). Columns (2) and (4) add a quadratic 
+$(Year_c)^2 \times BWE$ term. 
+US controls: BWE, trend(s), vessel arrivals, survey effort, bathymetry, SST. 
+Neighbor controls: BWE, trend(s), bathymetry, SST. 
+Standard errors clustered at the port level. 
+\sym{*} $p<0.10$, \sym{**} $p<0.05$, \sym{***} $p<0.01$.}\\
+\hline\hline
+\end{tabular}

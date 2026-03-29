@@ -39,3 +39,9 @@ Output.txt
 
 # IDE
 .vscode/
+
+# Claude Code (user-specific config and memory)
+.claude/
+
+# Review notes (not part of replication package)
+PRE_SUBMISSION_REVIEW_*.md
