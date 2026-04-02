@@ -1,5 +1,5 @@
 """
-4_a_appendix.py
+5_a_appendix.py
 
 Merged appendix script. Three independent parts:
 
@@ -19,7 +19,7 @@ PART 2 — D2 persistence-filtered robustness (Partner ports), PPML only
 PART 3 — D1 persistence-filtered robustness (U.S. ports)
   Output: Output/Appendix/6c_tab_persist_D1.tex
 
-Run after 0_prepa_data.py (needs Data/Processed/*.csv).
+Run after 1_prepa_data.py (needs Data/Processed/*.csv).
 """
 
 import warnings
@@ -228,13 +228,13 @@ controls_d2_noUS = [
 ]
 
 panels_d1 = [
-    ("D1 US",       panel_stats(d1_us, "arrival_port_official",
+    ("D1 US",       panel_stats(d1_us, "unlocode",
                                 depvars_d1, treat_d1, controls_d1, "D1 US")),
-    ("D1 Neighbors",panel_stats(d1_nb, "arrival_port_official",
+    ("D1 Neighbors",panel_stats(d1_nb, "unlocode",
                                 depvars_d1, treat_d1, controls_d1_nb, "D1 NB")),
 ]
 panels_d2 = [
-    ("D2 US",       panel_stats(d2_us, "arrival_port_official",
+    ("D2 US",       panel_stats(d2_us, "unlocode",
                                 depvars_d2, treat_d2_us, controls_d2_us, "D2 US")),
     ("D2 Partners", panel_stats(d2_partners, "unlocode",
                                 depvars_d2, treat_d2_noUS, controls_d2_noUS, "D2 Partners")),
@@ -396,7 +396,7 @@ def write_partners_tex(partners_tbl, filepath):
     print(f"  Written: {filepath}")
 
 
-tbl_d1_nb      = country_obs_table(d1_nb, "iso_a2", "arrival_port_official",
+tbl_d1_nb      = country_obs_table(d1_nb, "iso2", "unlocode",
                                    names=ISO2_NAMES)
 tbl_d2_partners = country_obs_table(d2_partners, "iso3", "unlocode")
 tbl_d2_nb       = country_obs_table(d2_nb, "iso3", "unlocode",
@@ -476,9 +476,9 @@ def diagnose_sample(df, port_col, treat_col, sample_label):
 
 
 diag_rows = [
-    diagnose_sample(d1_us, "arrival_port_official", "bwe", "D1 US"),
-    diagnose_sample(d1_nb, "arrival_port_official", "bwe", "D1 Neighbors"),
-    diagnose_sample(d2_us, "arrival_port_official", "bwe", "D2 US"),
+    diagnose_sample(d1_us, "unlocode", "bwe", "D1 US"),
+    diagnose_sample(d1_nb, "unlocode", "bwe", "D1 Neighbors"),
+    diagnose_sample(d2_us, "unlocode", "bwe", "D2 US"),
     diagnose_sample(d2_partners, "unlocode", "nb_bwts", "D2 Partners"),
     diagnose_sample(d2_nb, "unlocode", "nb_bwts", "D2 Neighbors"),
 ]
@@ -564,11 +564,11 @@ ax_hist.legend(fontsize=9, loc="upper right")
 
 # ---- Panel B: log(variance) vs log(mean) across port-year cells -------------
 # Compute mean and variance of occurrence across species within each port-year
-mv_us = (d1_us.groupby(["arrival_port_official", "year"])["occurence"]
+mv_us = (d1_us.groupby(["unlocode", "year"])["occurence"]
                .agg(cell_mean="mean", cell_var="var")
                .dropna()
                .query("cell_mean > 0 and cell_var > 0"))
-mv_nb = (d1_nb.groupby(["arrival_port_official", "year"])["occurence"]
+mv_nb = (d1_nb.groupby(["unlocode", "year"])["occurence"]
                .agg(cell_mean="mean", cell_var="var")
                .dropna()
                .query("cell_mean > 0 and cell_var > 0"))
@@ -608,9 +608,9 @@ plt.close(fig)
 print(f"  Written: {FIG / '3_occ_distribution.png'}")
 
 # Port-year collapsed dataframes for treatment distribution plots
-py_d1_us       = collapse_port_year(d1_us,       "arrival_port_official")
-py_d1_nb       = collapse_port_year(d1_nb,       "arrival_port_official")
-py_d2_us       = collapse_port_year(d2_us,       "arrival_port_official")
+py_d1_us       = collapse_port_year(d1_us,       "unlocode")
+py_d1_nb       = collapse_port_year(d1_nb,       "unlocode")
+py_d2_us       = collapse_port_year(d2_us,       "unlocode")
 py_d2_partners = collapse_port_year(d2_partners, "unlocode")
 py_d2_nb       = collapse_port_year(d2_nb,       "unlocode")
 
@@ -633,7 +633,7 @@ print("=" * 70)
 # Work on a fresh copy; add numeric coercions defensively
 df2 = d2_partners.copy()
 for c in ["year", "occurence", "nb_bwts", "mean_bathymetry", "mean_sst",
-          "latitude_port", "longitude_port"]:
+          "port_lat", "port_lon"]:
     if c in df2.columns:
         df2[c] = pd.to_numeric(df2[c], errors="coerce")
 for c in ["unlocode", "iso3", "species"]:
@@ -737,7 +737,7 @@ for c in ["year", "occurence", "bwe", "mean_sst", "mean_bathymetry",
           "n_arrivals", "survey"]:
     if c in df3.columns:
         df3[c] = pd.to_numeric(df3[c], errors="coerce")
-for c in ["arrival_port_official", "species"]:
+for c in ["unlocode", "species"]:
     if c in df3.columns:
         df3[c] = df3[c].astype(str)
 
@@ -748,10 +748,10 @@ df3["year_c"]        = df3["year"] - 2009
 df3["year_bwe"]      = df3["year_c"] * df3["bwe"]
 
 # Persistence-filtered outcome
-df3 = df3.sort_values(["arrival_port_official", "species", "year"]
+df3 = df3.sort_values(["unlocode", "species", "year"]
                       ).reset_index(drop=True)
 df3["appear_t"]      = (df3["occurence"] > 0).astype(float)
-df3["lag_appear"]    = (df3.groupby(["arrival_port_official", "species"])
+df3["lag_appear"]    = (df3.groupby(["unlocode", "species"])
                         ["appear_t"].shift(1))
 df3["occur_persist"] = df3["occurence"] * df3["lag_appear"].fillna(0)
 
@@ -763,8 +763,8 @@ print(f"\nUS base sample:     {len(df3_base):,} obs  "
 print(f"US filtered sample: {len(df3_filt):,} obs  "
       f"years: {sorted(df3_filt['year'].dropna().astype(int).unique())}")
 
-fe_str3    = "arrival_port_official + year + species"
-port3      = "arrival_port_official"
+fe_str3    = "unlocode + year + species"
+port3      = "unlocode"
 xvars3     = ["post_bwe", "bwe", "year_bwe",
               "mean_sst", "mean_bathymetry", "n_arrivals", "survey"]
 treat3     = "post_bwe"
@@ -827,5 +827,5 @@ print("=== Part 3 (D1 persistence filter) complete ===")
 # =============================================================================
 #   Summary
 # =============================================================================
-print("\n=== 4_a_appendix.py complete ===")
+print("\n=== 5_a_appendix.py complete ===")
 print(f"  All outputs: {APPENDIX}")

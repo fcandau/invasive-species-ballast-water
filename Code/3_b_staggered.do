@@ -10,7 +10,7 @@ else if "`c(username)'" == "charl" {
     global root "C:\Users\charl\Documents\Research\Working_paper\invasive_species\invasive-species-ballast-water"
 }
 else {
-    di as error "Unknown user `c(username)'. Add your path to 2_b_staggered.do."
+    di as error "Unknown user `c(username)'. Add your path to 3_b_staggered.do."
     error 198
 }
 global raw "$root\Data\Raw"
@@ -26,7 +26,7 @@ cap mkdir "$appendix"
 * --- Period settings ---
 global adopt_start 2012
 
-* --- Graph scheme (harmonized with D1 event studies in 4_robustness_D1.do) ---
+* --- Graph scheme (harmonized with D1 event studies in 2_estim_D1.do) ---
 set scheme s2color
 graph set window fontface "Arial"
 
@@ -518,4 +518,4 @@ file write `cfh' "Flag-state clusters (adoption, neighbors): `n_clusters_adopt_n
 file close `cfh'
 di as txt "  Cluster counts saved to $appendix\2_cluster_counts_SDID.txt"
 
-* NOTE: Callaway & Sant'Anna and Sun & Abraham estimations are now in 2_c_staggered_sun.R
+* NOTE: Callaway & Sant'Anna and Sun & Abraham estimations are now in 3_c_staggered_sun.R

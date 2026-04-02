@@ -2,7 +2,7 @@
 # Robustness: Sun & Abraham + Callaway & Sant'Anna (combined event-study plot)
 # =============================================================================
 # Reads:  Data/Processed/sdid_pooled_30_tech_2.dta
-#         (same dataset as the main adoption spec in 2_b_staggered.do)
+#         (same dataset as the main adoption spec in 3_b_staggered.do)
 # Writes: Output/Appendix/2_robustness_estimators.png
 # =============================================================================
 
@@ -27,7 +27,7 @@ if (user == "fcanda01") {
 } else if (user == "charl") {
     root <- "C:/Users/charl/Documents/Research/Working_paper/invasive_species/invasive-species-ballast-water"
 } else {
-    stop(paste("Unknown user:", user, "-- add your path to 2_c_staggered_sun.R"))
+    stop(paste("Unknown user:", user, "-- add your path to 3_c_staggered_sun.R"))
 }
 intermediate <- file.path(root, "Data", "Processed")
 output_fig   <- file.path(root, "Output", "Appendix")

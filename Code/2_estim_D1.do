@@ -1,5 +1,5 @@
 /*==============================================================================
-  1_estim_D1.do 
+  2_estim_D1.do 
 
   PART 1 — D1 Baseline Estimation
   --------------------------------
@@ -62,7 +62,7 @@
       4c_tab_no_arrivals.tex -- n_arrivals robustness (Panel A)
 
   Reference year: 2011 (last pre-policy year).
-  Source data: Data/Processed/D1_data.csv (prepared by 0_prepa_data.py)
+  Source data: Data/Processed/D1_data.csv (prepared by 1_prepa_data.py)
 ==============================================================================*/
 
 clear all
@@ -80,7 +80,7 @@ else if "`c(username)'" == "charl" {
     global root "C:\Users\charl\Documents\Research\Working_paper\invasive_species\invasive-species-ballast-water"
 }
 else {
-    di as error "Unknown user `c(username)'. Add your path to 1_estim_D1.do."
+    di as error "Unknown user `c(username)'. Add your path to 2_estim_D1.do."
     error 198
 }
 global raw       "$root\Data\Raw"
@@ -130,14 +130,14 @@ import delimited "$processed\D1_data.csv", clear
 keep if year > 2006 & year < 2016
 
 destring bwe mean_sst mean_bathymetry occurence first_detect new_arrivals ///
-    richness all_period policy keep_flag shannon n_arrivals survey, replace force
+    richness policy keep_flag shannon n_arrivals survey, replace force
 destring log_survey, replace force
 
 * Create FE groupings
-egen FE_i = group(arrival_port_official)
+egen FE_i = group(unlocode)
 egen FE_t = group(year)
 egen FE_s = group(species)
-egen FE_c = group(iso_a2)
+egen FE_c = group(iso2)
 
 save "$processed\D1_estimation.dta", replace
 
@@ -176,8 +176,8 @@ use "$processed\D1_estimation.dta", clear
 keep if port_country == "US"
 collapse (mean) shannon n_arrivals survey ///
     (mean) bwe mean_sst mean_bathymetry (first) policy, ///
-    by(arrival_port_official year)
-egen FE_i = group(arrival_port_official)
+    by(unlocode year)
+egen FE_i = group(unlocode)
 egen FE_t = group(year)
 ppmlhdfe shannon i.policy##c.bwe n_arrivals survey mean_bathymetry mean_sst, ///
     ab(FE_i FE_t) vce(cluster FE_i)
@@ -187,8 +187,8 @@ store_treat sha_us
 use "$processed\D1_estimation.dta", clear
 keep if keep_flag == 1
 collapse (mean) shannon (mean) bwe mean_sst mean_bathymetry (first) policy, ///
-    by(arrival_port_official year)
-egen FE_i = group(arrival_port_official)
+    by(unlocode year)
+egen FE_i = group(unlocode)
 egen FE_t = group(year)
 ppmlhdfe shannon i.policy##c.bwe mean_bathymetry mean_sst, ///
     ab(FE_i FE_t) vce(cluster FE_i)
@@ -207,8 +207,8 @@ use "$processed\D1_estimation.dta", clear
 keep if port_country == "US"
 collapse (mean) new_arrivals n_arrivals survey ///
     (mean) bwe mean_sst mean_bathymetry (first) policy, ///
-    by(arrival_port_official year)
-egen FE_i = group(arrival_port_official)
+    by(unlocode year)
+egen FE_i = group(unlocode)
 egen FE_t = group(year)
 ppmlhdfe new_arrivals i.policy##c.bwe n_arrivals survey mean_bathymetry mean_sst, ///
     ab(FE_i FE_t) vce(cluster FE_i)
@@ -218,8 +218,8 @@ store_treat det_us
 use "$processed\D1_estimation.dta", clear
 keep if keep_flag == 1
 collapse (mean) new_arrivals (mean) bwe mean_sst mean_bathymetry (first) policy, ///
-    by(arrival_port_official year)
-egen FE_i = group(arrival_port_official)
+    by(unlocode year)
+egen FE_i = group(unlocode)
 egen FE_t = group(year)
 ppmlhdfe new_arrivals i.policy##c.bwe mean_bathymetry mean_sst, ///
     ab(FE_i FE_t) vce(cluster FE_i)
@@ -368,8 +368,8 @@ keep if keep_flag == 1
 drop if missing(survey)
 collapse (mean) shannon survey ///
     (mean) bwe mean_sst mean_bathymetry (first) policy, ///
-    by(arrival_port_official year)
-egen FE_i = group(arrival_port_official)
+    by(unlocode year)
+egen FE_i = group(unlocode)
 egen FE_t = group(year)
 cap drop year_c
 gen year_c = year - 2009
@@ -388,8 +388,8 @@ keep if keep_flag == 1
 drop if missing(survey)
 collapse (mean) new_arrivals survey ///
     (mean) bwe mean_sst mean_bathymetry (first) policy, ///
-    by(arrival_port_official year)
-egen FE_i = group(arrival_port_official)
+    by(unlocode year)
+egen FE_i = group(unlocode)
 egen FE_t = group(year)
 cap drop year_c
 gen year_c = year - 2009
@@ -501,13 +501,13 @@ file write `fh3' "\\" _n
 file write `fh3' "\hline" _n
 
 * Loop over ports
-levelsof arrival_port_official, local(ports)
+levelsof unlocode, local(ports)
 foreach p of local ports {
     local b_ppml  = .
     local se_ppml = .
     capture ppmlhdfe occurence i.policy##c.bwe n_arrivals survey ///
         mean_bathymetry mean_sst ///
-        if arrival_port_official != "`p'", ///
+        if unlocode != "`p'", ///
         ab(FE_i FE_s FE_t) vce(cluster FE_i)
     if _rc == 0 {
         local b_ppml  = _b[1.policy#c.bwe]
@@ -566,11 +566,11 @@ import delimited "$processed\D1_data.csv", clear
 keep if year > 2006 & year < 2016
 
 destring bwe mean_sst mean_bathymetry occurence first_detect new_arrivals ///
-    richness all_period policy keep_flag shannon n_arrivals survey, replace force
+    richness policy keep_flag shannon n_arrivals survey, replace force
 destring log_survey, replace force
 destring year, replace force
 
-egen FE_i = group(arrival_port_official)
+egen FE_i = group(unlocode)
 egen FE_t = group(year)
 egen FE_s = group(species)
 
@@ -601,7 +601,7 @@ program define es_estimate
     }
 
     cap drop FE_i FE_t FE_s
-    egen FE_i = group(arrival_port_official)
+    egen FE_i = group(unlocode)
     egen FE_t = group(year)
     egen FE_s = group(species)
 
@@ -610,15 +610,15 @@ program define es_estimate
         if "`sample'" == "US" {
             collapse (mean) `depvar' n_arrivals survey ///
                 (mean) bwe mean_sst mean_bathymetry (first) policy, ///
-                by(arrival_port_official year)
+                by(unlocode year)
         }
         else {
             collapse (mean) `depvar' ///
                 (mean) bwe mean_sst mean_bathymetry (first) policy, ///
-                by(arrival_port_official year)
+                by(unlocode year)
         }
         cap drop FE_i FE_t
-        egen FE_i = group(arrival_port_official)
+        egen FE_i = group(unlocode)
         egen FE_t = group(year)
     }
 
@@ -746,7 +746,7 @@ program define es_detrend_ppml
     }
 
     cap drop FE_i FE_t FE_s
-    egen FE_i = group(arrival_port_official)
+    egen FE_i = group(unlocode)
     egen FE_t = group(year)
     egen FE_s = group(species)
 
@@ -755,15 +755,15 @@ program define es_detrend_ppml
         if "`sample'" == "US" {
             collapse (mean) `depvar' n_arrivals survey ///
                 (mean) bwe mean_sst mean_bathymetry (first) policy, ///
-                by(arrival_port_official year)
+                by(unlocode year)
         }
         else {
             collapse (mean) `depvar' ///
                 (mean) bwe mean_sst mean_bathymetry (first) policy, ///
-                by(arrival_port_official year)
+                by(unlocode year)
         }
         cap drop FE_i FE_t
-        egen FE_i = group(arrival_port_official)
+        egen FE_i = group(unlocode)
         egen FE_t = group(year)
     }
 
@@ -1249,8 +1249,8 @@ use "$processed\D1_es_temp.dta", clear
 keep if port_country == "US"
 collapse (mean) shannon n_arrivals survey ///
     (mean) bwe mean_sst mean_bathymetry (first) policy, ///
-    by(arrival_port_official year)
-egen FE_i = group(arrival_port_official)
+    by(unlocode year)
+egen FE_i = group(unlocode)
 egen FE_t = group(year)
 
 ppmlhdfe shannon ib2011.year##c.bwe ///
@@ -1268,8 +1268,8 @@ use "$processed\D1_es_temp.dta", clear
 keep if port_country == "US"
 collapse (mean) new_arrivals n_arrivals survey ///
     (mean) bwe mean_sst mean_bathymetry (first) policy, ///
-    by(arrival_port_official year)
-egen FE_i = group(arrival_port_official)
+    by(unlocode year)
+egen FE_i = group(unlocode)
 egen FE_t = group(year)
 
 ppmlhdfe new_arrivals ib2011.year##c.bwe ///
@@ -1300,8 +1300,8 @@ scalar pval_occ_nb  = r(p)
 use "$processed\D1_es_temp.dta", clear
 keep if keep_flag == 1
 collapse (mean) shannon (mean) bwe mean_sst mean_bathymetry (first) policy, ///
-    by(arrival_port_official year)
-egen FE_i = group(arrival_port_official)
+    by(unlocode year)
+egen FE_i = group(unlocode)
 egen FE_t = group(year)
 
 ppmlhdfe shannon ib2011.year##c.bwe ///
@@ -1318,8 +1318,8 @@ scalar pval_sha_nb  = r(p)
 use "$processed\D1_es_temp.dta", clear
 keep if keep_flag == 1
 collapse (mean) new_arrivals (mean) bwe mean_sst mean_bathymetry (first) policy, ///
-    by(arrival_port_official year)
-egen FE_i = group(arrival_port_official)
+    by(unlocode year)
+egen FE_i = group(unlocode)
 egen FE_t = group(year)
 
 ppmlhdfe new_arrivals ib2011.year##c.bwe ///
@@ -1513,7 +1513,7 @@ destring bwe mean_sst mean_bathymetry occurence policy ///
 drop if missing(occurence, bwe, survey, n_arrivals, mean_bathymetry, mean_sst)
 
 cap drop FE_i FE_t FE_s
-gen str_port = arrival_port_official
+gen str_port = unlocode
 encode str_port, gen(FE_i)
 encode species,  gen(FE_s)
 gen FE_t = year
@@ -1573,7 +1573,7 @@ cap erase "$processed\D1_es_temp.dta"
 
 di as txt ""
 di as txt "============================================================"
-di as txt "   1_estim_D1.do complete (Parts 1 and 2)"
+di as txt "   2_estim_D1.do complete (Parts 1 and 2)"
 di as txt "============================================================"
 di as txt ""
 di as txt "Part 1 outputs:"
@@ -1610,7 +1610,7 @@ import delimited "$processed\D1_data_balanced.csv", clear
 keep if year > 2006 & year < 2016
 
 destring bwe mean_sst mean_bathymetry occurence first_detect ///
-    new_arrivals richness all_period policy keep_flag shannon ///
+    new_arrivals richness policy keep_flag shannon ///
     n_arrivals survey, replace force
 
 * Diagnostics
@@ -1623,7 +1623,7 @@ di as txt "Balanced panel loaded: " `N_total' " obs, " `N_zeros' " zeros" ///
     " (" %5.1f (100 * `N_zeros' / `N_total') "%)"
 
 * Create FE groupings
-egen FE_i = group(arrival_port_official)
+egen FE_i = group(unlocode)
 egen FE_t = group(year)
 egen FE_s = group(species)
 

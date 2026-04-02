@@ -11,7 +11,7 @@ Outputs
 Figures:
     Figures/2_stat_desc.png
     Appendix/2_D1_ballast_water_exchange_by_zone.png
-Intermediate CSVs (consumed by 2_b_staggered.do):
+Intermediate CSVs (consumed by 3_b_staggered.do):
     Data/Processed/eviction_data_all.csv
     Data/Processed/eviction_data_full.csv
     Data/Processed/final_data_official_port_tech_2.csv
@@ -96,7 +96,7 @@ def sequential_merge(base, *frames_keys):
 # PART 0 – LOAD RAW DATA
 # =============================================================================
 ballast  = load_ballast(RAW_DIR /"nbic_vessel_arrivals.csv")
-lloyds   = pd.read_csv(RAW_DIR /"lloyds_vessel_routes.csv")
+lloyds   = pd.read_csv(RAW_DIR /"lloyds_vessel_movements.csv")
 overseas = lloyds.copy()
 
 # =============================================================================
@@ -412,7 +412,26 @@ final_data["top_15"] = final_data["iso3_i"].isin(top40).astype(int)
 # =============================================================================
 # FIGURE: Ballast Water Exchange by Zone (D1) → D1_ballast_water_exchange_by_zone.png
 # =============================================================================
-bw_raw = pd.read_csv(RAW_DIR /"ballast_exchange_by_territory.csv", low_memory=False)
+# Build territory-assigned BWE from tank-level data + EEZ shapefile
+import geopandas as gpd
+
+tank = pd.read_csv(RAW_DIR / "nbic_tank_level_ballast.csv", low_memory=False,
+                   usecols=["BWE_Lat", "BWE_Lon", "BWE_MT", "Arrival_Date"])
+tank = tank.rename(columns={"BWE_Lat": "bwe_lat", "BWE_Lon": "bwe_lon",
+                             "BWE_MT": "bwe_mt"})
+tank["year"] = pd.to_numeric(tank["Arrival_Date"].str[:4], errors="coerce")
+tank = tank.dropna(subset=["bwe_lat", "bwe_lon", "year", "bwe_mt"])
+tank = tank[(tank["bwe_lat"].abs() <= 90) & (tank["bwe_lon"].abs() <= 180)]
+
+# Spatial join with marine EEZ to get Territory1
+tank_gdf = gpd.GeoDataFrame(
+    tank, geometry=gpd.points_from_xy(tank["bwe_lon"], tank["bwe_lat"]),
+    crs="EPSG:4326"
+)
+eez = gpd.read_file(RAW_DIR / "marine_eez_world.gpkg")
+bw_raw = gpd.sjoin(tank_gdf, eez[["Territory1", "geometry"]], how="inner",
+                   predicate="within")
+bw_raw = bw_raw.drop(columns=["geometry", "index_right"], errors="ignore")
 
 # Aggregate BWE by territory and year
 bw_zone = (
