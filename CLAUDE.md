@@ -109,15 +109,26 @@ All other steps (1, 3, 4a, 4b) can run independently after step 0.
 - **HonestDiD removed (2026-03-27):** Removed from the paper. Reasons: (1) Moulton problem — 2 effective clusters; (2) binary spec ≠ continuous-BWE identification; (3) delta(rm) invalid for continuous-treatment DiD. Python parser archived in `Code/old_code/4b_honestdid_parse.py`.
 - **Placebo break tests (uninformative):** Results significant with opposite sign because financial crisis (2008–2009) distorts pre-trend fitted through 2–3 pre-placebo years. Code archived in `old_code/4b_placebo_D1.do`. Do not flag as required analysis.
 
-## Python Environment
+## Paths and Python Environment
 
-```
-C:\Users\fcanda01\AppData\Local\anaconda3\envs\r-env\python.exe
-```
+All scripts auto-detect the root path — no manual path changes needed.
+- **Python:** `ROOT = Path(__file__).resolve().parent.parent` (relative to script location)
+- **Stata/R:** user-detection via `c(username)` / `Sys.info()["user"]`
+
+To add a new collaborator, add your paths in:
+- `Code/master.do`, `Code/1_estim_D1.do`, `Code/2_b_staggered.do` (Stata)
+- `Code/2_c_staggered_sun.R` (R)
+
+Example (Fabien):
+- Root: `C:\Users\fcanda01\Desktop\Recherche\Invasive`
+- Python: `C:\Users\fcanda01\AppData\Local\anaconda3\envs\r-env\python.exe`
+
+Example (Julie):
+- Root: `C:\Users\charl\Documents\Research\Working_paper\invasive_species\invasive-species-ballast-water`
+- Python: `C:\Users\charl\anaconda3\envs\invasive_species\python.exe`
 
 ## Conventions
 
-- **Paths:** Absolute Windows paths. Root: `C:\Users\fcanda01\Desktop\Recherche\Invasive`
 - **Stata globals:** `$root`, `$raw`, `$processed`, `$output`, `$tables`, `$figures`, `$appendix` at top of each .do file. Stata cannot be run from CLI.
 - **PPML controls in levels:** bathymetry, SST, survey (never logged). No OLS in any script.
 - **LaTeX:** `biblatex` + `biber` (not `bibtex`). Compile from `Article/`: `pdflatex` → `biber` → `pdflatex` × 2. Paths use `../Output/` prefix.

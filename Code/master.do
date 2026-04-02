@@ -42,10 +42,20 @@
 clear all
 set more off
 
-* --- Paths -------------------------------------------------------------------
-global root   "C:\Users\fcanda01\Desktop\Recherche\Invasive"
-global code   "$root\Code"
-global python "C:\Users\fcanda01\AppData\Local\anaconda3\envs\r-env\python.exe"
+* --- Paths (auto-detect user) ------------------------------------------------
+if "`c(username)'" == "fcanda01" {
+    global root   "C:\Users\fcanda01\Desktop\Recherche\Invasive"
+    global python "C:\Users\fcanda01\AppData\Local\anaconda3\envs\r-env\python.exe"
+}
+else if "`c(username)'" == "charl" {
+    global root   "C:\Users\charl\Documents\Research\Working_paper\invasive_species\invasive-species-ballast-water"
+    global python "C:\Users\charl\anaconda3\envs\invasive_species\python.exe"
+}
+else {
+    di as error "Unknown user `c(username)'. Add your paths to master.do lines 48-52."
+    error 198
+}
+global code "$root\Code"
 
 
 * ==============================================================================

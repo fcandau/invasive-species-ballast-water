@@ -20,8 +20,15 @@ library(did)
 library(broom)
 
 
-# === Paths ===
-root         <- "C:/Users/fcanda01/Desktop/Recherche/Invasive"
+# === Paths (auto-detect user) ===
+user <- Sys.info()["user"]
+if (user == "fcanda01") {
+    root <- "C:/Users/fcanda01/Desktop/Recherche/Invasive"
+} else if (user == "charl") {
+    root <- "C:/Users/charl/Documents/Research/Working_paper/invasive_species/invasive-species-ballast-water"
+} else {
+    stop(paste("Unknown user:", user, "-- add your path to 2_c_staggered_sun.R"))
+}
 intermediate <- file.path(root, "Data", "Processed")
 output_fig   <- file.path(root, "Output", "Appendix")
 

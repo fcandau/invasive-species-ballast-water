@@ -2,8 +2,17 @@
 *						Staggered DIFF in DIFF 					*
 *****************************************************************
 
-* === Paths ===
-global root "C:\Users\fcanda01\Desktop\Recherche\Invasive"
+* === Paths (auto-detect user) ===
+if "`c(username)'" == "fcanda01" {
+    global root "C:\Users\fcanda01\Desktop\Recherche\Invasive"
+}
+else if "`c(username)'" == "charl" {
+    global root "C:\Users\charl\Documents\Research\Working_paper\invasive_species\invasive-species-ballast-water"
+}
+else {
+    di as error "Unknown user `c(username)'. Add your path to 2_b_staggered.do."
+    error 198
+}
 global raw "$root\Data\Raw"
 global processed "$root\Data\Processed"
 global output "$root\Output"

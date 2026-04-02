@@ -36,7 +36,7 @@ pd.set_option("display.max_rows", 200)
 # =============================================================================
 # PATHS
 # =============================================================================
-ROOT             = Path(r"C:\Users\fcanda01\Desktop\Recherche\Invasive")
+ROOT             = Path(__file__).resolve().parent.parent
 RAW_DIR          = ROOT / "Data" / "Raw"
 PROCESSED_DIR    = ROOT / "Data" / "Processed"
 FIG_DIR          = ROOT / "Output" / "Figures"

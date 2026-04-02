@@ -11,7 +11,7 @@ Produces four CSV files in Data/Processed/:
   3. D2_noUS_data.csv       -- D2 treatment-based compliance, non-US ports (Section 6)
 
 Usage:
-  C:\\Users\\fcanda01\\AppData\\Local\\anaconda3\\envs\\r-env\\python.exe 0_prepa_data.py
+  python 0_prepa_data.py
 
 Author: Fabien Candau and Claude Code
 """
@@ -25,7 +25,7 @@ import time
 # ---------------------------------------------------------------------------
 # Paths
 # ---------------------------------------------------------------------------
-ROOT = Path(r"c:\Users\fcanda01\Desktop\Recherche\Invasive")
+ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "Data" / "Raw"
 PROCESSED = ROOT / "Data" / "Processed"
 OUTPUT = ROOT / "Output"

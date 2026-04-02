@@ -36,7 +36,7 @@ import pyfixest as pf
 # =============================================================================
 #   Paths
 # =============================================================================
-ROOT      = Path(r"C:\Users\fcanda01\Desktop\Recherche\Invasive")
+ROOT      = Path(__file__).resolve().parent.parent
 PROCESSED = ROOT / "Data" / "Processed"
 OUTPUT    = ROOT / "Output"
 APPENDIX  = OUTPUT / "Appendix"

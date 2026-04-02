@@ -25,7 +25,7 @@ import warnings
 warnings.filterwarnings("ignore", message=".*singleton.*")
 warnings.filterwarnings("ignore", message=".*SettingWithCopy.*")
 
-ROOT      = Path(r"c:\Users\fcanda01\Desktop\Recherche\Invasive")
+ROOT      = Path(__file__).resolve().parent.parent
 PROCESSED = ROOT / "Data" / "Processed"
 OUTPUT    = ROOT / "Output"
 TAB       = OUTPUT / "Tables"
