@@ -59,7 +59,9 @@ Note: OBIS species occurrence data is downloaded automatically by `0_construct_I
 
 - **Stata 17+** with packages: `reghdfe`, `ppmlhdfe`, `ftools`, `did_multiplegt_dyn`, `honestdid`, `estout`, `coefplot`
 - **Python 3.x** (Anaconda recommended) with packages: `pandas`, `numpy`, `pyfixest`, `matplotlib`, `seaborn`, `geopandas`
-- **R 4.x** with packages: `tidyverse`, `dplyr`, `data.table`, `here`, `countrycode`, `arrow`, `readr`, `sf`, `stringr`, `tidyr`, `ggplot2`, `geosphere`, `fixest`, `haven`, `did`, `broom`
+- **R >= 4.1** (system installation, **not** conda R) with packages: `tidyverse`, `dplyr`, `data.table`, `here`, `countrycode`, `arrow`, `readr`, `sf`, `stringr`, `tidyr`, `ggplot2`, `geosphere`, `fixest`, `haven`, `did`, `broom`
+
+> **Note on R version:** The `arrow` and `sf` packages require R >= 4.1. The R bundled with Anaconda/conda environments is typically too old (3.6.x). Use a system R installation (e.g., `C:/Program Files/R/R-4.x.x/bin/Rscript.exe` on Windows).
 
 ## Replication Instructions
 

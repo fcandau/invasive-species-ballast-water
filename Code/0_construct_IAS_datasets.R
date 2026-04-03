@@ -9,7 +9,7 @@
 #  Description:
 #    Downloads marine/brackish invasive species occurrences from
 #    OBIS (GeoParquet) using two species lists (WRiMS and GRIIS).
-#    Assigns occurrences to ports via constrained Voronoi (30km).
+#    Assigns occurrences to ports via constrained Voronoi (MAX_DIST_KM).
 #    Constructs ballast water exchange (D1) and treatment (D2)
 #    variables. Produces estimation datasets merging species
 #    occurrences with treatment variables.
@@ -393,7 +393,7 @@ ports <- ports %>%
          latitude  = st_coordinates(.)[, 2])  # Y = latitude
 
 # ==============================================================
-# METHOD A (neutralized): Fixed 30km buffer with st_intersects
+# METHOD A (neutralized): Fixed buffer with st_intersects
 # Problem: overlapping buffers cause the same observation to be
 # assigned to multiple ports simultaneously.
 # ==============================================================
@@ -450,12 +450,12 @@ if (FALSE) {
 
 
 # ==============================================================
-# METHOD B (active): Constrained Voronoi — nearest port within 30km
+# METHOD B (active): Constrained Voronoi — nearest port within MAX_DIST_KM
 #
 # Principle: Voronoi tessellation partitions space so that each
 # point belongs to the region of its nearest seed (port).
-# Adding a 30km threshold means: assign each occurrence to its
-# nearest port, but discard it if the distance exceeds 30km.
+# Adding a distance threshold means: assign each occurrence to its
+# nearest port, but discard it if the distance exceeds MAX_DIST_KM.
 #
 # This guarantees:
 #   - Each occurrence is assigned to exactly ONE port (no double-counting)
@@ -729,7 +729,7 @@ rm(list = ls()[grepl("IS_port_\\d", ls())])
 # BWE = Ballast Water Exchange volume by port × year
 #
 # 3.1 BWE for USA: sum(Disch_Vol_MT + BWE_MT) / 1M by arrival port × year
-# 3.2 BWE for neighbours: Voronoi nearest port (30km) using BWE_Lat/BWE_Lon
+# 3.2 BWE for neighbours: Voronoi nearest port (MAX_DIST_KM) using BWE_Lat/BWE_Lon
 #     Exchange and discharge volumes aggregated separately
 #     Filtered to D1 neighbour countries only
 
@@ -799,7 +799,7 @@ cat("  BWE_US:", nrow(BWE_US), "rows,",
 
 
 # --- 3.2 BWE for neighbouring countries ---
-# Filter voyages bound for US, use BWE_Lat/BWE_Lon for Voronoi nearest port (30km)
+# Filter voyages bound for US, use BWE_Lat/BWE_Lon for Voronoi nearest port (MAX_DIST_KM)
 # Aggregate exchange and discharge volumes separately
 
 cat("Building BWE for neighbouring countries...\n")
@@ -840,7 +840,7 @@ tank_neighbours <- tank_data %>%
 
 cat("  Tank records with BWE coordinates:", nrow(tank_neighbours), "\n")
 
-# Voronoi: assign each BWE location to nearest port within 30km
+# Voronoi: assign each BWE location to nearest port within MAX_DIST_KM
 bwe_sf <- st_as_sf(tank_neighbours,
                     coords = c("BWE_Lon", "BWE_Lat"),
                     crs = 4326, remove = FALSE)
@@ -852,12 +852,12 @@ nearest_dist_km <- as.numeric(nearest_dist) / 1000
 tank_neighbours$nearest_unlocode <- gsub(" ", "", ports_valid$unlocode[nearest_idx])
 tank_neighbours$dist_to_port <- nearest_dist_km
 
-# Keep only within 30km and non-US ports
+# Keep only within MAX_DIST_KM and non-US ports
 bwe_near_port <- tank_neighbours %>%
-  dplyr::filter(dist_to_port <= 30) %>%
+  dplyr::filter(dist_to_port <= MAX_DIST_KM) %>%
   dplyr::filter(!grepl("^US", nearest_unlocode))
 
-cat("  BWE events within 30km of a foreign port:", nrow(bwe_near_port), "\n")
+cat("  BWE events within", MAX_DIST_KM, "km of a foreign port:", nrow(bwe_near_port), "\n")
 
 # Aggregate by neighbouring port × year (exchange and discharge separately)
 BWE_noUS <- bwe_near_port %>%
