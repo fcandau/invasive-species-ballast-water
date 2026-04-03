@@ -349,18 +349,6 @@ def build_d1():
     df["policy"] = (df["year"] > 2011).astype(int)
 
     # 7. Country codes and neighbor flag
-    if "iso2" not in df.columns and "iso3" in df.columns:
-        from functools import lru_cache
-        try:
-            import pycountry
-            @lru_cache(maxsize=300)
-            def iso3_to_iso2(c):
-                try: return pycountry.countries.get(alpha_3=c).alpha_2
-                except: return c[:2] if c else None
-            df["iso2"] = df["iso3"].map(iso3_to_iso2)
-        except ImportError:
-            df["iso2"] = df["unlocode"].str[:2]
-
     if "iso2" not in df.columns:
         df["iso2"] = df["unlocode"].str[:2]
 
@@ -655,37 +643,22 @@ def build_d2_nous():
     #    R computes share; estimation scripts expect nb_bwts (count) or share_bwts
     df["share_bwts"] = df["share_BWTS_ships"].fillna(0)
 
-    # 3b. Derive iso3 from iso2 (needed by 4_estim_D2.py for neighbor filtering)
-    if "iso3" not in df.columns and "iso2" in df.columns:
-        try:
-            import pycountry
-            _iso2_to_3 = {c.alpha_2: c.alpha_3 for c in pycountry.countries}
-            df["iso3"] = df["iso2"].map(_iso2_to_3)
-        except ImportError:
-            # Fallback: derive from unlocode prefix
-            from functools import lru_cache
-            @lru_cache(maxsize=300)
-            def _iso2_to_iso3(c):
-                # Common mappings for countries in the dataset
-                _MAP = {"US": "USA", "GB": "GBR", "FR": "FRA", "DE": "DEU",
-                        "JP": "JPN", "KR": "KOR", "CN": "CHN", "BR": "BRA",
-                        "MX": "MEX", "CA": "CAN", "AU": "AUS", "NZ": "NZL",
-                        "IN": "IND", "IT": "ITA", "ES": "ESP", "NL": "NLD",
-                        "SE": "SWE", "NO": "NOR", "DK": "DNK", "FI": "FIN",
-                        "PT": "POR", "GR": "GRC", "TR": "TUR", "RU": "RUS",
-                        "ZA": "ZAF", "EG": "EGY", "NG": "NGA", "KE": "KEN",
-                        "CL": "CHL", "AR": "ARG", "CO": "COL", "VE": "VEN",
-                        "PA": "PAN", "CU": "CUB", "JM": "JAM", "TT": "TTO",
-                        "DO": "DOM", "BS": "BHS", "HT": "HTI", "CR": "CRI",
-                        "HN": "HND", "NI": "NIC", "BZ": "BLZ", "SV": "SLV",
-                        "GT": "GTM", "PE": "PER", "EC": "ECU", "UY": "URY",
-                        "PH": "PHL", "TH": "THA", "VN": "VNM", "ID": "IDN",
-                        "MY": "MYS", "SG": "SGP", "AE": "ARE", "SA": "SAU",
-                        "IL": "ISR", "IE": "IRL", "BE": "BEL", "PL": "POL",
-                        "HR": "HRV", "RO": "ROU", "BG": "BGR", "CY": "CYP",
-                        "MT": "MLT", "EE": "EST", "LV": "LVA", "LT": "LTU"}
-                return _MAP.get(c, c)
-            df["iso3"] = df["iso2"].map(_iso2_to_iso3)
+    # 3b. Derive iso3 from R intermediate file (IS_occurence_port.csv has
+    #      correct iso3 computed by R's countrycode package)
+    if "iso3" not in df.columns:
+        is_port_path = PROCESSED / "IS_occurence_port.csv"
+        if is_port_path.exists():
+            iso_lkp = (
+                pd.read_csv(is_port_path, usecols=["unlocode", "iso3"])
+                .drop_duplicates("unlocode")
+            )
+            df = df.merge(iso_lkp, on="unlocode", how="left")
+            print(f"    iso3 merged from IS_occurence_port: "
+                  f"{df['iso3'].notna().sum():,}/{len(df):,} matched")
+        else:
+            # Fallback: derive from iso2 prefix of unlocode
+            df["iso3"] = df["unlocode"].str[:2]
+            print("    WARNING: IS_occurence_port.csv not found, iso3 = iso2 (incomplete)")
 
     # 4. First detect
     df = add_first_detect(df, port_col=PORT_COL)

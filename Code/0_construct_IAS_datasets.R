@@ -382,7 +382,27 @@ cat("IS_region_total:", nrow(IS_region_total), "rows,",
 
 ports <- st_read("Data/Raw/world_port_index.shp") %>%
   dplyr::select(unlocode, geometry) %>%
-  distinct()
+  dplyr::filter(!is.na(unlocode))
+
+# Fix WPI data quality issues:
+# - BSCBT: Canadian port (Cockburn Is., Lake Huron) wrongly coded as BS (Bahamas)
+# - GBTOB: Canadian port (Tobermory, Ontario) wrongly coded as GB (Great Britain)
+# These are WPI errors — correct country prefix to CA (Canada)
+ports <- ports %>%
+  dplyr::mutate(unlocode = dplyr::case_when(
+    trimws(unlocode) == "BSCBT" ~ "CACBT",
+    trimws(unlocode) == "GBTOB" ~ "CATOB",
+    TRUE ~ unlocode
+  ))
+
+# Deduplicate: keep one entry per UNLOCODE (some ports have multiple
+# facilities with slightly different coordinates, e.g., Dunkerque Port
+# Ouest / Port Est). Keeping the first avoids duplicate assignments
+# in the Voronoi step.
+ports <- ports %>%
+  dplyr::group_by(unlocode) %>%
+  dplyr::slice(1) %>%
+  dplyr::ungroup()
 
 # Ensure the sf object is in WGS84 (EPSG:4326)
 ports <- st_transform(ports, crs = 4326)
@@ -562,6 +582,185 @@ cat(paste(sort(unique(IS_port_all$iso3)), collapse = ", "), "\n")
 cat("Ports:", n_distinct(IS_port_all$unlocode), "\n")
 cat(paste(sort(unique(IS_port_all$unlocode)), collapse = ", "), "\n")
 cat("---\n\n")
+
+
+# --- 2e. Fill missing SST from NOAA OISST (annual mean by port) ---
+#
+# Some OBIS observations lack SST (inland/estuarine locations outside the
+# Bio-ORACLE grid). We fill NAs at the port-year level using NOAA's
+# Optimum Interpolation SST v2.1 (0.25° resolution, daily → annual mean).
+# Queried via the rerddap package from ERDDAP servers.
+
+SST_CACHE <- "Data/Processed/noaa_sst_cache.csv"
+
+if (!requireNamespace("rerddap", quietly = TRUE)) {
+  cat("Installing rerddap package...\n")
+  install.packages("rerddap", repos = "https://cloud.r-project.org")
+}
+library(rerddap)
+
+# Identify port-years with missing SST
+port_year_sst <- IS_port_all %>%
+  dplyr::group_by(unlocode, year, latitude_port, longitude_port) %>%
+  dplyr::summarise(mean_sst = mean(mean_sst, na.rm = TRUE), .groups = "drop")
+
+na_port_years <- port_year_sst %>%
+  dplyr::filter(is.nan(mean_sst) | is.na(mean_sst))
+
+cat("SST fill: ", nrow(na_port_years), " port-years with missing SST (",
+    n_distinct(na_port_years$unlocode), " ports)\n")
+
+if (nrow(na_port_years) > 0) {
+
+  # Load cache if exists
+  sst_cache <- data.frame(unlocode = character(), year = integer(),
+                          latitude_port = numeric(), longitude_port = numeric(),
+                          noaa_sst = numeric(), stringsAsFactors = FALSE)
+  if (file.exists(SST_CACHE)) {
+    sst_cache <- read.csv(SST_CACHE, stringsAsFactors = FALSE)
+    cat("  Loaded SST cache:", nrow(sst_cache), "entries\n")
+  }
+
+  # --- Batch ERDDAP approach ---
+  # Instead of 1 query per port-year, download SST for spatial tiles
+  # (30° × 30°) covering all years at once, then extract at port coords.
+  # ~20 tile requests instead of 1,031 individual queries.
+
+  # Unique port locations needing SST
+  na_ports <- na_port_years %>%
+    dplyr::distinct(unlocode, latitude_port, longitude_port)
+
+  # Filter out already-cached port-years
+  if (nrow(sst_cache) > 0) {
+    cached_keys <- paste(sst_cache$unlocode, sst_cache$year, sep = "_")
+    na_port_years_todo <- na_port_years %>%
+      dplyr::mutate(.key = paste(unlocode, year, sep = "_")) %>%
+      dplyr::filter(!.key %in% cached_keys) %>%
+      dplyr::select(-.key)
+    na_ports <- na_port_years_todo %>%
+      dplyr::distinct(unlocode, latitude_port, longitude_port)
+  } else {
+    na_port_years_todo <- na_port_years
+  }
+
+  cat("  Port-years to query (after cache):", nrow(na_port_years_todo), "\n")
+
+  if (nrow(na_port_years_todo) > 0) {
+
+    # Connect to ERDDAP
+    erddap_urls <- c(
+      "https://upwell.pfeg.noaa.gov/erddap/",
+      "https://coastwatch.pfeg.noaa.gov/erddap/"
+    )
+    noaa_info <- NULL
+    for (url in erddap_urls) {
+      tryCatch({
+        noaa_info <- rerddap::info("ncdcOisst21Agg_LonPM180", url = url)
+        cat("  Connected to ERDDAP:", url, "\n")
+        break
+      }, error = function(e) {
+        cat("  ERDDAP server failed:", url, "-", conditionMessage(e), "\n")
+      })
+    }
+
+    if (!is.null(noaa_info)) {
+
+      # Query one port at a time but request only annual mean (1 value per year)
+      # using ERDDAP's stride parameter to get monthly data, then average.
+      # Much smaller requests than daily tiles.
+      new_results <- list()
+      erddap_base <- attr(noaa_info, "base_url")
+      if (is.null(erddap_base)) erddap_base <- "https://upwell.pfeg.noaa.gov/erddap"
+
+      cat("  Querying", nrow(na_ports), "ports via ERDDAP CSV...\n")
+
+      for (p in seq_len(nrow(na_ports))) {
+        port_row <- na_ports[p, ]
+        lat <- round(port_row$latitude_port * 4) / 4  # snap to 0.25° grid
+        lon <- round(port_row$longitude_port * 4) / 4
+
+        # Direct CSV URL: one grid cell, all years, monthly stride (every 30 days)
+        csv_url <- paste0(
+          erddap_base,
+          "/griddap/ncdcOisst21Agg_LonPM180.csv",
+          "?sst[(",  YEAR_MIN, "-01-01):30:(", YEAR_MAX, "-12-31)]",
+          "[(0.0)]",
+          "[(", lat, "):(", lat, ")]",
+          "[(", lon, "):(", lon, ")]"
+        )
+
+        tryCatch({
+          tmp <- read.csv(csv_url, skip = 1, stringsAsFactors = FALSE)
+          if (nrow(tmp) > 0) {
+            names(tmp) <- c("time", "altitude", "latitude", "longitude", "sst")
+            tmp$sst <- as.numeric(tmp$sst)
+            tmp$yr  <- as.integer(substring(tmp$time, 1, 4))
+
+            annual <- tmp %>%
+              dplyr::group_by(yr) %>%
+              dplyr::summarise(noaa_sst = mean(sst, na.rm = TRUE), .groups = "drop")
+
+            for (a in seq_len(nrow(annual))) {
+              if (!is.nan(annual$noaa_sst[a])) {
+                new_results[[length(new_results) + 1]] <- data.frame(
+                  unlocode = port_row$unlocode,
+                  year = annual$yr[a],
+                  latitude_port = port_row$latitude_port,
+                  longitude_port = port_row$longitude_port,
+                  noaa_sst = annual$noaa_sst[a],
+                  stringsAsFactors = FALSE
+                )
+              }
+            }
+          }
+        }, error = function(e) {
+          # Silently skip failed ports (likely inland/no ocean SST)
+        })
+
+        if (p %% 25 == 0) cat("  ", p, "/", nrow(na_ports), "ports queried\n")
+        Sys.sleep(0.5)
+      }
+
+      # Update cache
+      if (length(new_results) > 0) {
+        new_df <- do.call(rbind, new_results)
+        # Remove NaN
+        new_df <- new_df[!is.nan(new_df$noaa_sst), ]
+        sst_cache <- rbind(sst_cache, new_df)
+        sst_cache <- sst_cache %>% dplyr::distinct(unlocode, year, .keep_all = TRUE)
+        write.csv(sst_cache, SST_CACHE, row.names = FALSE)
+        cat("  SST cache updated:", nrow(sst_cache), "total entries\n")
+      }
+
+    } else {
+      cat("  WARNING: All ERDDAP servers failed. Using cache only.\n")
+    }
+  } else {
+    cat("  All port-years found in cache.\n")
+  }
+
+  # Build fill lookup: port-year → noaa_sst
+  sst_fill <- sst_cache %>%
+    dplyr::filter(!is.na(noaa_sst)) %>%
+    dplyr::select(unlocode, year, noaa_sst)
+
+  # Fill NAs in IS_port_all
+  n_before <- sum(is.na(IS_port_all$mean_sst) | is.nan(IS_port_all$mean_sst))
+  IS_port_all <- IS_port_all %>%
+    dplyr::left_join(sst_fill, by = c("unlocode", "year")) %>%
+    dplyr::mutate(
+      mean_sst = ifelse(is.na(mean_sst) | is.nan(mean_sst), noaa_sst, mean_sst)
+    ) %>%
+    dplyr::select(-noaa_sst)
+  n_after <- sum(is.na(IS_port_all$mean_sst) | is.nan(IS_port_all$mean_sst))
+
+  cat("  SST fill: ", n_before, " NAs before -> ", n_after, " NAs after\n")
+  cat("  Filled: ", n_before - n_after, " values from NOAA OISST\n")
+
+} else {
+  cat("  No missing SST to fill.\n")
+}
+
 
 write.csv(IS_port_all, file = "Data/Processed/IS_occurence_port.csv")
 
