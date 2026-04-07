@@ -78,7 +78,7 @@ This runs steps 1--4 automatically. Steps 5--6 (Lagrangian) require the manual R
 
 1. **Step 0a** [manual R]: Run `Code/0_a_construct_IAS_datasets.R` in RStudio. Downloads OBIS species data, constructs IAS datasets.
 
-2. **Step 0b** [manual R]: Run `Code/0_b_obis_all.R` in RStudio. Downloads ALL OBIS marine records (8.4M) for the monitoring denominator. Required for steps 5--6.
+2. **Step 0b** [manual R]: Run `Code/0_b_obis_all.R` in RStudio. Downloads ALL OBIS marine and brackish records (3.75M) for the monitoring denominator. Required for steps 5--6.
 
 3. **Steps 1--4** [automated]: Run `python Code/master.py` or run each script individually:
    - `1_prepa_data.py` -- data preparation (derived variables, Bartik instrument)

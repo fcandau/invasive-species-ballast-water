@@ -1,12 +1,13 @@
 # ============================================================
-#  Download ALL OBIS marine records for the Caribbean
-#  (not just WRiMS invasives — all marine species)
+#  Download ALL OBIS marine + brackish records for the Caribbean
+#  (not just WRiMS invasives — all species)
 # ============================================================
 #
 #  Purpose: Build the monitoring-effort denominator for the
 #  Lagrangian segment analysis. We need to know WHERE scientists
-#  surveyed (any marine species detected) to distinguish
-#  "unmonitored" from "monitored but no IAS found."
+#  surveyed (any species detected) to distinguish "unmonitored"
+#  from "monitored but no IAS found." Includes brackish records
+#  for consistency with the WRiMS IAS outcome (marine + brackish).
 #
 #  Uses the same OBIS GeoParquet/S3 approach as Julie's
 #  0_construct_IAS_datasets.R (fast, no API rate limits).
@@ -19,7 +20,6 @@
 #  Usage:
 #    conda run -n r-env Rscript Code/6c_download_obis_all.R
 #
-#  Author: Fabien Candau and Claude Code
 # ============================================================
 
 rm(list = ls())
@@ -45,19 +45,31 @@ OUTPUT <- "Data/Processed/obis_all_caribbean.csv"
 # ============================================================
 
 cat("========================================\n")
-cat("  Downloading ALL OBIS marine records\n")
+cat("  Downloading ALL OBIS marine + brackish records\n")
 cat("  Caribbean bbox:", LAT_MIN, "-", LAT_MAX, "N,", LON_MIN, "-", LON_MAX, "W\n")
 cat("  Years:", YEAR_MIN, "-", YEAR_MAX, "\n")
 cat("========================================\n\n")
 
-if (file.exists(CHECKPOINT)) {
-  cat("Checkpoint found. Loading from:", CHECKPOINT, "\n")
-  obis_carib <- readRDS(CHECKPOINT)
-  cat("Loaded:", nrow(obis_carib), "rows,",
-      n_distinct(obis_carib$species), "species\n")
+CHECKPOINT_BRACKISH <- "Data/Processed/obis_all_caribbean_brackish_checkpoint.rds"
 
+# --- Load marine records (existing checkpoint) ---
+if (file.exists(CHECKPOINT)) {
+  cat("Marine checkpoint found. Loading from:", CHECKPOINT, "\n")
+  obis_marine <- readRDS(CHECKPOINT)
+  cat("Marine records:", nrow(obis_marine), "rows,",
+      n_distinct(obis_marine$species), "species\n")
 } else {
-  cat("Opening OBIS S3 GeoParquet dataset...\n")
+  stop("Marine checkpoint not found. Run the original download first.")
+}
+
+# --- Download brackish records (separate checkpoint) ---
+if (file.exists(CHECKPOINT_BRACKISH)) {
+  cat("Brackish checkpoint found. Loading from:", CHECKPOINT_BRACKISH, "\n")
+  obis_brackish <- readRDS(CHECKPOINT_BRACKISH)
+  cat("Brackish records:", nrow(obis_brackish), "rows,",
+      n_distinct(obis_brackish$species), "species\n")
+} else {
+  cat("Opening OBIS S3 GeoParquet dataset for brackish records...\n")
 
   obis_ds <- arrow::open_dataset(
     arrow::s3_bucket("obis-open-data/occurrence",
@@ -65,17 +77,13 @@ if (file.exists(CHECKPOINT)) {
                      anonymous = TRUE)
   )
 
-  # Download ALL marine records in the Caribbean bbox
-  # No wrims filter — get everything marine
-  cat("Filtering: marine=TRUE, Caribbean bbox, 2007-2015\n")
-  cat("This may take 10-30 minutes depending on connection...\n")
+  cat("Filtering: brackish=TRUE, Caribbean bbox, 2007-2015\n")
+  cat("This may take 10-30 minutes...\n")
 
-  # Select both top-level and nested columns separately, then combine
-  # (arrow doesn't support mixing top-level + nested in one transmute)
-  obis_carib <- obis_ds %>%
+  obis_brackish <- obis_ds %>%
     dplyr::select(dataset_id, interpreted) %>%
     dplyr::filter(
-      interpreted$marine == TRUE,
+      interpreted$brackish == TRUE,
       !is.na(interpreted$species),
       !is.na(interpreted$decimalLatitude),
       !is.na(interpreted$decimalLongitude),
@@ -97,13 +105,20 @@ if (file.exists(CHECKPOINT)) {
     ) %>%
     dplyr::collect()
 
-  cat("Downloaded:", nrow(obis_carib), "records\n")
-  cat("Species:", n_distinct(obis_carib$species), "\n")
+  cat("Downloaded:", nrow(obis_brackish), "records\n")
+  cat("Species:", n_distinct(obis_brackish$species), "\n")
 
-  # Save checkpoint
-  saveRDS(obis_carib, CHECKPOINT)
-  cat("Checkpoint saved to:", CHECKPOINT, "\n")
+  saveRDS(obis_brackish, CHECKPOINT_BRACKISH)
+  cat("Brackish checkpoint saved to:", CHECKPOINT_BRACKISH, "\n")
 }
+
+# --- Combine marine + brackish and deduplicate ---
+obis_carib <- dplyr::bind_rows(obis_marine, obis_brackish) %>%
+  dplyr::distinct()
+cat("\nCombined (marine + brackish, deduplicated):", nrow(obis_carib), "rows,",
+    n_distinct(obis_carib$species), "species\n")
+rm(obis_marine, obis_brackish)
+gc()
 
 # ============================================================
 # Summary statistics

@@ -30,8 +30,6 @@ Outputs:
 
 Usage:
   python 5_particle_tracking.py
-
-Author: Fabien Candau and Claude Code
 """
 
 import pandas as pd

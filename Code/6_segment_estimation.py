@@ -17,8 +17,6 @@ Outputs:
 
 Usage:
   python 6_segment_estimation.py
-
-Author: Fabien Candau and Claude Code
 """
 
 import pandas as pd

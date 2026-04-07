@@ -1,8 +1,5 @@
 """
-master.py — Full replication pipeline for main.tex
-"Clean Ports, Disrupted Coastlines? The Transboundary Ecology of U.S. Ballast Water Regulation"
-Candau, Lafferrere, Schlick
-
+master.py — Full replication pipeline for main.tex.
 All estimation is Python + R. No Stata.
 
 COMPLETE RUN ORDER:

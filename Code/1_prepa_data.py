@@ -21,8 +21,6 @@ Produces four CSV files in Data/Processed/:
 
 Usage:
   python 1_prepa_data.py
-
-Author: Fabien Candau, Julie Schlick, and Claude Code
 """
 
 import pandas as pd

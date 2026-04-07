@@ -3,7 +3,6 @@
 #  treatment data preparation for econometric estimation
 # ============================================================
 #
-#  Author: Charles Schlisler
 #  Last update: 2026-04-01
 #
 #  Description:
@@ -179,8 +178,9 @@ if (file.exists(CHECKPOINT_FILE)) {
 }
 
 
-# --- 1c. Download GRIIS species (marine + brackish) ---
-# Separate scan using GRIIS species list. NOT combined with WRiMS.
+# --- 1c. GRIIS pathway (neutralized) ---
+# GRIIS pipeline not used in the paper (WRiMS only). Code retained for reference.
+if (FALSE) {  # NEUTRALIZED
 # Uses same method: 2 scans (marine + brackish) with separate checkpoint.
 
 CHECKPOINT_GRIIS <- "Data/Processed/obis_griis_checkpoint.rds"
@@ -282,6 +282,7 @@ cat("Species only in WRiMS:",
     length(setdiff(unique(obis_raw$species), unique(obis_griis$species))), "\n")
 cat("Species only in GRIIS:",
     length(setdiff(unique(obis_griis$species), unique(obis_raw$species))), "\n")
+}  # END NEUTRALIZED (GRIIS download)
 
 
 # --- 1d. Check for duplicates ---
@@ -777,10 +778,10 @@ write.csv(IS_port_all, file = "Data/Processed/IS_occurence_port.csv")
 
 
 # ############################################################
-#  PART 2-bis — Process GRIIS OBIS data (separate from WRiMS)
+#  PART 2-bis — GRIIS port assignment (neutralized)
 # ############################################################
-# Same pipeline as Part 2: aggregate → Voronoi port assignment → clean
-# Then filter by GRIIS (species, country) pairs
+# GRIIS pipeline not used in the paper. Code retained for reference.
+if (FALSE) {  # NEUTRALIZED
 
 cat("\n========================================\n")
 cat("  Processing GRIIS OBIS data\n")
@@ -928,6 +929,7 @@ write.csv(IS_griis_port_filtered,
           file = "Data/Processed/IS_occurence_port_griis.csv")
 
 cat("GRIIS port data saved.\n")
+}  # END NEUTRALIZED (GRIIS port assignment)
 
 # Clean up
 rm(list = ls()[grepl("IS_port_\\d", ls())])
@@ -1278,10 +1280,10 @@ write.csv(D2_US_BDD, "Data/Processed/D2_US_BDD.csv")
 
 
 # ############################################################
-#  PART 5-bis — Merge D1 and D2 with GRIIS occurrences
+#  PART 5-bis — GRIIS estimation datasets (neutralized)
 # ############################################################
-# Same methodology as Part 5 but using IS_griis_port_filtered
-# (OBIS/GRIIS pipeline) instead of IS_port_all (OBIS/WRiMS pipeline)
+# GRIIS pipeline not used in the paper. Code retained for reference.
+if (FALSE) {  # NEUTRALIZED
 
 cat("\n--- Part 5-bis: Merge D1 and D2 with GRIIS occurrences ---\n")
 
@@ -1324,5 +1326,6 @@ D2_US_BDD_griis <- IS_griis_port_filtered %>%
 write.csv(D2_US_BDD_griis, "Data/Processed/D2_US_BDD_griis.csv")
 
 cat("GRIIS estimation datasets complete.\n")
+}  # END NEUTRALIZED (GRIIS estimation datasets)
 
 

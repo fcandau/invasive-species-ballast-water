@@ -20,8 +20,6 @@ Raw data sources:
 
 Usage:
   python 2_estim_D1.py
-
-Author: Fabien Candau and Claude Code
 """
 
 import pandas as pd
