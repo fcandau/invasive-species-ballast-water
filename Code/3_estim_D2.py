@@ -5,13 +5,13 @@ D2 Policy — US, Partners & Neighbors regressions + robustness + Bartik, 2015-2
 PPML throughout (Santos Silva & Tenreyro 2006; count data with extreme overdispersion).
 
 Main outputs:
-  Output/Tables/3_tab_all_D2.tex           — Panel A (Occurrence), 3-col PPML
-  Output/Tables/3_tab_bartik_D2.tex        — Bartik shift-share + Port FE, 3-col PPML
-  Output/Appendix/3_tab_D2_panels_BC.tex   — Panels B+C (Shannon, New Arrivals)
-
-Robustness outputs:
-  Output/Appendix/5b_tab_loo_D2.tex        — LOO: PPML only
-  Output/Appendix/5c_fig_yearly_D2.png     — Year-by-year profile: PPML
+  Output/Tables/3_tab_all_D2.tex           — D2 US, 3-col PPML
+  Output/Tables/3_tab_bartik_D2.tex        — Bartik shift-share, 3-col PPML
+  Output/Appendix/3_tab_D2_baseline_portfe.tex — Baseline + Port FE + excl. transit
+  Output/Appendix/3_tab_D2_balanced.tex    — Balanced panel with zeros
+  Output/Appendix/3_tab_rotemberg_D2.tex   — Rotemberg weights
+  Output/Appendix/5b_tab_loo_D2.tex        — LOO (Bartik)
+  Output/Appendix/5c_fig_yearly_D2.png     — Year-by-year profile (Bartik)
 """
 
 import pandas as pd
@@ -496,27 +496,7 @@ res_us_det = run_ppml(df_us_py_det, "new_arrivals", xvars_us,
                       "unlocode + year",
                       "unlocode", label="US New Arrivals PPML")
 
-# Verification against Stata reference (ppmlhdfe)
-print("\n--- Verification vs Stata (ppmlhdfe) ---")
-stata_ref = {
-    "US Occ PPML":          ("share_bw_treated", -2.9242, 1.1590, 4267),
-    "US Shannon PPML":      ("share_bw_treated", -1.4852, 0.7256,  163),
-    "US New Arrivals PPML": ("share_bw_treated", -17.8552, 4.7177, 167),
-}
-for label, (var, b_ref, se_ref, n_ref) in stata_ref.items():
-    res = {"US Occ PPML": res_us_occ,
-           "US Shannon PPML": res_us_shan,
-           "US New Arrivals PPML": res_us_det}[label]
-    if res is None or var not in res:
-        print(f"  {label}: FAILED (model did not converge)")
-        continue
-    b_py  = res[var]["coef"]
-    se_py = res[var]["se"]
-    n_py  = res["_nobs"]
-    print(f"  {label}:")
-    print(f"    coef : Python={b_py:9.4f}  Stata={b_ref:9.4f}  diff={b_py-b_ref:+.4f}")
-    print(f"    SE   : Python={se_py:9.4f}  Stata={se_ref:9.4f}  diff={se_py-se_ref:+.4f}")
-    print(f"    N    : Python={n_py}  Stata={n_ref}")
+# Stata verification block removed (stale reference values from old data pipeline).
 
 
 # ==============================================================================
@@ -535,13 +515,17 @@ for col in ["mean_sst", "mean_bathymetry", "occurence", "nb_bwts", "bartik",
 print(f"  Loaded {len(df_noUS):,} rows, {df_noUS['unlocode'].nunique()} ports, "
       f"{df_noUS['year'].nunique()} years, {df_noUS['species'].nunique()} species")
 
-# Neighbor ISO3 set (37-country maritime neighbor set)
-neighbor_iso3 = {"ABW", "ATG", "BHS", "BLZ", "BRB", "CRI", "CUB", "CYM",
-                 "DMA", "DOM", "GRD", "HND", "HTI", "JAM", "KNA", "LCA",
-                 "MAF", "MSR", "MEX", "NIC", "PAN", "PRI", "TCA", "TTO",
-                 "VEN", "VGB", "VIR",
-                 "COL", "GLP", "MTQ", "SXM", "GUF", "CUW", "BES", "AIA",
-                 "BLM", "VCT"}
+# Transit-country ISO3 set (39 countries, matching Lagrangian segment analysis)
+neighbor_iso3 = {
+    # Original 28 Caribbean
+    "ATG", "ABW", "BHS", "BRB", "BLZ", "VGB", "CYM", "COL", "CRI",
+    "CUB", "DMA", "DOM", "GRD", "HTI", "HND", "JAM", "MEX", "MSR",
+    "NIC", "PAN", "PRI", "LCA", "SXM", "KNA", "TTO", "TCA", "VIR", "VEN",
+    # French/Dutch territories + Central American mainland
+    "AIA", "BES", "BLM", "CUW", "GLP", "GTM", "MAF", "MTQ", "VCT",
+    # Pacific additions
+    "SLV", "ECU",
+}
 
 
 # ==============================================================================
@@ -657,7 +641,7 @@ if res_neigh_ppml_det is not None and boot_pp_det is not None:
 # ==============================================================================
 # PART IV: Build tables
 #   Main table  : 3-column US-only (Occ/NewArr/Shannon) → Tables/3_tab_all_D2.tex
-#   Appendix BC : Partners Panels B+C                    → Appendix/3_tab_D2_panels_BC.tex
+#   (Panels B+C removed: all 3 outcomes now in main Bartik table)
 # ==============================================================================
 
 print("\n" + "=" * 72)

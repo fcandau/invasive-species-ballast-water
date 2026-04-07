@@ -5,7 +5,7 @@ Build coastal segments, download OSCAR ocean currents, run Lagrangian particle
 simulation, and construct drift-weighted BWE treatment for D1 neighbor analysis.
 
 Replaces port-level BWE assignment with ocean-current-based treatment assignment
-to ~50 km coastal segments along Caribbean/Central American coastlines.
+to 25 km coastal segments along Caribbean/Central American coastlines.
 
 Inputs:
   Data/Raw/nbic_tank_level_ballast.csv   — BWE events with lat/lon/date/volume
@@ -83,7 +83,7 @@ NEIGHBOR_ISO3 = {
 
 # Segment parameters (can be overridden via command line: python 6a_... --segment-km 25)
 import sys
-SEGMENT_KM     = 50     # arc length per segment
+SEGMENT_KM     = 25     # arc length per segment (paper default)
 BUFFER_KM      = 100    # seaward buffer width
 UTM_CRS        = "EPSG:32617"  # UTM zone 17N (central Caribbean)
 if "--segment-km" in sys.argv:

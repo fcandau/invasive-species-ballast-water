@@ -111,13 +111,13 @@ d1      = d1[(d1["year"] > 2006) & (d1["year"] < 2016)].copy()
 d1_us   = d1[d1["port_country"] == "US"].copy()
 d1_nb   = d1[d1["keep_flag"] == 1].copy()
 
+# Transit-country ISO3 set (39 countries, matching Lagrangian segment analysis)
 neighbor_iso3 = {
-    "ABW", "ATG", "BHS", "BLZ", "BRB", "CRI", "CUB", "CYM",
-    "DMA", "DOM", "GRD", "HND", "HTI", "JAM", "KNA", "LCA",
-    "MAF", "MSR", "MEX", "NIC", "PAN", "PRI", "TCA", "TTO",
-    "VEN", "VGB", "VIR",
-    "COL", "GLP", "MTQ", "SXM", "GUF", "CUW", "BES", "AIA",
-    "BLM", "VCT",
+    "ATG", "ABW", "BHS", "BRB", "BLZ", "VGB", "CYM", "COL", "CRI",
+    "CUB", "DMA", "DOM", "GRD", "HTI", "HND", "JAM", "MEX", "MSR",
+    "NIC", "PAN", "PRI", "LCA", "SXM", "KNA", "TTO", "TCA", "VIR", "VEN",
+    "AIA", "BES", "BLM", "CUW", "GLP", "GTM", "MAF", "MTQ", "VCT",
+    "SLV", "ECU",
 }
 d2_us       = d2_us[(d2_us["year"] >= 2015) & (d2_us["year"] <= 2019)].copy()
 d2_noUS     = d2_noUS[(d2_noUS["year"] >= 2015) & (d2_noUS["year"] <= 2019)].copy()
