@@ -1,35 +1,33 @@
-\begin{tabular}{l*{2}{c}}
+\begin{tabular}{l*{3}{c}}
 \hline\hline
-            &\multicolumn{1}{c}{\textbf{US}}&\multicolumn{1}{c}{\textbf{Neighbors}}\\
-            &\multicolumn{1}{c}{(1)}&\multicolumn{1}{c}{(2)}\\
-            &\multicolumn{1}{c}{PPML}&\multicolumn{1}{c}{PPML}\\
+            &\multicolumn{1}{c}{(1)}&\multicolumn{1}{c}{(2)}&\multicolumn{1}{c}{(3)}\\
+            &\multicolumn{1}{c}{Occurrence}&\multicolumn{1}{c}{New Arrivals}&\multicolumn{1}{c}{Shannon H$'$}\\
 \hline
-D1 Policy $\times$ BWE&         2.0955\sym{***}&         0.0975\sym{***}\\
-            &    (   0.4107)         &    (   0.0180)         \\
+Post2012 $\times$ BWE&               0.0195&              -0.1260&              -0.0148\\
+            &             (0.0435)&             (0.1115)&             (0.0248)\\
 [0.5em]
-BWE (levels)&        -0.1471&         0.2275\sym{***}\\
-            &    (   0.3185)         &    (   0.0654)         \\
-Year $\times$ BWE trend&        -0.1314&        -0.0405\sym{***}\\
-            &    (   0.1035)         &    (   0.0089)         \\
-Vessel arrivals&        -0.0002&                     \\
-            &    (   0.0002)         &                     \\
-Survey effort&         0.0017&                     \\
-            &    (   0.0030)         &                     \\
-Sea surface temp.&         0.2107\sym{*}&        -0.5257\sym{***}\\
-            &    (   0.1152)         &    (   0.1180)         \\
-Bathymetry&        -0.0071\sym{***}&         0.0000\\
-            &    (   0.0018)         &    (   0.0001)         \\
+BWE (levels)&               0.0175&              -0.0043&               0.0026\\
+            &             (0.0783)&             (0.1028)&             (0.0296)\\
+Vessel arrivals&     -0.0010\sym{***}&               0.0001&       0.0003\sym{**}\\
+            &             (0.0002)&             (0.0005)&             (0.0002)\\
+Survey effort&       0.0101\sym{**}&              -0.0048&               0.0014\\
+            &             (0.0049)&             (0.0099)&             (0.0033)\\
+Sea surface temp.&               0.1169&              -0.1721&               0.1546\\
+            &             (0.1599)&             (0.2658)&             (0.1058)\\
+Bathymetry&              -0.0015&      -0.0062\sym{**}&               0.0011\\
+            &             (0.0011)&             (0.0027)&             (0.0011)\\
 [0.5em]
-Observations&          9,769&          28,393\\
+Observations&                2,355&                  383&                  295\\
+Mean dep.\ var.&               40.951&                2.622&                1.098\\
+Clusters&                   96&                   96&                   64\\
 \hline
-Port FE               &    \cmark{}&    \cmark{}\\
-Year FE               &    \cmark{}&    \cmark{}\\
-Species FE            &    \cmark{}&    \cmark{}\\
-Year $\times$ BWE trend&    \cmark{}&    \cmark{}\\
+Port FE               &    \cmark{}&    \cmark{}&    \cmark{}\\
+Year FE               &    \cmark{}&    \cmark{}&    \cmark{}\\
+Species FE            &    \cmark{}&            &            \\
 \hline\hline
 \end{tabular}
-% PPML (ppmlhdfe). Occurrence (port-species-year). Port, year, species FE.
-% Treatment: Post2012 x BWE (millions MT). US controls: BWE level, Year x BWE,
-% vessel arrivals, survey effort, SST, bathymetry. Neighbor controls: BWE level,
-% Year x BWE, SST, bathymetry. Year centred at 2009. SE clustered at port level.
+% PPML (pyfixest fepois). Treatment: Post2012 x BWE (millions MT, levels).
+% Col 1: Occurrence (port-species-year). Col 2: New Arrivals (port-year). Col 3: Shannon (port-year).
+% Controls: BWE level, vessel arrivals, survey effort, SST, bathymetry.
+% SE clustered at port level. Singletons dropped.
 % * p<0.10, ** p<0.05, *** p<0.01.

@@ -1,23 +1,15 @@
 """
-5_a_appendix.py
+4_appendix.py
 
-Merged appendix script. Three independent parts:
+Appendix script. Two parts:
 
-PART 1 — Descriptive statistics, distribution plots, subsample diagnostics
+PART 1 — Descriptive statistics, distribution plots
   Outputs:
-    Output/Appendix/6_stat_desc_D1.tex
-    Output/Appendix/6_stat_desc_D2.tex
-    Output/Appendix/6_stat_desc_all.tex   (combined D1+D2 stacked)
-    Output/Appendix/6_subsample_neighbors.tex
-    Output/Appendix/6_subsample_diag.tex
+    Output/Appendix/6_stat_desc_all.tex   (combined D1+D2, no D2 Neighbors)
     Output/Figures/3_occ_distribution.png
-    Output/Appendix/6_treatment_distributions.png
 
 PART 2 — D2 persistence-filtered robustness (Partner ports), PPML only
-  Output: Output/Appendix/6b_tab_persist_D2.tex  (2-column: baseline + filter)
-
-PART 3 — D1 persistence-filtered robustness (U.S. ports)
-  Output: Output/Appendix/6c_tab_persist_D1.tex
+  Output: Output/Appendix/6b_tab_persist_D2.tex
 
 Run after 1_prepa_data.py (needs Data/Processed/*.csv).
 """
@@ -106,6 +98,14 @@ d1      = pd.read_csv(PROCESSED / "D1_data.csv")
 d2_us   = pd.read_csv(PROCESSED / "D2_US_data.csv")
 d2_noUS = pd.read_csv(PROCESSED / "D2_noUS_data.csv")
 
+# Segment-level data for D1 transit countries (if available)
+seg_path = PROCESSED / "D1_segment_data.csv"
+d1_seg = pd.read_csv(seg_path) if seg_path.exists() else None
+if d1_seg is not None:
+    d1_seg = d1_seg[(d1_seg["year"] > 2006) & (d1_seg["year"] < 2016)].copy()
+    if "policy_x_bwe_drift" not in d1_seg.columns and "bwe_drift" in d1_seg.columns:
+        d1_seg["policy_x_bwe_drift"] = d1_seg.get("policy", 0) * d1_seg["bwe_drift"]
+
 # --- Sample filters ---
 d1      = d1[(d1["year"] > 2006) & (d1["year"] < 2016)].copy()
 d1_us   = d1[d1["port_country"] == "US"].copy()
@@ -143,7 +143,8 @@ def collapse_port_year(df, port_col, extra_cols=None):
         "shannon": "first",
     }
     for c in ["bwe", "policy", "policy_bwe", "n_arrivals",
-              "nb_bwts", "survey", "mean_bathymetry", "mean_sst"]:
+              "nb_bwts", "survey", "mean_bathymetry", "mean_sst",
+              "bwe_drift", "policy_x_bwe_drift"]:
         if c in df.columns:
             agg[c] = "mean"
     if extra_cols:
@@ -203,26 +204,26 @@ treat_d1 = [
 ]
 controls_d1 = [
     ("n_arrivals",     "Vessel Arrivals",            "py"),
-    ("survey",         "Survey Effort (GBIF datasets)", "py"),
+    ("survey",         "Survey Effort", "py"),
     ("mean_bathymetry","Bathymetry (m)",             "py"),
     ("mean_sst",       "SST ($^\\circ$C)",           "py"),
 ]
 controls_d1_nb = [
-    ("survey",         "Survey Effort (GBIF datasets)", "py"),
+    ("survey",         "Survey Effort", "py"),
     ("mean_bathymetry","Bathymetry (m)",             "py"),
     ("mean_sst",       "SST ($^\\circ$C)",           "py"),
 ]
 depvars_d2  = depvars_d1
-treat_d2_us = [("bwe", "BWE (million MT)", "py")]
+treat_d2_us = [("bwe", "Share BW treated", "py")]
 controls_d2_us = [
     ("n_arrivals",     "Vessel Arrivals",            "py"),
-    ("survey",         "Survey Effort (GBIF datasets)", "py"),
+    ("survey",         "Survey Effort", "py"),
     ("mean_bathymetry","Bathymetry (m)",             "py"),
     ("mean_sst",       "SST ($^\\circ$C)",           "py"),
 ]
 treat_d2_noUS    = [("nb_bwts", "BWTS Vessels from US", "py")]
 controls_d2_noUS = [
-    ("survey",         "Survey Effort (GBIF datasets)", "py"),
+    ("survey",         "Survey Effort", "py"),
     ("mean_bathymetry","Bathymetry (m)",             "py"),
     ("mean_sst",       "SST ($^\\circ$C)",           "py"),
 ]
@@ -230,16 +231,34 @@ controls_d2_noUS = [
 panels_d1 = [
     ("D1 US",       panel_stats(d1_us, "unlocode",
                                 depvars_d1, treat_d1, controls_d1, "D1 US")),
-    ("D1 Neighbors",panel_stats(d1_nb, "unlocode",
+    ("D1 Transit Countries (ports)",panel_stats(d1_nb, "unlocode",
                                 depvars_d1, treat_d1, controls_d1_nb, "D1 NB")),
 ]
+# Add segment-level panel if data exists
+if d1_seg is not None:
+    depvars_seg = [
+        ("occurence",    "Occurrence",       "obs"),
+        ("shannon",      "Shannon H$'$",     "py"),
+        ("new_arrivals", "New Arrivals",      "py"),
+    ]
+    treat_seg = [
+        ("policy_x_bwe_drift", "Post2012 $\\times$ BWE$^{drift}$", "py"),
+        ("bwe_drift",          "BWE$^{drift}$ (000s MT)",          "py"),
+    ]
+    controls_seg = [
+        ("mean_sst", "SST ($^\\circ$C)", "py"),
+    ]
+    panels_d1.append(
+        ("D1 Transit Countries (segments)", panel_stats(
+            d1_seg, "segment_id", depvars_seg, treat_seg, controls_seg, "D1 Seg"))
+    )
 panels_d2 = [
     ("D2 US",       panel_stats(d2_us, "unlocode",
                                 depvars_d2, treat_d2_us, controls_d2_us, "D2 US")),
     ("D2 Partners", panel_stats(d2_partners, "unlocode",
                                 depvars_d2, treat_d2_noUS, controls_d2_noUS, "D2 Partners")),
-    ("D2 Neighbors",panel_stats(d2_nb, "unlocode",
-                                depvars_d2, treat_d2_noUS, controls_d2_noUS, "D2 NB")),
+    # D2 Neighbors removed: neighbors are a subset of partners with no separate
+    # identification rationale for treatment-based compliance.
 ]
 
 
@@ -249,19 +268,29 @@ def fmt_num(x, col):
     if col in ("Zeros (\\%)", "Miss. (\\%)"): return f"{x:.1f}"
     if abs(x) >= 1000: return f"{x:,.1f}"
     if abs(x) >= 1:    return f"{x:.2f}"
-    return f"{x:.4f}"
+    # Clip negative zeros (floating-point artifact, e.g. Shannon H' min)
+    formatted = f"{x:.4f}"
+    if formatted == "-0.0000":
+        return "0.0000"
+    return formatted
 
 
 def write_stat_desc_tex(panels, filepath):
     cols  = ["N", "Mean", "SD", "Min", "Median", "Max",
              "Zeros (\\%)", "Miss. (\\%)"]
+    # Display headers: split (%) onto second row
+    cols_top = ["N", "Mean", "SD", "Min", "Median", "Max", "Zeros", "Miss."]
+    cols_bot = ["", "", "", "", "", "", "(\\%)", "(\\%)"]
     ncols = len(cols) + 1
     with open(filepath, "w", encoding="utf-8") as f:
         f.write("\\begin{tabular}{l" + "r" * len(cols) + "}\n")
         f.write("\\hline\\hline\n")
-        header = " & ".join(
-            [""] + [f"\\multicolumn{{1}}{{c}}{{{c}}}" for c in cols])
-        f.write(header + " \\\\\n")
+        header1 = " & ".join(
+            [""] + [f"\\multicolumn{{1}}{{c}}{{{c}}}" for c in cols_top])
+        f.write(header1 + " \\\\\n")
+        header2 = " & ".join(
+            [""] + [f"\\multicolumn{{1}}{{c}}{{{c}}}" for c in cols_bot])
+        f.write(header2 + " \\\\\n")
         f.write("\\hline\n")
         for i, (title, df_panel) in enumerate(panels):
             f.write(f"\\multicolumn{{{ncols}}}{{l}}"
@@ -399,13 +428,9 @@ def write_partners_tex(partners_tbl, filepath):
 tbl_d1_nb      = country_obs_table(d1_nb, "iso2", "unlocode",
                                    names=ISO2_NAMES)
 tbl_d2_partners = country_obs_table(d2_partners, "iso3", "unlocode")
-tbl_d2_nb       = country_obs_table(d2_nb, "iso3", "unlocode",
-                                    names=ISO3_NEIGHBOR_NAMES)
 
-write_neighbors_combined_tex(tbl_d1_nb, tbl_d2_nb,
-                             APPENDIX / "6_subsample_neighbors.tex")
-# Partner country list removed from paper — available in replication data.
-# (Previously: write_partners_tex(tbl_d2_partners, ...))
+# Neighbor country table and partner country list removed from paper.
+# Country lists available in replication data.
 
 
 # =============================================================================
@@ -477,10 +502,10 @@ def diagnose_sample(df, port_col, treat_col, sample_label):
 
 diag_rows = [
     diagnose_sample(d1_us, "unlocode", "bwe", "D1 US"),
-    diagnose_sample(d1_nb, "unlocode", "bwe", "D1 Neighbors"),
-    diagnose_sample(d2_us, "unlocode", "bwe", "D2 US"),
+    diagnose_sample(d1_nb, "unlocode", "bwe", "D1 Transit"),
+    diagnose_sample(d2_us, "unlocode", "share_bw_treated" if "share_bw_treated" in d2_us.columns else "bwe", "D2 US"),
     diagnose_sample(d2_partners, "unlocode", "nb_bwts", "D2 Partners"),
-    diagnose_sample(d2_nb, "unlocode", "nb_bwts", "D2 Neighbors"),
+    # D2 Neighbors removed from paper
 ]
 diag_df = pd.DataFrame(diag_rows)
 
@@ -543,7 +568,7 @@ ax_hist.hist(log_vals_us, bins=60, density=True, alpha=0.55,
              label=f"US  (var/mean = {disp_us:,.0f})")
 ax_hist.hist(log_vals_nb, bins=60, density=True, alpha=0.55,
              color="#b2182b", edgecolor="none",
-             label=f"Neighbors  (var/mean = {disp_nb:,.0f})")
+             label=f"Transit countries  (var/mean = {disp_nb:,.0f})")
 
 # Dashed vertical lines at medians
 ax_hist.axvline(np.log1p(occ_us.median()), color="#2166ac",
@@ -579,7 +604,7 @@ lm_nb = np.log(mv_nb["cell_mean"].values)
 lv_nb = np.log(mv_nb["cell_var"].values)
 
 ax_mv.scatter(lm_us, lv_us, alpha=0.25, s=12, color="#2166ac", label="D1 US")
-ax_mv.scatter(lm_nb, lv_nb, alpha=0.25, s=12, color="#b2182b", label="D1 Neighbors")
+ax_mv.scatter(lm_nb, lv_nb, alpha=0.25, s=12, color="#b2182b", label="D1 Transit countries")
 
 # Fitted slope (np.polyfit) on pooled log(variance) vs log(mean)
 all_x = np.concatenate([lm_us, lm_nb])
@@ -632,7 +657,7 @@ print("=" * 70)
 
 # Work on a fresh copy; add numeric coercions defensively
 df2 = d2_partners.copy()
-for c in ["year", "occurence", "nb_bwts", "mean_bathymetry", "mean_sst",
+for c in ["year", "occurence", "nb_bwts", "bartik", "mean_bathymetry", "mean_sst",
           "port_lat", "port_lon"]:
     if c in df2.columns:
         df2[c] = pd.to_numeric(df2[c], errors="coerce")
@@ -654,27 +679,28 @@ print(f"\nBase sample:     {len(df2_base):,} obs  "
 print(f"Filtered sample: {len(df2_filt):,} obs  "
       f"years: {sorted(df2_filt['year'].unique())}")
 
-xvars2   = ["nb_bwts", "mean_bathymetry", "mean_sst"]
+xvars2   = ["bartik", "mean_bathymetry", "mean_sst"]
 fe_str2  = "iso3 + year + species"
 port2    = "unlocode"
 
 # PPML-only (OLS removed — count data with extreme overdispersion makes
 # OLS inconsistent, Santos Silva & Tenreyro 2006).
+# Uses BARTIK shift-share (same as headline Table 5) for consistency.
 r2_base = run_ppml(df2_base, "occurence",     xvars2, fe_str2, port2,
-                   label="PPML baseline (2015-2019)")
+                   label="PPML Bartik baseline (2015-2019)")
 r2_filt = run_ppml(df2_filt, "occur_persist", xvars2, fe_str2, port2,
-                   label="PPML persist. filter (2016-2019)")
+                   label="PPML Bartik persist. filter (2016-2019)")
 
 # Console summary
 print("\n" + "=" * 70)
-print("SUMMARY — nb_bwts coefficient (D2 Partners, PPML only)")
+print("SUMMARY — Bartik shift-share coefficient (D2 Partners, PPML only)")
 print("=" * 70)
 for lab, res in [("(1) PPML baseline",        r2_base),
                  ("(2) PPML persist. filter",  r2_filt)]:
     if res is None:
         print(f"  {lab}: FAILED")
         continue
-    v = "nb_bwts"
+    v = "bartik"
     if v in res:
         c, s, p = res[v]["coef"], res[v]["se"], res[v]["pval"]
         st = "***" if p < 0.01 else "**" if p < 0.05 else "*" if p < 0.10 else ""
@@ -685,7 +711,7 @@ def _cell(res, var, what):
     if res is None or var not in res: return None
     return res[var][what]
 
-treat2 = "nb_bwts"
+treat2 = "bartik"
 
 def _fmt_cell(res):
     c = _cell(res, treat2, "coef")
@@ -706,7 +732,7 @@ tex2.append(r" & (1) Baseline & (2) Persist.\ filter \\")
 tex2.append(r" & PPML & PPML \\")
 tex2.append(r"\hline")
 tex2.append(r"\multicolumn{3}{l}{\textit{Panel A: Occurrence (Partner ports, PPML)}} \\[2pt]")
-tex2.append(r"\textit{nb\_bwts} & " + c1 + " & " + c2 + r" \\")
+tex2.append(r"Shift-share & " + c1 + " & " + c2 + r" \\")
 tex2.append(r"             & " + s1 + " & " + s2 + r" \\")
 tex2.append(r"\hline")
 tex2.append(r"Observations & " + n1 + " & " + n2 + r" \\")
@@ -724,108 +750,6 @@ print("=== Part 2 (D2 persistence filter) complete ===")
 
 
 # ##############################################################################
-#   PART 3 — D1 persistence-filtered robustness (U.S. ports) — PPML only
-# ##############################################################################
+# PART 3 removed: D1 persistence filter no longer in paper (null US result needs no robustness).
 
-print("\n" + "=" * 70)
-print("PART 3: D1 Persistence Filter (U.S. ports) — PPML only")
-print("=" * 70)
-
-# Work on a fresh copy; add numeric coercions defensively
-df3 = d1_us.copy()
-for c in ["year", "occurence", "bwe", "mean_sst", "mean_bathymetry",
-          "n_arrivals", "survey"]:
-    if c in df3.columns:
-        df3[c] = pd.to_numeric(df3[c], errors="coerce")
-for c in ["unlocode", "species"]:
-    if c in df3.columns:
-        df3[c] = df3[c].astype(str)
-
-# Interaction terms for trend-adjusted PPML spec (year centered at 2009)
-df3["Post2012"]      = (df3["year"] >= 2012).astype(float)
-df3["post_bwe"]      = df3["Post2012"] * df3["bwe"]
-df3["year_c"]        = df3["year"] - 2009
-df3["year_bwe"]      = df3["year_c"] * df3["bwe"]
-
-# Persistence-filtered outcome
-df3 = df3.sort_values(["unlocode", "species", "year"]
-                      ).reset_index(drop=True)
-df3["appear_t"]      = (df3["occurence"] > 0).astype(float)
-df3["lag_appear"]    = (df3.groupby(["unlocode", "species"])
-                        ["appear_t"].shift(1))
-df3["occur_persist"] = df3["occurence"] * df3["lag_appear"].fillna(0)
-
-df3_base = df3.copy()
-df3_filt = df3[df3["lag_appear"].notna()].copy().reset_index(drop=True)
-
-print(f"\nUS base sample:     {len(df3_base):,} obs  "
-      f"years: {sorted(df3_base['year'].dropna().astype(int).unique())}")
-print(f"US filtered sample: {len(df3_filt):,} obs  "
-      f"years: {sorted(df3_filt['year'].dropna().astype(int).unique())}")
-
-fe_str3    = "unlocode + year + species"
-port3      = "unlocode"
-xvars3     = ["post_bwe", "bwe", "year_bwe",
-              "mean_sst", "mean_bathymetry", "n_arrivals", "survey"]
-treat3     = "post_bwe"
-
-r3_1 = run_ppml(df3_base, "occurence",     xvars3, fe_str3, port3,
-                label="PPML baseline (2007-2015)")
-r3_2 = run_ppml(df3_filt, "occur_persist", xvars3, fe_str3, port3,
-                label="PPML persist. filter (2008-2015)")
-
-# Console summary
-print("\n" + "=" * 70)
-print("SUMMARY — Post2012 x BWE coefficient (D1 US, PPML only)")
-print("=" * 70)
-for lab, res in [("(1) PPML baseline", r3_1), ("(2) PPML persist. filter", r3_2)]:
-    if res is None:
-        print(f"  {lab}: FAILED")
-        continue
-    if treat3 in res:
-        c, s, p = res[treat3]["coef"], res[treat3]["se"], res[treat3]["pval"]
-        st = "***" if p < 0.01 else "**" if p < 0.05 else "*" if p < 0.10 else ""
-        print(f"  {lab:40s}  coef={c:9.4f}  SE=({s:.4f})  {st}  N={res['_nobs']:,}")
-
-# Build LaTeX table — 2 columns (baseline, persistence filter), PPML only
-coef_cells3, se_cells3, nobs_cells3 = [], [], []
-for res in [r3_1, r3_2]:
-    if res is None or treat3 not in res:
-        coef_cells3.append("--"); se_cells3.append(""); nobs_cells3.append("--")
-    else:
-        c, s, p, n = (res[treat3]["coef"], res[treat3]["se"],
-                      res[treat3]["pval"], res["_nobs"])
-        coef_cells3.append(fmt_coef(c, p))
-        se_cells3.append(fmt_se(s))
-        nobs_cells3.append(f"{int(n):,}")
-
-treat_label3 = r"\textit{Post2012} $\times$ \textit{BWE}"
-lines3 = [
-    r"\begin{tabular}{lcc}",
-    r"\hline\hline",
-    r" & (1) Baseline & (2) Persist.\ filter \\",
-    r"\hline",
-    r"\multicolumn{3}{l}{\textit{Panel A: Occurrence (U.S.\ ports, PPML)}} \\[2pt]",
-]
-lines3.append(" & ".join([treat_label3] + coef_cells3) + r" \\")
-lines3.append(" & ".join([""] + se_cells3) + r" \\")
-lines3.append(r"\hline")
-lines3.append(" & ".join([r"Observations"] + nobs_cells3) + r" \\")
-lines3.append(r"Port FE        & \cmark & \cmark \\")
-lines3.append(r"Year FE        & \cmark & \cmark \\")
-lines3.append(r"Species FE     & \cmark & \cmark \\")
-lines3.append(r"Sample years   & 2007--2015 & 2008--2015 \\")
-lines3.append(r"\hline\hline")
-lines3.append(r"\end{tabular}")
-
-out3 = APPENDIX / "6c_tab_persist_D1.tex"
-out3.write_text("\n".join(lines3) + "\n", encoding="utf-8")
-print(f"\nTable written to: {out3}")
-print("=== Part 3 (D1 persistence filter) complete ===")
-
-
-# =============================================================================
-#   Summary
-# =============================================================================
-print("\n=== 5_a_appendix.py complete ===")
-print(f"  All outputs: {APPENDIX}")
+print("\n=== 4_appendix.py complete ===")

@@ -43,5 +43,8 @@ Output.txt
 # Claude Code (user-specific config and memory)
 .claude/
 
-# Review notes (not part of replication package)
+# Submission materials (cover letters, reviews, feedback — not part of replication)
+Submission/
 PRE_SUBMISSION_REVIEW_*.md
+feedback-*.md
+mail_*.txt

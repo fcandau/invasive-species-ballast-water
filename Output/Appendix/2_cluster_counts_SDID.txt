@@ -1,2 +1,0 @@
-Flag-state clusters (adoption, partners): 114
-Flag-state clusters (adoption, neighbors): 66

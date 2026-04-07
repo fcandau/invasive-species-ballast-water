@@ -1,38 +1,31 @@
 \begin{tabular}{l*{3}{c}}
 \hline\hline
-            &\multicolumn{1}{c}{\textbf{US}}&\multicolumn{1}{c}{\textbf{All Partners}}&\multicolumn{1}{c}{\textbf{Neighbors}$^\dagger$}\\\cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-4}
             &\multicolumn{1}{c}{(1)}&\multicolumn{1}{c}{(2)}&\multicolumn{1}{c}{(3)}\\
-            &\multicolumn{1}{c}{PPML}&\multicolumn{1}{c}{PPML}&\multicolumn{1}{c}{PPML}\\
+            &\multicolumn{1}{c}{Occurrence}&\multicolumn{1}{c}{New Arrivals}&\multicolumn{1}{c}{Shannon H$'$}\\
 \hline
-BWE (M MT)&       -2.9242\sym{**}    &                     &                     \\
-            &    (1.2107)             &                     &                     \\
+Share BW treated&               0.2736&               0.3767&               0.0226\\
+            &             (0.3404)&             (0.7453)&             (0.0945)\\
 [0.5em]
-BWTS Vessels from the US&                     &       -0.0514\sym{**}    &       -0.0398            \\
-            &                     &    (0.0216)             &    (0.0155)             \\
-            &                     &                     &              [0.078]\\
-Vessel arrivals&        0.0011            &                     &                     \\
-            &    (0.0008)             &                     &                     \\
-Survey effort&       -0.0176            &                     &                     \\
-            &    (0.0129)             &                     &                     \\
-Sea surface temp.&        0.0656            &        0.0829\sym{***}   &        0.3475\sym{***}   \\
-            &    (0.1462)             &    (0.0234)             &    (0.0349)             \\
-Bathymetry&       -0.0018            &       -0.0004            &        0.0007\sym{***}   \\
-            &    (0.0015)             &    (0.0005)             &    (0.0002)             \\
+Vessel arrivals&               0.0011&              -0.0029&              -0.0008\\
+            &             (0.0007)&             (0.0037)&             (0.0005)\\
+Survey effort&              -0.0122&              -0.0065&              -0.0018\\
+            &             (0.0076)&             (0.0393)&             (0.0035)\\
+Sea surface temp.&               0.0113&               1.7883&              -0.8967\\
+            &             (0.6050)&             (2.1337)&             (0.7647)\\
+Bathymetry&              -0.0069&               0.0002&              -0.0011\\
+            &             (0.0084)&             (0.0056)&             (0.0014)\\
 [0.5em]
-Observations&                4,267&               19,871&                  530\\
+Observations&                1,042&                  124&                  106\\
+Mean dep.\ var.&               40.758&                6.036&                1.126\\
+Clusters&                   47&                   47&                   32\\
 \hline
-Port FE     &             \cmark{}&                     &                     \\
-Year FE     &             \cmark{}&             \cmark{}&             \cmark{}\\
-Country FE  &                     &             \cmark{}&             \cmark{}\\
-Species FE  &             \cmark{}&             \cmark{}&             \cmark{}\\
+Port FE               &    \cmark{}&    \cmark{}&    \cmark{}\\
+Year FE               &    \cmark{}&    \cmark{}&    \cmark{}\\
+Species FE            &    \cmark{}&            &            \\
 \hline\hline
-\multicolumn{4}{l}{\footnotesize $^\dagger$ Asymptotic significance stars suppressed (14 country clusters); bootstrap $p$-values in brackets.}\\
 \end{tabular}
-% PPML-only (pyfixest fepois). OLS removed: count data with extreme
-% overdispersion makes OLS inconsistent (Santos Silva & Tenreyro 2006).
-% Col 1: US ports; port FE; SE clustered at port level.
-% Col 2: Partner ports; country+year(+species) FE; SE clustered at port level.
-% Col 3: Neighbor ports; country+year(+species) FE; SE clustered at country level.
-%         Asymptotic stars suppressed (14 clusters); pairs cluster bootstrap
-%         p-values in square brackets (999 reps, percentile-t, cluster-robust SE).
-% * p<0.10, ** p<0.05, *** p<0.01 (cols 1-2 only).
+% PPML. Treatment: share_bw_treated (0-1).
+% Col 1: Occurrence (port-species-year). Col 2: New Arrivals. Col 3: Shannon. Cols 2-3: port-year.
+% Controls: vessel arrivals, survey effort, SST, bathymetry.
+% SE clustered at port level. Singletons dropped.
+% * p<0.10, ** p<0.05, *** p<0.01.

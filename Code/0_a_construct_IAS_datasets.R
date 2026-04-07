@@ -15,14 +15,25 @@
 #    occurrences with treatment variables.
 #
 #  REQUIRED FILES (in Data/Raw/):
-#    - world_port_index.shp                       : World Port Index
-#    - griis_alien_species_by_country.csv  : GRIIS species list
-#    - nbic_tank_level_ballast.csv                             : NBIC tank-level BW data
-#    - lloyds_vessel_movements.csv                  : Lloyd's shipping data
-#    - ship_bwts_installations.csv     : Ship BWTS data
-#    - nbic_vessel_arrivals.csv             : NBIC US ship arrivals
-#    - un_locode_ports.csv                        : UN port codes
-#    - 6_subsample_neighbors.tex            : D1 neighbour country list
+#    - world_port_index.shp         : World Port Index (NGA)
+#        Source: https://msi.nga.mil/Publications/WPI
+#    - griis_alien_species_by_country.csv : GRIIS alien species list
+#        Source: http://www.griis.org/ (Global Register of Introduced and Invasive Species)
+#    - nbic_tank_level_ballast.csv  : NBIC tank-level ballast water management data
+#        Source: National Ballast Information Clearinghouse, Smithsonian Environmental
+#        Research Center. https://nbic.si.edu/ (restricted access)
+#    - lloyds_vessel_movements.csv  : Lloyd's List Intelligence vessel movements
+#        Source: Lloyd's List Intelligence (licensed, 2016-2021)
+#    - ship_bwts_installations.csv  : BWTS installation records
+#        Source: Derived from NBIC treatment system reports
+#    - nbic_vessel_arrivals.csv     : NBIC US ship arrivals (voyage-level)
+#        Source: Same as nbic_tank_level_ballast.csv (NBIC/Smithsonian)
+#    - un_locode_ports.csv          : UN/LOCODE port codes
+#        Source: https://unece.org/trade/cefact/unlocode-code-list-country-and-territory
+#    - marine_eez_world.gpkg        : Marine EEZ boundaries
+#        Source: Flanders Marine Institute (VLIZ). https://www.marineregions.org/
+#    OBIS data downloaded via GeoParquet (not from Raw/):
+#        Source: https://obis.org/ via s3://obis-open-data/occurrence
 #
 #  OUTPUTS (in Data/Processed/):
 #    - IS_region_total.csv                  : WRiMS occurrences by location
@@ -1051,12 +1062,18 @@ nearest_dist_km <- as.numeric(nearest_dist) / 1000
 tank_neighbours$nearest_unlocode <- gsub(" ", "", ports_valid$unlocode[nearest_idx])
 tank_neighbours$dist_to_port <- nearest_dist_km
 
-# Keep only within MAX_DIST_KM and non-US ports
+# Keep only within BWE_MAX_DIST_KM and non-US ports.
+# BWE events are mid-ocean (median ~380 km from shore), so the 30 km
+# species-to-port threshold (MAX_DIST_KM) is too restrictive here.
+# A 300 km radius captures ~35% of Caribbean BWE events while preserving
+# port-level variation in the Voronoi assignment.
+BWE_MAX_DIST_KM <- 300
+
 bwe_near_port <- tank_neighbours %>%
-  dplyr::filter(dist_to_port <= MAX_DIST_KM) %>%
+  dplyr::filter(dist_to_port <= BWE_MAX_DIST_KM) %>%
   dplyr::filter(!grepl("^US", nearest_unlocode))
 
-cat("  BWE events within", MAX_DIST_KM, "km of a foreign port:", nrow(bwe_near_port), "\n")
+cat("  BWE events within", BWE_MAX_DIST_KM, "km of a foreign port:", nrow(bwe_near_port), "\n")
 
 # Aggregate by neighbouring port × year (exchange and discharge separately)
 BWE_noUS <- bwe_near_port %>%
@@ -1119,11 +1136,17 @@ total_ships <- lloyds %>%
 
 # Create variable: share of ships with BWTS over total (ship-level proportion)
 # Note: this is a vessel count ratio, not a volume ratio
+# Fix: compute year of first BWTS installation per vessel, then flag all
+# subsequent years as BWTS-equipped (cumulative stock, not installation year only)
+year_first_bwts <- ships %>%
+  dplyr::filter(treatment_implementation == 1) %>%
+  dplyr::group_by(IMO_Number) %>%
+  dplyr::summarise(year_first_bwts = min(year_implementation, na.rm = TRUE))
+
 share_treatment <- lloyds %>%
-  left_join(ships, by = c("imo" = "IMO_Number", "year" = "year_implementation")) %>%
-  dplyr::mutate(nb_ships_BWTS_total = ifelse(is.na(treatment_implementation), 0,
-                                              treatment_implementation)) %>%
-  dplyr::select(-treatment_implementation) %>%
+  left_join(year_first_bwts, by = c("imo" = "IMO_Number")) %>%
+  dplyr::mutate(nb_ships_BWTS_total = ifelse(!is.na(year_first_bwts) & year >= year_first_bwts, 1, 0)) %>%
+  dplyr::select(-year_first_bwts) %>%
   dplyr::group_by(iso3_j, year, port_code_j) %>%
   dplyr::summarise(nb_ships_BWTS_total = sum(nb_ships_BWTS_total)) %>%
   left_join(total_ships, by = c("year", "iso3_j", "port_code_j")) %>%

@@ -1,0 +1,22 @@
+\begin{tabular}{l*{2}{c}}
+\hline\hline
+            &\multicolumn{1}{c}{(1)}&\multicolumn{1}{c}{(2)}\\
+            &\multicolumn{1}{c}{Richness}&\multicolumn{1}{c}{Evenness}\\
+\hline
+Post2012 $\times$ BWE$^{drift}$&               0.0012&      0.0079\sym{***}\\
+            &     (0.0012) [0.378]&     (0.0024) [0.212]\\
+BWE$^{drift}$ (levels)&      -0.0076\sym{**}&              -0.0087\\
+            &             (0.0035)&             (0.0075)\\
+Sea surface temp.&              -0.7264&              -0.5621\\
+            &             (0.6117)&             (0.4358)\\
+[0.5em]
+Observations&                  489&                  266\\
+Mean dep.\ var.&                5.082&                0.621\\
+Clusters&                   26&                   11\\
+\hline
+Segment FE            &    \cmark{}&    \cmark{}\\
+Year FE               &    \cmark{}&    \cmark{}\\
+\hline\hline
+\end{tabular}
+% PPML. Richness = species count. Evenness = Shannon / ln(richness).
+% Segment-year level. Controls: BWE_drift level, SST. SE clustered at country level.

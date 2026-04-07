@@ -1,29 +1,26 @@
 \begin{tabular}{l*{3}{c}}
 \hline\hline
- & (1) & (2) & (3) \\
- & Baseline & Port FE & Bartik RF \\
+            &\multicolumn{1}{c}{(1)}&\multicolumn{1}{c}{(2)}&\multicolumn{1}{c}{(3)}\\
+            &\multicolumn{1}{c}{Occurrence}&\multicolumn{1}{c}{New Arrivals}&\multicolumn{1}{c}{Shannon H$'$}\\
 \hline
-\multicolumn{4}{l}{\textit{Partners}} \\[3pt]
-$nb\_bwts$ &               -0.0492 &               -0.0059 & \\
- &              (0.0304) &              (0.0170) & \\
-Bartik & & &               -1.1050 \\
- & & &              (0.7196) \\
-Observations &                19,300 &                19,246 &                19,300 \\
-[6pt]
-\multicolumn{4}{l}{\textit{Neighbors}} \\[3pt]
-$nb\_bwts$ &               -0.0398 &               -0.0602 & \\
- &      (0.0155) [0.078] &              (0.0385) & \\
-Bartik & & &               -0.0862 \\
- & & &      (0.2195) [0.666] \\
-Observations &                   530 &                   526 &                   530 \\
+Shift-share&      -3.7780\sym{**}&              -0.2377&               0.2632\\
+            &             (1.7724)&             (0.6434)&             (0.3593)\\
+[0.5em]
+Sea surface temp.&              -0.0637&      0.0678\sym{***}&      0.0631\sym{***}\\
+            &             (0.0718)&             (0.0262)&             (0.0181)\\
+Bathymetry&               0.0018&        0.0007\sym{*}&               0.0004\\
+            &             (0.0016)&             (0.0004)&             (0.0003)\\
+[0.5em]
+Observations&               23,722&                2,299&                1,889\\
+Mean dep.\ var.&               22.460&                5.326&                1.332\\
+Clusters&                  735&                  735&                  492\\
 \hline
-Country FE & \checkmark & & \checkmark \\
-Port FE & & \checkmark & \\
-Year FE & \checkmark & \checkmark & \checkmark \\
-Species FE & \checkmark & \checkmark & \checkmark \\
-Controls & \checkmark & \checkmark & \checkmark \\
+Country FE            &    \cmark{}&    \cmark{}&    \cmark{}\\
+Year FE               &    \cmark{}&    \cmark{}&    \cmark{}\\
+Species FE            &    \cmark{}&            &            \\
 \hline\hline
 \end{tabular}
-% Col 1: Baseline PPML with nb_bwts, country FE.
-% Col 2: PPML with nb_bwts, port FE (within-port variation only).
-% Col 3: Bartik reduced form — bartik_jt = sum_k(share_jk * bwts_rate_kt).
+% PPML. Treatment: Bartik shift-share reduced form.
+% Col 1: Occurrence (port-species-year). Col 2: New Arrivals. Col 3: Shannon (port-year).
+% Controls: SST, bathymetry. SE clustered at port level.
+% * p<0.10, ** p<0.05, *** p<0.01.

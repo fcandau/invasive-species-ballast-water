@@ -14,10 +14,10 @@ Adds derived variables not computed in R:
   - Bartik instrument for D2 non-US (from Lloyd's + NBIC registry)
 
 Produces four CSV files in Data/Processed/:
-  1. D1_data.csv            -- D1 exchange-based compliance (Section 4-5)
+  1. D1_data.csv            -- D1 exchange-based compliance, US ports (Section 4)
   1b. D1_data_balanced.csv  -- D1 balanced panel with zeros (Appendix robustness)
-  2. D2_US_data.csv         -- D2 treatment-based compliance, US ports (Section 6)
-  3. D2_noUS_data.csv       -- D2 treatment-based compliance, non-US ports (Section 6)
+  2. D2_US_data.csv         -- D2 treatment-based compliance, US ports (Section 5)
+  3. D2_noUS_data.csv       -- D2 treatment-based compliance, partner ports (Section 5)
 
 Usage:
   python 1_prepa_data.py
@@ -557,8 +557,9 @@ def build_d2_us():
     #    for compatibility with estimation scripts expecting bwe column.
     if "share_BW_treated" in df.columns:
         df["share_treated"] = df["share_BW_treated"].fillna(0)
-    df["bwe"] = df.get("share_treated", 0)
-    df["log_bwe"] = np.log(df["bwe"] * 1_000_000 + 1) if "BWE" in df.columns else 0
+    df["share_bw_treated"] = df.get("share_treated", 0)
+    df["bwe"] = df["share_bw_treated"]  # alias for backward compatibility
+    df["log_bwe"] = 0  # not used in D2 US estimation
 
     # 4. First detect on FULL time range (before year filter if needed)
     df = add_first_detect(df, port_col=PORT_COL)
@@ -599,7 +600,7 @@ def build_d2_us():
     # 10. Keep columns
     keep = [
         "unlocode", "year", "species",
-        "occurence", "bwe", "log_bwe", "share_treated",
+        "occurence", "share_bw_treated", "bwe", "log_bwe", "share_treated",
         "mean_sst", "mean_bathymetry",
         "first_detect", "new_arrivals", "richness",
         "shannon", "port_lat", "port_lon", "n_arrivals", "log_arrivals",

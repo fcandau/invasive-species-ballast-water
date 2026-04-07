@@ -1,0 +1,27 @@
+\begin{tabular}{l*{3}{c}}
+\hline\hline
+            &\multicolumn{1}{c}{(1)}&\multicolumn{1}{c}{(2)}&\multicolumn{1}{c}{(3)}\\
+            &\multicolumn{1}{c}{Occurrence}&\multicolumn{1}{c}{New Arrivals}&\multicolumn{1}{c}{Shannon H$'$}\\
+\hline
+Post2012 $\times$ BWE$^{drift}$&               0.0102&              -0.0029&      0.0082\sym{***}\\
+            &     (0.0087) [0.608]&             (0.0059)&     (0.0009) [0.002]\\
+[0.5em]
+BWE$^{drift}$ (levels)&      -0.0317\sym{**}&               0.0053&     -0.0139\sym{***}\\
+            &             (0.0131)&             (0.0075)&             (0.0031)\\
+Sea surface temp.&      2.6233\sym{***}&               0.8521&              -0.6047\\
+            &             (0.3739)&             (0.5878)&             (0.7772)\\
+[0.5em]
+Observations&                2,828&                  489&                  295\\
+Mean dep.\ var.&               57.597&                2.150&                0.922\\
+Clusters&                   26&                   26&                   14\\
+\hline
+Segment FE            &    \cmark{}&    \cmark{}&    \cmark{}\\
+Year FE               &    \cmark{}&    \cmark{}&    \cmark{}\\
+Species FE            &    \cmark{}&            &            \\
+\hline\hline
+\end{tabular}
+% PPML (pyfixest fepois). Treatment: Post2012 x BWE_drift (thousands MT).
+% Col 1: Occurrence (segment-species-year). Col 2: New Arrivals. Col 3: Shannon. Cols 2-3: segment-year.
+% Controls: BWE_drift level, SST. SE clustered at country level.
+% Bootstrap p-values in brackets (999 reps, country-level).
+% * p<0.10, ** p<0.05, *** p<0.01.
