@@ -1,0 +1,23 @@
+\begin{tabular}{l*{3}{c}}
+\hline\hline
+            &\multicolumn{1}{c}{(1)}&\multicolumn{1}{c}{(2)}&\multicolumn{1}{c}{(3)}\\
+            &\multicolumn{1}{c}{Occurrence}&\multicolumn{1}{c}{New Arrivals}&\multicolumn{1}{c}{Shannon H$'$}\\
+\hline
+Post2012 $\times$ BWE$^{drift}$&        -0.0025\sym{***}&               0.0010&               0.0000\\
+            &             (0.0005)&             (0.0009)&             (0.0002)\\
+BWE$^{drift}$ (levels)&               0.0009&              -0.0028&        -0.0012\sym{**}\\
+            &             (0.0014)&             (0.0021)&             (0.0006)\\
+Sea surface temp.&         0.4864\sym{**}&              -0.1747&              -0.0380\\
+            &             (0.2389)&             (0.1694)&             (0.0490)\\
+[0.5em]
+Observations&               13,266&                1,963&                1,685\\
+Mean dep.\ var.&               20.101&                2.339&                1.626\\
+Clusters&                  436&                  414&                  358\\
+\hline
+Segment FE            &    \cmark{}&    \cmark{}&    \cmark{}\\
+Year FE               &    \cmark{}&    \cmark{}&    \cmark{}\\
+Species FE            &    \cmark{}&            &            \\
+\hline\hline
+\end{tabular}
+% PPML. US coastal segments. Treatment: Post2012 x BWE_drift (thousands MT).
+% Controls: BWE_drift level, SST. SE clustered at segment level.
