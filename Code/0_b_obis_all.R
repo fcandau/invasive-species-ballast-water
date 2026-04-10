@@ -52,14 +52,53 @@ cat("========================================\n\n")
 
 CHECKPOINT_BRACKISH <- "Data/Processed/obis_all_caribbean_brackish_checkpoint.rds"
 
-# --- Load marine records (existing checkpoint) ---
+# --- Load marine records (cached checkpoint, or download from OBIS S3) ---
 if (file.exists(CHECKPOINT)) {
   cat("Marine checkpoint found. Loading from:", CHECKPOINT, "\n")
   obis_marine <- readRDS(CHECKPOINT)
   cat("Marine records:", nrow(obis_marine), "rows,",
       n_distinct(obis_marine$species), "species\n")
 } else {
-  stop("Marine checkpoint not found. Run the original download first.")
+  cat("Marine checkpoint not found. Downloading from OBIS S3 GeoParquet...\n")
+  cat("Filtering: marine=TRUE, Caribbean bbox, 2007-2015\n")
+  cat("This may take 20-60 minutes...\n")
+
+  obis_ds <- arrow::open_dataset(
+    arrow::s3_bucket("obis-open-data/occurrence",
+                     region = "us-east-1",
+                     anonymous = TRUE)
+  )
+
+  obis_marine <- obis_ds %>%
+    dplyr::select(dataset_id, interpreted) %>%
+    dplyr::filter(
+      interpreted$marine == TRUE,
+      !is.na(interpreted$species),
+      !is.na(interpreted$decimalLatitude),
+      !is.na(interpreted$decimalLongitude),
+      interpreted$decimalLatitude  >= LAT_MIN,
+      interpreted$decimalLatitude  <= LAT_MAX,
+      interpreted$decimalLongitude >= LON_MIN,
+      interpreted$decimalLongitude <= LON_MAX,
+      interpreted$date_year >= YEAR_MIN,
+      interpreted$date_year <= YEAR_MAX
+    ) %>%
+    dplyr::transmute(
+      species          = interpreted$species,
+      decimalLatitude  = interpreted$decimalLatitude,
+      decimalLongitude = interpreted$decimalLongitude,
+      date_year        = interpreted$date_year,
+      wrims            = interpreted$wrims,
+      bathymetry       = interpreted$bathymetry,
+      dataset_id       = dataset_id
+    ) %>%
+    dplyr::collect()
+
+  cat("Downloaded:", nrow(obis_marine), "marine records\n")
+  cat("Species:", n_distinct(obis_marine$species), "\n")
+
+  saveRDS(obis_marine, CHECKPOINT)
+  cat("Marine checkpoint saved to:", CHECKPOINT, "\n")
 }
 
 # --- Download brackish records (separate checkpoint) ---
