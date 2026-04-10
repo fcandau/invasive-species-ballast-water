@@ -17,18 +17,20 @@ Step 3   3_estim_D2.py          D2: US 3-col + Bartik 3-col + baseline/portFE/ex
                                   + Bartik LOO + Bartik yearly + Bartik balanced zeros
                                   + Rotemberg weights
 
-Step 4   4_appendix.py          Descriptive stats (5 panels incl. segments)
-                                  + Bartik persistence filter + overdispersion fig
-
-Step 5   5_particle_tracking.py Lagrangian D1 neighbor: segments, particles,
+Step 4   4_particle_tracking.py Lagrangian D1 neighbor: segments, particles,
                                   treatment, monitoring denominator
 
-Step 6   6_segment_estimation.py D1 neighbor: 3-col table (bootstrap p,
+Step 5   5_segment_estimation.py D1 neighbor: 3-col table (bootstrap p,
                                    mean DV, clusters) + composition + ES +
                                    LOO (occ + Shannon) + monitoring ctrl + robustness
 
-Step 7   7_lagrangian_sensitivity.py  Sensitivity: 30d + 90d advection
+Step 6   6_lagrangian_sensitivity.py  Sensitivity: 30d + 90d advection
                                        (reruns particle tracking + estimation)
+
+Step 7   7_appendix.py          Descriptive stats (5 panels incl. segments)
+                                  + Bartik persistence filter + overdispersion fig
+                                  RUNS LAST: segment panel needs D1_segment_data.csv
+                                  produced by step 4.
 ─────────────────────────────────────────────────────────────────────────────
 """
 
@@ -63,21 +65,25 @@ if __name__ == "__main__":
     print(f"Python: {PYTHON}")
     print(f"Root:   {ROOT}")
 
-    # Steps 1-4 run in order
+    # Steps 1-3: Data prep + D1/D2 estimation
     run_step("Step 1: Data preparation",       "1_prepa_data.py")
     run_step("Step 2: D1 estimation + desc.",   "2_estim_D1.py")
     run_step("Step 3: D2 estimation",          "3_estim_D2.py")
-    run_step("Step 4: Appendix",               "4_appendix.py")
 
-    # Steps 5-6: Lagrangian (independent of 1-4, requires step 0b)
+    # Steps 4-6: Lagrangian segment pipeline (requires step 0b)
     print(f"\n{'=' * 72}")
-    print("  Steps 5-6: Lagrangian pipeline")
+    print("  Steps 4-6: Lagrangian pipeline")
     print("  Requires manual R step 0b:")
-    print("    conda run -n r-env Rscript Code/0_b_obis_all.R")
+    print("    Rscript Code/0_b_obis_all.R")
     print(f"{'=' * 72}")
-    run_step("Step 5: Particle tracking",       "5_particle_tracking.py")
-    run_step("Step 6: Segment estimation",      "6_segment_estimation.py")
-    run_step("Step 7: Lagrangian sensitivity",  "7_lagrangian_sensitivity.py")
+    run_step("Step 4: Particle tracking",       "4_particle_tracking.py")
+    run_step("Step 5: Segment estimation",      "5_segment_estimation.py")
+    run_step("Step 6: Lagrangian sensitivity",  "6_lagrangian_sensitivity.py")
+
+    # Step 7: Appendix descriptive stats (runs LAST because the segment
+    # panel of the descriptive-stats table requires D1_segment_data.csv
+    # produced by step 4).
+    run_step("Step 7: Appendix",               "7_appendix.py")
 
     print(f"\n{'=' * 72}")
     print("  Pipeline complete.")

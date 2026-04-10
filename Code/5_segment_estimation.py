@@ -1,11 +1,11 @@
 """
-6_segment_estimation.py
+5_segment_estimation.py
 =======================
 D1 Neighbor analysis — Coastal segment PPML regressions.
 
 Reads:
-  Data/Processed/D1_segment_data.csv     (from 6a, conditional on detection)
-  Data/Processed/D1_segment_balanced.csv  (from 6a, balanced with monitoring)
+  Data/Processed/D1_segment_data.csv     (from 4_particle_tracking.py, conditional on detection)
+  Data/Processed/D1_segment_balanced.csv  (from 4_particle_tracking.py, balanced with monitoring)
 
 Outputs:
   Output/Tables/5_tab_segment_D1.tex           — Main table (3 cols: Occ/Shannon/NewArr)
@@ -16,7 +16,7 @@ Outputs:
   Output/Appendix/7_tab_segment_noport.tex     — No-port subsample + interaction
 
 Usage:
-  python 6_segment_estimation.py
+  python 5_segment_estimation.py
 """
 
 import pandas as pd
@@ -147,7 +147,7 @@ def fmt_cell(result, var):
 if __name__ == "__main__":
     t0 = time.time()
     print("=" * 70)
-    print("  6_segment_estimation.py — D1 Neighbor PPML (Coastal Segments)")
+    print("  5_segment_estimation.py — D1 Neighbor PPML (Coastal Segments)")
     print("=" * 70)
 
     # Load segment-year data (species-level conditional panel)

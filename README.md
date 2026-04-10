@@ -43,10 +43,13 @@ Code/
   1_prepa_data.py                Data preparation
   2_estim_D1.py                  D1 estimation + descriptive figures
   3_estim_D2.py                  D2 estimation (US + Partners, Bartik)
-  4_appendix.py                  Descriptive stats, persistence filter
-  5_particle_tracking.py         Lagrangian particle simulation
-  6_segment_estimation.py        D1 segment PPML estimation
-  7_lagrangian_sensitivity.py    Lagrangian parameter sensitivity
+  4_particle_tracking.py         Lagrangian particle simulation
+  5_segment_estimation.py        D1 segment PPML estimation
+  6_lagrangian_sensitivity.py    Lagrangian parameter sensitivity
+  7_appendix.py                  Descriptive stats, persistence filter
+                                   (runs LAST: needs D1_segment_data.csv from step 4)
+  8_us_lagrangian.py             [standalone] Lagrangian segment analysis at US ports
+  9_appendix_map.py              [standalone] Searoute map appendix figure
   old_code/                      Archived scripts
 Data/
   Raw/                 Original source files (from Zenodo + OBIS download)
@@ -66,13 +69,15 @@ All estimation uses Python (`pyfixest.fepois` for PPML). No Stata dependency.
 
 ## Replication Instructions
 
-### Quick start (steps 1--4 only, ~5 minutes)
+### Quick start (steps 1--3 only, ~5 minutes)
 
 ```bash
 python Code/master.py
 ```
 
-This runs steps 1--4 automatically. Steps 5--6 (Lagrangian) require the manual R step 0b first.
+This runs the full pipeline (steps 1--7) if all inputs are present. Steps 4--6
+(Lagrangian) require the manual R step 0b first; if its outputs are missing,
+master.py will fail at step 4.
 
 ### Full pipeline
 
@@ -80,18 +85,20 @@ This runs steps 1--4 automatically. Steps 5--6 (Lagrangian) require the manual R
 
 2. **Step 0b** [manual R]: Run `Code/0_b_obis_all.R` in RStudio. Downloads ALL OBIS marine and brackish records (3.75M) for the monitoring denominator. Required for steps 5--6.
 
-3. **Steps 1--4** [automated]: Run `python Code/master.py` or run each script individually:
+3. **Steps 1--3** [automated]: Port-level D1 + D2 estimation.
    - `1_prepa_data.py` -- data preparation (derived variables, Bartik instrument)
    - `2_estim_D1.py` -- D1 US estimation (3-col table, event study, balanced zeros, descriptive figures)
    - `3_estim_D2.py` -- D2 estimation (US + Partners Bartik, LOO, yearly profile, Rotemberg weights, balanced zeros)
-   - `4_appendix.py` -- descriptive statistics (5 panels), Bartik persistence filter, overdispersion figure
 
-4. **Steps 5--6** [automated, requires 0b]: Lagrangian analysis for transit-country coastlines.
-   - `5_particle_tracking.py` -- builds coastal segments, runs particle simulation (~3.5 hours first run; cached thereafter), constructs drift-weighted BWE treatment
-   - `6_segment_estimation.py` -- segment PPML estimation (3-col table with bootstrap, composition, event studies, LOO, monitoring control, robustness)
-   - `7_lagrangian_sensitivity.py` -- Lagrangian sensitivity (reruns particle tracking with 30d and 90d advection, ~7 hours)
+4. **Steps 4--6** [automated, requires 0b]: Lagrangian analysis for transit-country coastlines.
+   - `4_particle_tracking.py` -- builds coastal segments, runs particle simulation (~3.5 hours first run; cached thereafter), constructs drift-weighted BWE treatment
+   - `5_segment_estimation.py` -- segment PPML estimation (3-col table with bootstrap, composition, event studies, LOO, monitoring control, robustness)
+   - `6_lagrangian_sensitivity.py` -- Lagrangian sensitivity (reruns particle tracking with 30d and 90d advection, ~7 hours)
 
-5. **Compile paper**: From `Article/`, run `pdflatex main.tex && biber main && pdflatex main.tex && pdflatex main.tex`
+5. **Step 7** [automated]: Appendix descriptive statistics. Runs LAST because the segment-level descriptive panel reads `D1_segment_data.csv` produced by step 4.
+   - `7_appendix.py` -- descriptive statistics (5 panels including segment-level), Bartik persistence filter, overdispersion figure
+
+6. **Compile paper**: From `Article/`, run `pdflatex main.tex && biber main && pdflatex main.tex && pdflatex main.tex`
 
 ## Scripts
 
@@ -102,10 +109,10 @@ This runs steps 1--4 automatically. Steps 5--6 (Lagrangian) require the manual R
 | 1 | `1_prepa_data.py` | Data prep: derived variables, GBIF survey, Bartik |
 | 2 | `2_estim_D1.py` | D1 US: 3-col table, event study, balanced zeros, descriptive figs |
 | 3 | `3_estim_D2.py` | D2: US + Partners Bartik, LOO, yearly, balanced zeros, Rotemberg |
-| 4 | `4_appendix.py` | Descriptive stats, Bartik persistence filter, overdispersion |
-| 5 | `5_particle_tracking.py` | Lagrangian: segments, particles, drift-weighted BWE |
-| 6 | `6_segment_estimation.py` | D1 segments: PPML, bootstrap, composition, LOO, monitoring ctrl |
-| 7 | `7_lagrangian_sensitivity.py` | Lagrangian sensitivity: 30d + 90d advection horizons |
+| 4 | `4_particle_tracking.py` | Lagrangian: segments, particles, drift-weighted BWE |
+| 5 | `5_segment_estimation.py` | D1 segments: PPML, bootstrap, composition, LOO, monitoring ctrl |
+| 6 | `6_lagrangian_sensitivity.py` | Lagrangian sensitivity: 30d + 90d advection horizons |
+| 7 | `7_appendix.py` | Descriptive stats, Bartik persistence filter, overdispersion (runs LAST) |
 
 ## Key Output Files
 

@@ -3,7 +3,7 @@
 ==================
 Lagrangian segment analysis for U.S. coastlines.
 
-Applies the same Lagrangian method used for transit countries (script 5+6)
+Applies the same Lagrangian method used for transit countries (script 4+5)
 to U.S. coastal segments. Two analyses:
 
   D1: Where do organisms from mid-ocean BWE events drift along US coasts?
@@ -200,7 +200,7 @@ def assign_particles_to_us_segments(segments, year_range):
     """Assign existing D1 particles to US segments.
 
     The particle cache stores event_indices that correspond to the BWE events
-    DataFrame used during the original simulation in 5_particle_tracking.py.
+    DataFrame used during the original simulation in 4_particle_tracking.py.
     We reload the same BWE events to get volumes and years.
     """
     print("\n" + "=" * 70)
@@ -212,7 +212,7 @@ def assign_particles_to_us_segments(segments, year_range):
     lons = cache["final_lons"]
     event_idx = cache["event_indices"]
 
-    # Reload BWE events using the SAME logic as 5_particle_tracking.py
+    # Reload BWE events using the SAME logic as 4_particle_tracking.py
     # so that event_indices align correctly
     tank = pd.read_csv(RAW / "nbic_tank_level_ballast.csv", low_memory=False,
                        usecols=["BWE_Lat", "BWE_Lon", "BWE_MT", "Arrival_Date"])
@@ -478,7 +478,7 @@ def estimate_d1_us_segments(panel, sy):
 def simulate_d2_port_particles():
     """Simulate particle drift from US port discharge locations (D2).
 
-    Uses the same HYCOM climatology and advection scheme as 5_particle_tracking.py
+    Uses the same HYCOM climatology and advection scheme as 4_particle_tracking.py
     but with a shorter duration (30 days) since discharge is coastal.
     """
     import importlib

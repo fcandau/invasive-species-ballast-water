@@ -20,9 +20,13 @@ Code/
   1_prepa_data.py          Data preparation → CSVs in Data/Processed/
   2_estim_D1.py            D1 US estimation + descriptive figures
   3_estim_D2.py            D2 estimation (US + Partners, Bartik, LOO)
-  4_appendix.py            Descriptive stats, persistence filters
-  5_particle_tracking.py   Lagrangian D1 neighbor: segments, particles, treatment
-  6_segment_estimation.py  D1 neighbor PPML on coastal segments
+  4_particle_tracking.py   Lagrangian D1 neighbor: segments, particles, treatment
+  5_segment_estimation.py  D1 neighbor PPML on coastal segments
+  6_lagrangian_sensitivity.py  Sensitivity: 30d + 90d advection horizons
+  7_appendix.py            Descriptive stats, persistence filters (runs LAST,
+                            needs D1_segment_data.csv from step 4)
+  8_us_lagrangian.py       Standalone: Lagrangian segment analysis at US ports
+  9_appendix_map.py        Standalone: searoute map appendix figure
   old_code/                Archived scripts (Stata D1, staggered DiD, 3_a_staggered)
 Data/
   Raw/                     Original source files (immutable)
@@ -37,9 +41,11 @@ Output/
 
 ## Estimation Pipeline
 
-**Automated via `master.py`** (steps 1-4 in order; step 0 and OBIS download require manual R execution). Run with: `python Code/master.py`
+**Automated via `master.py`** (steps 1-7 in order; step 0 and OBIS download require manual R execution). Run with: `python Code/master.py`
 
-All steps after step 1 can run independently. Steps 5-7 (Lagrangian) are independent of steps 2-4.
+Steps 1-3 (port-level D1/D2) and steps 4-6 (Lagrangian segment pipeline) are
+mutually independent. Step 7 runs LAST because the segment-level descriptive
+panel of Table 6 reads `D1_segment_data.csv` produced by step 4.
 
 ### Scripts
 
@@ -50,10 +56,10 @@ All steps after step 1 can run independently. Steps 5-7 (Lagrangian) are indepen
 | 1 | `1_prepa_data.py` | `D1_data.csv`, `D1_data_balanced.csv`, `D2_US_data.csv`, `D2_noUS_data.csv` |
 | 2 | `2_estim_D1.py` | D1 US 3-col table, event study, balanced zeros, descriptive figures |
 | 3 | `3_estim_D2.py` | D2 US 3-col + Bartik 3-col + baseline/portFE/excl-transit + Bartik LOO + Bartik yearly + Bartik balanced-zeros + Rotemberg weights |
-| 4 | `4_appendix.py` | Descriptive stats (5 panels incl. segments), Bartik persistence filter, overdispersion figure |
-| 5 | `5_particle_tracking.py` | Lagrangian D1 neighbor: segments, particles, treatment, monitoring |
-| 6 | `6_segment_estimation.py` | D1 neighbor: 3-col table (bootstrap p, mean DV, clusters) + composition (bootstrap) + ES + LOO (occ + Shannon) + monitoring ctrl + interaction/no-port + falsification |
-| 7 | `7_lagrangian_sensitivity.py` | Lagrangian sensitivity: 30d + 90d advection, Shannon + occurrence |
+| 4 | `4_particle_tracking.py` | Lagrangian D1 neighbor: segments, particles, treatment, monitoring |
+| 5 | `5_segment_estimation.py` | D1 neighbor: 3-col table (bootstrap p, mean DV, clusters) + composition (bootstrap) + ES + LOO (occ + Shannon) + monitoring ctrl + interaction/no-port + falsification |
+| 6 | `6_lagrangian_sensitivity.py` | Lagrangian sensitivity: 30d + 90d advection, Shannon + occurrence |
+| 7 | `7_appendix.py` | Descriptive stats (5 panels incl. segments), Bartik persistence filter, overdispersion figure (runs LAST: needs `D1_segment_data.csv` from step 4) |
 
 `3_a_staggered.py` cleaned to produce descriptive figures only. Staggered DiD estimation scripts (`3_b`, `3_c`) archived in `Code/old_code/`. Section 6 (Mechanism) removed from paper.
 

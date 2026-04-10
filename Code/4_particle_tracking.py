@@ -1,5 +1,5 @@
 """
-5_particle_tracking.py
+4_particle_tracking.py
 ======================
 Build coastal segments, download OSCAR ocean currents, run Lagrangian particle
 simulation, and construct drift-weighted BWE treatment for D1 neighbor analysis.
@@ -29,7 +29,7 @@ Outputs:
   Data/Processed/particle_finals.npz          — Cached particle positions (DO NOT DELETE)
 
 Usage:
-  python 5_particle_tracking.py
+  python 4_particle_tracking.py
 """
 
 import pandas as pd
@@ -1130,7 +1130,7 @@ def build_balanced_panel(bwe_path, monitoring_path, segments):
 if __name__ == "__main__":
     t_start = time.time()
     print("=" * 70)
-    print("  5_particle_tracking.py — Lagrangian D1 Neighbor Pipeline")
+    print("  4_particle_tracking.py — Lagrangian D1 Neighbor Pipeline")
     print("=" * 70)
     print(f"  ROOT: {ROOT}")
 

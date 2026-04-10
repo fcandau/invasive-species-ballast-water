@@ -1,5 +1,5 @@
 """
-7_lagrangian_sensitivity.py
+6_lagrangian_sensitivity.py
 ===========================
 Sensitivity analysis: re-run particle tracking with alternative advection
 horizons (30, 90 days) and re-estimate the Shannon PPML to check robustness.
@@ -8,7 +8,7 @@ Produces:
   Output/Appendix/7_tab_lagrangian_sensitivity.tex
 
 Usage:
-  python Code/7_lagrangian_sensitivity.py
+  python Code/6_lagrangian_sensitivity.py
   (runs sequentially: 30-day simulation → estimation, then 90-day → estimation)
 
 Runtime: ~7 hours (2 × ~3.5h particle simulation)
@@ -37,7 +37,7 @@ def run_particle_tracking(advection_days, kh=50):
     print(f"{'=' * 72}")
     t0 = time.time()
     result = subprocess.run(
-        [PYTHON, str(CODE / "5_particle_tracking.py"),
+        [PYTHON, str(CODE / "4_particle_tracking.py"),
          "--segment-km", "25",
          "--advection-days", str(advection_days),
          "--diffusion-kh", str(kh)],

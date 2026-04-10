@@ -1,5 +1,5 @@
 """
-4_appendix.py
+7_appendix.py
 
 Appendix script. Two parts:
 
@@ -11,7 +11,9 @@ PART 1 — Descriptive statistics, distribution plots
 PART 2 — D2 persistence-filtered robustness (Partner ports), PPML only
   Output: Output/Appendix/6b_tab_persist_D2.tex
 
-Run after 1_prepa_data.py (needs Data/Processed/*.csv).
+Runs LAST in master.py because the segment-level descriptive panel reads
+D1_segment_data.csv produced by 4_particle_tracking.py.
+Inputs: Data/Processed/{D1_data, D2_US_data, D2_noUS_data, D1_segment_data}.csv
 """
 
 import warnings
@@ -752,4 +754,4 @@ print("=== Part 2 (D2 persistence filter) complete ===")
 # ##############################################################################
 # PART 3 removed: D1 persistence filter no longer in paper (null US result needs no robustness).
 
-print("\n=== 4_appendix.py complete ===")
+print("\n=== 7_appendix.py complete ===")
