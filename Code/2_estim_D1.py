@@ -114,7 +114,7 @@ print("=" * 70)
 t0 = time.time()
 
 df = pd.read_csv(PROCESSED / "D1_data.csv")
-df_us = df[df["keep_flag"] == 0].copy()  # US ports only
+df_us = df[df["port_country"] == "US"].copy()  # US ports only (robust to upstream non-neighbor rows)
 
 for col in ["occurence", "bwe", "mean_sst", "mean_bathymetry", "n_arrivals", "survey",
             "shannon", "new_arrivals"]:

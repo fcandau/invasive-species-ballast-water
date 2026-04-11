@@ -1016,33 +1016,10 @@ cat("  BWE_US:", nrow(BWE_US), "rows,",
 
 cat("Building BWE for neighbouring countries...\n")
 
-# D1 neighbour countries (from 6_subsample_neighbors.tex)
-d1_neighbours_names <- c(
-  "Antigua and Barbuda", "Aruba", "Bahamas", "Barbados", "Belize",
-  "British Virgin Islands", "Cayman Islands", "Colombia", "Costa Rica",
-  "Cuba", "Dominica", "Dominican Republic", "Grenada", "Haiti",
-  "Honduras", "Jamaica", "Mexico", "Montserrat", "Nicaragua",
-  "Panama", "Puerto Rico", "Saint Lucia", "Sint Maarten",
-  "Saint Kitts and Nevis", "Trinidad and Tobago",
-  "Turks and Caicos Islands", "United States Virgin Islands", "Venezuela"
-)
-
-# Convert to ISO3 using countrycode + hardcoded fixes
-d1_neighbours_iso3 <- countrycode(d1_neighbours_names,
-                                   origin = "country.name",
-                                   destination = "iso3c",
-                                   warn = FALSE)
-
-# Hardcoded fixes for unmatched
-d1_neighbours_iso3[d1_neighbours_names == "British Virgin Islands"] <- "VGB"
-d1_neighbours_iso3[d1_neighbours_names == "Sint Maarten"] <- "SXM"
-d1_neighbours_iso3[d1_neighbours_names == "United States Virgin Islands"] <- "VIR"
-d1_neighbours_iso3[d1_neighbours_names == "Turks and Caicos Islands"] <- "TCA"
-
-cat("  D1 neighbour countries:", length(d1_neighbours_iso3), "\n")
-cat("  ", paste(d1_neighbours_iso3, collapse = ", "), "\n")
-
 # Filter: US-bound voyages with valid BWE coordinates
+# No country whitelist applied here: BWE_noUS keeps all non-US ports within
+# BWE_MAX_DIST_KM of a BWE event. Downstream neighbor/transit country subsets
+# are defined by the Python analysis scripts (canonical 39-country set).
 tank_neighbours <- tank_data %>%
   dplyr::filter(Arrival_Country == "US") %>%
   dplyr::filter(!is.na(BWE_Lat), !is.na(BWE_Lon),
@@ -1084,8 +1061,6 @@ BWE_noUS <- bwe_near_port %>%
     iso3 = countrycode(iso2, origin = "iso2c", destination = "iso3c")
   ) %>%
   dplyr::filter(!is.na(iso3)) %>%
-  # Filter to D1 neighbour countries only
-  dplyr::filter(iso3 %in% d1_neighbours_iso3) %>%
   dplyr::group_by(iso3, iso2, unlocode = nearest_unlocode, year) %>%
   dplyr::summarise(
     BWE_exchange = sum(BWE_MT, na.rm = TRUE) / 1000000,

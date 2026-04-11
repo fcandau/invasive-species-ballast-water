@@ -291,7 +291,7 @@ NEIGHBORS_ISO2 = {
     "AG", "BB", "CU", "DM", "DO", "GD", "HT", "JM", "KN", "LC",
     "TT", "VC", "VE", "PA", "BZ", "HN", "NI", "CR", "MX", "BS",
     "KY", "TC", "VG", "VI", "PR", "AI", "MS", "GP", "MQ", "BL",
-    "MF", "AW", "CW", "BQ", "SX", "GF", "CO",
+    "MF", "AW", "CW", "BQ", "SX", "CO", "GT", "SV", "EC",
 }
 
 PORT_COL = "unlocode"
