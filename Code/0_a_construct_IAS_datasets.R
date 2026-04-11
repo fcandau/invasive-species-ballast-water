@@ -1261,7 +1261,14 @@ D1_noUS_BDD <- IS_port_all %>%
 write.csv(D1_noUS_BDD, "Data/Processed/D1_noUS_BDD.csv")
 
 # D2 standard: Non-US (share of vessels with BWTS, from Lloyd's)
+# Filter iso3 != "USA" to prevent the D2 Partners sample from containing US
+# ports (the file is named "noUS" but the original builder lacked this filter,
+# unlike the D1_noUS_BDD builder above). Without this, ~900 US port-years
+# silently entered every D2 Partners regression (Tables 5, 14, 15, 16, 17,
+# Figure 10) because 3_estim_D2.py's df_partners = df_noUS.copy() does not
+# re-filter on iso3.
 D2_noUS_BDD <- IS_port_all %>%
+  dplyr::filter(iso3 != "USA") %>%
   dplyr::filter(year >= D2_YEAR_MIN, year <= D2_YEAR_MAX) %>%
   left_join(share_treatment, by = c("iso3", "iso2", "unlocode", "year")) %>%
   dplyr::filter(!is.na(share_BWTS_ships)) %>%
