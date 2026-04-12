@@ -379,19 +379,23 @@ if __name__ == "__main__":
     xvars_es_occ = ["bwe_drift", "mean_sst"] + year_vars
     res_es_occ = run_ppml(df, "occurence", xvars_es_occ, fe_occ, "iso3", "ES Occurrence")
 
-    # --- 2b: Shannon ES (segment-year, persistence-filtered) ---
+    # --- 2b: New Arrivals ES (segment-year) ---
     xvars_es_py = ["bwe_drift", "mean_sst"] + year_vars
+    na_es_sub = df_sy.dropna(subset=["new_arrivals"]).copy()
+    res_es_na = run_ppml(na_es_sub, "new_arrivals", xvars_es_py, fe_py, "iso3", "ES New Arrivals")
+
+    # --- 2c: Shannon ES (segment-year, persistence-filtered) ---
     sha_sub = df_sy.dropna(subset=["shannon"]).copy()
     res_es_sha = run_ppml(sha_sub, "shannon", xvars_es_py, fe_py, "iso3", "ES Shannon")
 
-    # --- 2-panel figure: Occurrence + Shannon ---
-    if res_es_occ and res_es_sha:
-        es_occ = extract_es(res_es_occ)
+    # --- 2-panel figure: New Arrivals + Shannon ---
+    if res_es_na and res_es_sha:
+        es_na = extract_es(res_es_na)
         es_sha = extract_es(res_es_sha)
 
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.5))
 
-        for ax, es, title in [(ax1, es_occ, "Occurrence"), (ax2, es_sha, "Shannon H'")]:
+        for ax, es, title in [(ax1, es_na, "New Arrivals"), (ax2, es_sha, "Shannon H'")]:
             ax.errorbar(es["year"], es["coef"],
                         yerr=[es["coef"] - es["ci_lo"], es["ci_hi"] - es["coef"]],
                         fmt="o-", color="steelblue", markersize=5, capsize=3, linewidth=1)
