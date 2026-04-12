@@ -8,10 +8,10 @@ Reads outputs of 0_construct_IAS_datasets.R (in Data/Processed/):
   - D2_US_BDD.csv, D2_noUS_BDD.csv   (D2 occurrences + treatment shares)
 
 Adds derived variables not computed in R:
-  - policy, log_bwe, keep_flag
+  - policy, log_bwe, keep_flag, share_bw_treated (D2 US)
+  - nb_bwts, bartik (D2 non-US, from Lloyd's + NBIC registry)
   - first_detect, new_arrivals, richness, shannon
   - survey (GBIF API), n_arrivals (NBIC traffic), log transforms
-  - Bartik instrument for D2 non-US (from Lloyd's + NBIC registry)
 
 Produces four CSV files in Data/Processed/:
   1. D1_data.csv            -- D1 exchange-based compliance, US ports (Section 4)
@@ -403,7 +403,7 @@ def build_d1():
     ]
     df = df[[c for c in keep if c in df.columns]]
 
-    # 16. Save
+    # 15. Save
     out_path = PROCESSED / "D1_data.csv"
     df.to_csv(out_path, index=False)
     print(f"  Saved {out_path} ({len(df):,} rows, {len(df.columns)} cols)")
@@ -550,13 +550,9 @@ def build_d2_us():
         if c in df.columns:
             df[c] = pd.to_numeric(df[c], errors="coerce")
 
-    # 3. BWE: D2 US uses share_BW_treated from R (volume ratio)
-    #    Keep as treatment variable; also create bwe = 0 placeholder
-    #    for compatibility with estimation scripts expecting bwe column.
-    if "share_BW_treated" in df.columns:
-        df["share_treated"] = df["share_BW_treated"].fillna(0)
-    df["share_bw_treated"] = df.get("share_treated", 0)
-    df["bwe"] = df["share_bw_treated"]  # alias for backward compatibility
+    # 3. Treatment variable: share of BW volume treated (0–1), from NBIC
+    df["share_bw_treated"] = df["share_BW_treated"].fillna(0)
+    df["bwe"] = df["share_bw_treated"]  # alias so shared helpers work for D1 and D2
     df["log_bwe"] = 0  # not used in D2 US estimation
 
     # 4. First detect on FULL time range (before year filter if needed)
@@ -598,7 +594,7 @@ def build_d2_us():
     # 10. Keep columns
     keep = [
         "unlocode", "year", "species",
-        "occurence", "share_bw_treated", "bwe", "log_bwe", "share_treated",
+        "occurence", "share_bw_treated", "bwe", "log_bwe",
         "mean_sst", "mean_bathymetry",
         "first_detect", "new_arrivals", "richness",
         "shannon", "port_lat", "port_lon", "n_arrivals", "log_arrivals",
@@ -638,11 +634,7 @@ def build_d2_nous():
         if c in df.columns:
             df[c] = pd.to_numeric(df[c], errors="coerce")
 
-    # 3. Treatment variable: nb_bwts from share_BWTS_ships
-    #    R computes share; estimation scripts expect nb_bwts (count) or share_bwts
-    df["share_bwts"] = df["share_BWTS_ships"].fillna(0)
-
-    # 3b. Derive iso3 from R intermediate file (IS_occurence_port.csv has
+    # 3. Derive iso3 from R intermediate file (IS_occurence_port.csv has
     #      correct iso3 computed by R's countrycode package)
     if "iso3" not in df.columns:
         is_port_path = PROCESSED / "IS_occurence_port.csv"
@@ -727,8 +719,6 @@ def build_d2_nous():
             .reset_index()
             .rename(columns={"port_code_j": "unlocode"})
         )
-        bwts_agg["share_bwts_lloyd"] = bwts_agg["nb_bwts"] / bwts_agg["n_arrivals_us"]
-
         # Bartik shock: BWTS rate by US departure port x year
         us_port_rate = (
             lloyds.groupby(["port_code_i", "year"])
@@ -779,7 +769,7 @@ def build_d2_nous():
     keep = [
         "unlocode", "year", "species", "iso3", "occurence",
         "mean_sst", "mean_bathymetry", "nb_bwts", "n_arrivals_us",
-        "share_bwts", "bartik",
+        "bartik",
         "first_detect", "new_arrivals", "richness",
         "shannon", "port_lat", "port_lon",
         "survey", "log_survey",

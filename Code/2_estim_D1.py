@@ -29,6 +29,8 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import seaborn as sns
+import geopandas as gpd
 import warnings
 import time
 
@@ -122,14 +124,12 @@ for col in ["occurence", "bwe", "mean_sst", "mean_bathymetry", "n_arrivals", "su
 
 df_us["policy"] = (df_us["year"] > 2011).astype(int)
 df_us["policy_x_bwe"] = df_us["policy"] * df_us["bwe"]
-df_us["year_c"] = df_us["year"] - 2009
-df_us["trend_bwe"] = df_us["year_c"] * df_us["bwe"]
 
 print(f"  US rows: {len(df_us):,}, ports: {df_us['unlocode'].nunique()}")
 
 
 # ==============================================================================
-# MAIN TABLE: 3-column trend-adjusted (Occurrence, Shannon, New Arrivals)
+# MAIN TABLE: 3-column baseline (Occurrence, New Arrivals, Shannon)
 # ==============================================================================
 
 print("\n--- Main table: 3 columns (Occurrence, New Arrivals, Shannon) ---")
@@ -148,8 +148,7 @@ res_occ = run_ppml(df_us, "occurence", xvars_occ, fe_occ, "unlocode", "Occ basel
 df_py = df_us.groupby(["unlocode", "year"]).agg(
     shannon=("shannon", "first"), new_arrivals=("new_arrivals", "first"),
     bwe=("bwe", "first"), policy=("policy", "first"),
-    policy_x_bwe=("policy_x_bwe", "first"), trend_bwe=("trend_bwe", "first"),
-    year_c=("year_c", "first"),
+    policy_x_bwe=("policy_x_bwe", "first"),
     n_arrivals=("n_arrivals", "first"), survey=("survey", "first"),
     mean_sst=("mean_sst", "mean"), mean_bathymetry=("mean_bathymetry", "mean"),
 ).reset_index()
@@ -316,9 +315,6 @@ else:
 # ==============================================================================
 # DESCRIPTIVE FIGURES (merged from former 3_a_staggered.py)
 # ==============================================================================
-import seaborn as sns
-import geopandas as gpd
-
 RAW_DIR = ROOT / "Data" / "Raw"
 VESSEL_TYPES = ["Tanker", "Bulker", "Container", "General Cargo", "RoRo", "Reefer"]
 
@@ -416,7 +412,7 @@ sns.lineplot(data=bw_zone, x="year", y="log_bwe", hue="Territory1")
 plt.axvspan(2012 - 0.03, 2012 + 0.03, color="black", alpha=0.8)
 plt.title("Ballast Water Exchange in Mid-Ocean (D1)")
 plt.xlabel("Year")
-plt.ylabel("Sum of Ballast Water exchange (Millions of tons)")
+plt.ylabel("Log Ballast Water Exchange (MT)")
 plt.legend(title="Marine Exclusive economic zone")
 plt.tight_layout()
 plt.savefig(APPENDIX / "2_D1_ballast_water_exchange_by_zone.png",

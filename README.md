@@ -46,10 +46,9 @@ Code/
   4_particle_tracking.py         Lagrangian particle simulation
   5_segment_estimation.py        D1 segment PPML estimation
   6_lagrangian_sensitivity.py    Lagrangian parameter sensitivity
-  7_appendix.py                  Descriptive stats, persistence filter
+  7_appendix.py                  Descriptive stats, persistence filter, searoute map
                                    (runs LAST: needs D1_segment_data.csv from step 4)
   8_us_lagrangian.py             [standalone] Lagrangian segment analysis at US ports
-  9_appendix_map.py              [standalone] Searoute map appendix figure
   old_code/                      Archived scripts
 Data/
   Raw/                 Original source files (from Zenodo + OBIS download)

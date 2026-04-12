@@ -23,10 +23,9 @@ Code/
   4_particle_tracking.py   Lagrangian D1 neighbor: segments, particles, treatment
   5_segment_estimation.py  D1 neighbor PPML on coastal segments
   6_lagrangian_sensitivity.py  Sensitivity: 30d + 90d advection horizons
-  7_appendix.py            Descriptive stats, persistence filters (runs LAST,
-                            needs D1_segment_data.csv from step 4)
+  7_appendix.py            Descriptive stats, persistence filters, searoute map
+                            (runs LAST, needs D1_segment_data.csv from step 4)
   8_us_lagrangian.py       Standalone: Lagrangian segment analysis at US ports
-  9_appendix_map.py        Standalone: searoute map appendix figure
   old_code/                Archived scripts (Stata D1, staggered DiD, 3_a_staggered)
 Data/
   Raw/                     Original source files (immutable)

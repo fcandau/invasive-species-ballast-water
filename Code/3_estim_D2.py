@@ -508,7 +508,7 @@ df_noUS = pd.read_csv(PROCESSED / "D2_noUS_data.csv")
 for col in ["mean_sst", "mean_bathymetry", "occurence", "nb_bwts", "bartik",
             "imo", "first_detect", "new_arrivals", "richness", "shannon",
             "port_lat", "port_lon", "survey", "log_survey",
-            "n_arrivals_us", "share_bwts"]:
+            "n_arrivals_us"]:
     if col in df_noUS.columns:
         df_noUS[col] = pd.to_numeric(df_noUS[col], errors="coerce")
 
