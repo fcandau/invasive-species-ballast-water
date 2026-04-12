@@ -11,14 +11,14 @@ a natural "reversal test" within the same Lagrangian framework.
 
 Does NOT modify any existing scripts or output files:
 - Uses its own particle cache: particle_finals_2007_2019.npz
-- Uses extended OBIS data: obis_all_caribbean_2019.csv (from 9_extended_obis_download.R)
+- Uses extended OBIS data: obis_all_caribbean.csv (from 9_extended_obis_download.R)
 - Uses existing coastal segments: coastal_segments.gpkg (25km, unchanged)
 - Produces its own output files: 9_tab_*, 9_fig_*
 
 Inputs:
   Data/Raw/nbic_tank_level_ballast.csv    — BWE events (2007-2019)
   Data/Processed/IS_region_total.csv      — WRiMS IAS occurrences (covers 2007-2019)
-  Data/Processed/obis_all_caribbean_2019.csv — ALL OBIS monitoring (2007-2019)
+  Data/Processed/obis_all_caribbean.csv — ALL OBIS monitoring (2007-2019)
   Data/Processed/coastal_segments.gpkg    — 25km segments (from step 5)
   Data/Raw/HYCOM/hycom_caribbean_clim.nc  — Ocean currents
 
@@ -36,8 +36,6 @@ import pandas as pd
 import numpy as np
 import geopandas as gpd
 from pathlib import Path
-from scipy.interpolate import RegularGridInterpolator
-import xarray as xr
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -45,6 +43,7 @@ import sys
 import time
 import warnings
 warnings.filterwarnings("ignore", category=UserWarning)
+from lagrangian_utils import load_current_field, advect_particles
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "Data" / "Raw"
@@ -108,39 +107,7 @@ def load_bwe_events():
     return tank
 
 
-def load_current_field():
-    """Load HYCOM monthly climatology (same as 4_particle_tracking.py)."""
-    hycom_path = RAW / "HYCOM" / "hycom_caribbean_clim.nc"
-    print(f"  Loading HYCOM currents from {hycom_path.name}...")
-    ds = xr.open_dataset(hycom_path)
-    u_var = "um" if "um" in ds else "u"
-    v_var = "vm" if "vm" in ds else "v"
-    lats = ds["latitude"].values
-    lons = ds["longitude"].values
-    if lons.max() > 180:
-        lons = np.where(lons > 180, lons - 360, lons)
-        lon_sort = np.argsort(lons)
-        lons = lons[lon_sort]
-    else:
-        lon_sort = None
-
-    u_interps, v_interps = {}, {}
-    for m in range(1, 13):
-        sel = ds.sel(month=m) if "month" in ds.dims else ds.isel(month=m - 1)
-        u_d = sel[u_var].values.squeeze()
-        v_d = sel[v_var].values.squeeze()
-        if lon_sort is not None:
-            u_d = u_d[:, lon_sort]
-            v_d = v_d[:, lon_sort]
-        u_d = np.nan_to_num(u_d, nan=0.0)
-        v_d = np.nan_to_num(v_d, nan=0.0)
-        u_interps[m] = RegularGridInterpolator((lats, lons), u_d,
-                                                bounds_error=False, fill_value=0.0)
-        v_interps[m] = RegularGridInterpolator((lats, lons), v_d,
-                                                bounds_error=False, fill_value=0.0)
-    ds.close()
-    print(f"  Current field: {len(lats)} x {len(lons)}, 12 months")
-    return {"u": u_interps, "v": v_interps, "lats": lats, "lons": lons}
+# load_current_field() and advect_particles() imported from lagrangian_utils.py
 
 
 def simulate_particles(bwe_events, current_field):
@@ -185,9 +152,6 @@ def simulate_particles(bwe_events, current_field):
         events_to_simulate = bwe_events
 
     rng = np.random.default_rng(42)
-    dt_s = DT_HOURS * 3600
-    n_steps = int(DURATION_DAYS * 24 / DT_HOURS)
-
     all_lats, all_lons, all_idx = [], [], []
     t0 = time.time()
 
@@ -196,26 +160,15 @@ def simulate_particles(bwe_events, current_field):
         lon0 = row["lon"]
         month0 = int(row.get("month", 6))
 
-        cur_lat = lat0 + rng.uniform(-PERTURBATION_DEG, PERTURBATION_DEG, N_PARTICLES)
-        cur_lon = lon0 + rng.uniform(-PERTURBATION_DEG, PERTURBATION_DEG, N_PARTICLES)
+        finals = advect_particles(lat0, lon0, month0, current_field, rng,
+                                  n_particles=N_PARTICLES,
+                                  duration_days=DURATION_DAYS,
+                                  dt_hours=DT_HOURS, k_h=K_H,
+                                  perturbation_deg=PERTURBATION_DEG,
+                                  bbox_lat=BBOX_LAT, bbox_lon=BBOX_LON)
 
-        for step in range(n_steps):
-            day = step * DT_HOURS / 24
-            month = ((month0 - 1) + int(day // 30)) % 12 + 1
-            pts = np.column_stack([cur_lat, cur_lon])
-            u = current_field["u"][month](pts)
-            v = current_field["v"][month](pts)
-            cos_lat = np.maximum(np.cos(np.radians(cur_lat)), 0.01)
-            cur_lon += u * dt_s / (111320.0 * cos_lat)
-            cur_lat += v * dt_s / 110540.0
-            noise = np.sqrt(2 * K_H * dt_s)
-            cur_lon += noise * rng.standard_normal(N_PARTICLES) / (111320.0 * cos_lat)
-            cur_lat += noise * rng.standard_normal(N_PARTICLES) / 110540.0
-            cur_lat = np.clip(cur_lat, BBOX_LAT[0] - 5, BBOX_LAT[1] + 5)
-            cur_lon = np.clip(cur_lon, BBOX_LON[0] - 10, BBOX_LON[1] + 10)
-
-        all_lats.append(cur_lat)
-        all_lons.append(cur_lon)
+        all_lats.append(finals[:, 0])
+        all_lons.append(finals[:, 1])
         all_idx.append(np.full(N_PARTICLES, i, dtype=np.int32))
 
         if (i + 1) % 10000 == 0:
@@ -329,7 +282,7 @@ def assign_monitoring_to_segments(segments):
     """
     print("\n  Assigning ALL OBIS monitoring records to segments (2007-2019)...")
 
-    obis_path = PROCESSED / "obis_all_caribbean_2019.csv"
+    obis_path = PROCESSED / "obis_all_caribbean.csv"
     if not obis_path.exists():
         print(f"  WARNING: {obis_path.name} not found — skipping monitoring filter")
         return None
@@ -663,7 +616,7 @@ if __name__ == "__main__":
     bwe["month"] = bwe["month"].fillna(6).astype(int)
 
     # Step 3: Particle simulation (or load cache)
-    current_field = load_current_field()
+    current_field = load_current_field(RAW / "HYCOM" / "hycom_caribbean_clim.nc")
     final_lats, final_lons, event_indices = simulate_particles(bwe, current_field)
     del current_field  # free memory
 

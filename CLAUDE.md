@@ -18,16 +18,16 @@ Article/           LaTeX paper (main2.tex, ballast_litterature.bib)
 Code/
   master.py                Pipeline orchestrator
   0_a_construct_IAS_datasets.R  IAS datasets from OBIS/WRiMS [manual R]
-  0_b_obis_all.R           ALL OBIS marine records, 2007-2015 [manual R]
+  0_b_obis_all.R           ALL OBIS marine records, 2007-2019 [manual R]
   1_prepa_data.py          Data preparation (D1_data.csv, D1_data_balanced.csv)
   2_estim_D1.py            Descriptive figures (BWTS adoption, BWE by EEZ)
+  lagrangian_utils.py      Shared advection physics (load_current_field, advect_particles)
   4_particle_tracking.py   Lagrangian: segments, particles, treatment, monitoring
   5_segment_estimation.py  D1 segment PPML (2007-2015): main + robustness
   6_lagrangian_sensitivity.py  Sensitivity: 30d + 90d advection
   7_appendix.py            Descriptive stats, overdispersion figure, searoute map
-  9_extended_obis_download.R   OBIS 2016-2019 download [manual R]
   9_unified_lagrangian.py  Extended 2007-2019 analysis
-  old_code/                Archived scripts (3_estim_D2, 8_us_lagrangian)
+  old_code/                Archived scripts (3_estim_D2, 8_us_lagrangian, 9_extended_obis)
 Data/
   Raw/                     Original source files (immutable)
   Raw/HYCOM/               HYCOM ocean current climatology
@@ -41,7 +41,7 @@ Output/
 
 ## Estimation Pipeline for main2.tex
 
-**Automated via `master.py`.** Manual R steps (0a, 0b, 9ext) must run first.
+**Automated via `master.py`.** Manual R steps (0a, 0b) must run first.
 
 ### Output mapping: main2.tex → scripts
 
@@ -73,7 +73,6 @@ Output/
 # Manual R steps (run once)
 conda run -n r-env Rscript Code/0_a_construct_IAS_datasets.R
 conda run -n r-env Rscript Code/0_b_obis_all.R
-conda run -n r-env Rscript Code/9_extended_obis_download.R
 
 # Automated pipeline
 python Code/master.py
@@ -84,14 +83,13 @@ python Code/master.py
 | Step | Script | Key Outputs for main2.tex |
 |------|--------|--------------------------|
 | 0a | `0_a_construct_IAS_datasets.R` [manual] | IAS datasets from OBIS/WRiMS |
-| 0b | `0_b_obis_all.R` [manual] | ALL OBIS marine records 2007-2015 |
+| 0b | `0_b_obis_all.R` [manual] | ALL OBIS marine records 2007-2019 |
 | 1 | `1_prepa_data.py` | D1_data.csv, D1_data_balanced.csv |
 | 2 | `2_estim_D1.py` | fig_bwts_adoption.png, fig_bwe_eez.png |
 | 4 | `4_particle_tracking.py` | Segments, particles, treatment, monitoring |
 | 5 | `5_segment_estimation.py` | Main tables + ES + all robustness |
 | 6 | `6_lagrangian_sensitivity.py` | tab_lagrangian_sensitivity.tex |
 | 7 | `7_appendix.py` | tab_stat_desc.tex, fig_overdispersion.png (runs LAST) |
-| 9ext | `9_extended_obis_download.R` [manual] | OBIS 2016-2019 download |
 | 9 | `9_unified_lagrangian.py` | tab_D1_unified.tex, fig_es_unified.png |
 
 ### Key variables

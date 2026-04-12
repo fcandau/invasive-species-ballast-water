@@ -41,10 +41,9 @@ import shapely
 from pathlib import Path
 import zipfile
 import requests
-import xarray as xr
-from scipy.interpolate import RegularGridInterpolator
 import warnings
 import time
+from lagrangian_utils import load_current_field, advect_particles
 
 warnings.filterwarnings("ignore", message=".*CRS.*")
 warnings.filterwarnings("ignore", message=".*SettingWithCopy.*")
@@ -657,98 +656,7 @@ def assign_all_obis_to_segments(segments):
 #  STEP 3 — LAGRANGIAN PARTICLE SIMULATION
 # ############################################################################
 
-def load_current_field(nc_path):
-    """Load HYCOM monthly climatology and build interpolators."""
-    print(f"  Loading HYCOM currents from {nc_path.name}...")
-    ds = xr.open_dataset(nc_path)
-
-    # Identify variable names (HYCOM uses 'u'/'v'; legacy OSCAR used 'um'/'vm')
-    u_var = "um" if "um" in ds else "u"
-    v_var = "vm" if "vm" in ds else "v"
-
-    lats = ds["latitude"].values
-    lons = ds["longitude"].values
-    # Convert 0-360 longitudes to -180/180 if needed
-    lon_sort_idx = None
-    if lons.max() > 180:
-        lons = np.where(lons > 180, lons - 360, lons)
-        lon_sort_idx = np.argsort(lons)
-        lons = lons[lon_sort_idx]
-
-    # Build one interpolator per month
-    u_interps = {}
-    v_interps = {}
-    for m in range(1, 13):
-        sel = ds.sel(month=m) if "month" in ds.dims else ds.isel(month=m - 1)
-        u_data = sel[u_var].values.squeeze()  # (lat, lon)
-        v_data = sel[v_var].values.squeeze()
-
-        # Reorder longitude axis if we converted from 0-360
-        if lon_sort_idx is not None:
-            u_data = u_data[:, lon_sort_idx]
-            v_data = v_data[:, lon_sort_idx]
-
-        # Fill NaN (land) with 0 so particles don't move on land
-        u_data = np.nan_to_num(u_data, nan=0.0)
-        v_data = np.nan_to_num(v_data, nan=0.0)
-
-        u_interps[m] = RegularGridInterpolator(
-            (lats, lons), u_data, method="linear",
-            bounds_error=False, fill_value=0.0
-        )
-        v_interps[m] = RegularGridInterpolator(
-            (lats, lons), v_data, method="linear",
-            bounds_error=False, fill_value=0.0
-        )
-
-    ds.close()
-    print(f"  Current field loaded: {len(lats)} lats × {len(lons)} lons, 12 months")
-    return {"u": u_interps, "v": v_interps, "lats": lats, "lons": lons}
-
-
-def advect_particles(lat0, lon0, month0, current_field, rng):
-    """Advect N_PARTICLES from (lat0, lon0) for DURATION_DAYS using Euler scheme.
-
-    Returns final positions: array of shape (N_PARTICLES, 2) = (lat, lon).
-    """
-    dt_s = DT_HOURS * 3600
-    n_steps = int(DURATION_DAYS * 24 / DT_HOURS)
-
-    # Initialize with perturbation
-    lats = lat0 + rng.uniform(-PERTURBATION_DEG, PERTURBATION_DEG, N_PARTICLES)
-    lons = lon0 + rng.uniform(-PERTURBATION_DEG, PERTURBATION_DEG, N_PARTICLES)
-
-    for step in range(n_steps):
-        # Current month (advance month as days progress)
-        day = step * DT_HOURS / 24
-        month = ((month0 - 1) + int(day // 30)) % 12 + 1
-
-        # Interpolate currents at particle positions
-        pts = np.column_stack([lats, lons])
-        u = current_field["u"][month](pts)  # m/s eastward
-        v = current_field["v"][month](pts)  # m/s northward
-
-        # Convert m/s to degrees/step
-        cos_lat = np.cos(np.radians(lats))
-        cos_lat = np.maximum(cos_lat, 0.01)  # avoid division by zero near poles
-        dlon = u * dt_s / (111320.0 * cos_lat)
-        dlat = v * dt_s / 110540.0
-
-        # Stochastic sub-grid diffusion (Brownian motion)
-        noise_m = np.sqrt(2 * K_H * dt_s) * rng.standard_normal(N_PARTICLES)
-        dlon += noise_m / (111320.0 * cos_lat)
-        noise_m = np.sqrt(2 * K_H * dt_s) * rng.standard_normal(N_PARTICLES)
-        dlat += noise_m / 110540.0
-
-        # Update positions
-        lons += dlon
-        lats += dlat
-
-        # Clamp to domain
-        lats = np.clip(lats, BBOX_LAT[0] - 5, BBOX_LAT[1] + 5)
-        lons = np.clip(lons, BBOX_LON[0] - 10, BBOX_LON[1] + 10)
-
-    return np.column_stack([lats, lons])
+# load_current_field() and advect_particles() imported from lagrangian_utils.py
 
 
 def filter_bwe_events():
@@ -824,6 +732,10 @@ def advect_all_particles(bwe_events, current_field):
         finals = advect_particles(
             row["BWE_Lat"], row["BWE_Lon"], int(row["bwe_month"]),
             current_field, rng,
+            n_particles=N_PARTICLES, duration_days=DURATION_DAYS,
+            dt_hours=DT_HOURS, k_h=K_H,
+            perturbation_deg=PERTURBATION_DEG,
+            bbox_lat=BBOX_LAT, bbox_lon=BBOX_LON,
         )
         n = len(finals)
         all_final_lats[pos:pos+n] = finals[:, 0]

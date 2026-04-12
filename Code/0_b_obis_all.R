@@ -9,16 +9,16 @@
 #  from "monitored but no IAS found." Includes brackish records
 #  for consistency with the WRiMS IAS outcome (marine + brackish).
 #
-#  Uses the same OBIS GeoParquet/S3 approach as Julie's
-#  0_construct_IAS_datasets.R (fast, no API rate limits).
+#  Uses the same OBIS GeoParquet/S3 approach as
+#  0_a_construct_IAS_datasets.R (fast, no API rate limits).
 #
 #  Output:
 #    Data/Processed/obis_all_caribbean.csv
 #      Columns: date_year, decimalLongitude, decimalLatitude,
-#               species, wrims, bathymetry, dataset_id
+#               species, wrims, bathymetry, n_records, n_datasets
 #
 #  Usage:
-#    conda run -n r-env Rscript Code/6c_download_obis_all.R
+#    conda run -n r-env Rscript Code/0_b_obis_all.R
 #
 # ============================================================
 
@@ -35,14 +35,11 @@ LAT_MAX <- 35
 LON_MIN <- -120
 LON_MAX <- -55
 YEAR_MIN <- 2007
-YEAR_MAX <- 2015
+YEAR_MAX <- 2019
 
-CHECKPOINT <- "Data/Processed/obis_all_caribbean_checkpoint.rds"
-OUTPUT <- "Data/Processed/obis_all_caribbean.csv"
-
-# ============================================================
-# Connect to OBIS GeoParquet on S3
-# ============================================================
+CHECKPOINT_MARINE   <- "Data/Processed/obis_all_caribbean_checkpoint.rds"
+CHECKPOINT_BRACKISH <- "Data/Processed/obis_all_caribbean_brackish_checkpoint.rds"
+OUTPUT              <- "Data/Processed/obis_all_caribbean.csv"
 
 cat("========================================\n")
 cat("  Downloading ALL OBIS marine + brackish records\n")
@@ -50,17 +47,9 @@ cat("  Caribbean bbox:", LAT_MIN, "-", LAT_MAX, "N,", LON_MIN, "-", LON_MAX, "W\
 cat("  Years:", YEAR_MIN, "-", YEAR_MAX, "\n")
 cat("========================================\n\n")
 
-CHECKPOINT_BRACKISH <- "Data/Processed/obis_all_caribbean_brackish_checkpoint.rds"
-
-# --- Load marine records (cached checkpoint, or download from OBIS S3) ---
-if (file.exists(CHECKPOINT)) {
-  cat("Marine checkpoint found. Loading from:", CHECKPOINT, "\n")
-  obis_marine <- readRDS(CHECKPOINT)
-  cat("Marine records:", nrow(obis_marine), "rows,",
-      n_distinct(obis_marine$species), "species\n")
-} else {
-  cat("Marine checkpoint not found. Downloading from OBIS S3 GeoParquet...\n")
-  cat("Filtering: marine=TRUE, Caribbean bbox, 2007-2015\n")
+# --- Helper: download OBIS records for a given environment and year range ---
+download_obis <- function(env_filter, year_min, year_max, label) {
+  cat(paste0("Downloading ", label, " records (", year_min, "-", year_max, ")...\n"))
   cat("This may take 20-60 minutes...\n")
 
   obis_ds <- arrow::open_dataset(
@@ -69,84 +58,105 @@ if (file.exists(CHECKPOINT)) {
                      anonymous = TRUE)
   )
 
-  obis_marine <- obis_ds %>%
-    dplyr::select(dataset_id, interpreted) %>%
-    dplyr::filter(
-      interpreted$marine == TRUE,
-      !is.na(interpreted$species),
-      !is.na(interpreted$decimalLatitude),
-      !is.na(interpreted$decimalLongitude),
-      interpreted$decimalLatitude  >= LAT_MIN,
-      interpreted$decimalLatitude  <= LAT_MAX,
-      interpreted$decimalLongitude >= LON_MIN,
-      interpreted$decimalLongitude <= LON_MAX,
-      interpreted$date_year >= YEAR_MIN,
-      interpreted$date_year <= YEAR_MAX
-    ) %>%
-    dplyr::transmute(
-      species          = interpreted$species,
-      decimalLatitude  = interpreted$decimalLatitude,
-      decimalLongitude = interpreted$decimalLongitude,
-      date_year        = interpreted$date_year,
-      wrims            = interpreted$wrims,
-      bathymetry       = interpreted$bathymetry,
-      dataset_id       = dataset_id
-    ) %>%
-    dplyr::collect()
+  # Build filter expression based on environment
+  if (env_filter == "marine") {
+    result <- obis_ds %>%
+      dplyr::select(dataset_id, interpreted) %>%
+      dplyr::filter(
+        interpreted$marine == TRUE,
+        !is.na(interpreted$species),
+        !is.na(interpreted$decimalLatitude),
+        !is.na(interpreted$decimalLongitude),
+        interpreted$decimalLatitude  >= LAT_MIN,
+        interpreted$decimalLatitude  <= LAT_MAX,
+        interpreted$decimalLongitude >= LON_MIN,
+        interpreted$decimalLongitude <= LON_MAX,
+        interpreted$date_year >= year_min,
+        interpreted$date_year <= year_max
+      ) %>%
+      dplyr::transmute(
+        species          = interpreted$species,
+        decimalLatitude  = interpreted$decimalLatitude,
+        decimalLongitude = interpreted$decimalLongitude,
+        date_year        = interpreted$date_year,
+        wrims            = interpreted$wrims,
+        bathymetry       = interpreted$bathymetry,
+        dataset_id       = dataset_id
+      ) %>%
+      dplyr::collect()
+  } else {
+    result <- obis_ds %>%
+      dplyr::select(dataset_id, interpreted) %>%
+      dplyr::filter(
+        interpreted$brackish == TRUE,
+        !is.na(interpreted$species),
+        !is.na(interpreted$decimalLatitude),
+        !is.na(interpreted$decimalLongitude),
+        interpreted$decimalLatitude  >= LAT_MIN,
+        interpreted$decimalLatitude  <= LAT_MAX,
+        interpreted$decimalLongitude >= LON_MIN,
+        interpreted$decimalLongitude <= LON_MAX,
+        interpreted$date_year >= year_min,
+        interpreted$date_year <= year_max
+      ) %>%
+      dplyr::transmute(
+        species          = interpreted$species,
+        decimalLatitude  = interpreted$decimalLatitude,
+        decimalLongitude = interpreted$decimalLongitude,
+        date_year        = interpreted$date_year,
+        wrims            = interpreted$wrims,
+        bathymetry       = interpreted$bathymetry,
+        dataset_id       = dataset_id
+      ) %>%
+      dplyr::collect()
+  }
 
-  cat("Downloaded:", nrow(obis_marine), "marine records\n")
-  cat("Species:", n_distinct(obis_marine$species), "\n")
-
-  saveRDS(obis_marine, CHECKPOINT)
-  cat("Marine checkpoint saved to:", CHECKPOINT, "\n")
+  cat(paste0("  Downloaded: ", nrow(result), " ", label, " records\n"))
+  cat(paste0("  Species: ", n_distinct(result$species), "\n"))
+  return(result)
 }
 
-# --- Download brackish records (separate checkpoint) ---
+# --- Marine records (cached checkpoint, or download) ---
+if (file.exists(CHECKPOINT_MARINE)) {
+  cat("Marine checkpoint found. Loading from:", CHECKPOINT_MARINE, "\n")
+  obis_marine <- readRDS(CHECKPOINT_MARINE)
+  cat("Marine records:", nrow(obis_marine), "rows,",
+      n_distinct(obis_marine$species), "species\n")
+
+  # Check if checkpoint covers full year range
+  max_year <- max(obis_marine$date_year, na.rm = TRUE)
+  if (max_year < YEAR_MAX) {
+    cat("  Checkpoint covers up to", max_year, "— downloading", max_year + 1, "-", YEAR_MAX, "...\n")
+    obis_marine_ext <- download_obis("marine", max_year + 1, YEAR_MAX, "marine")
+    obis_marine <- dplyr::bind_rows(obis_marine, obis_marine_ext)
+    # Update checkpoint with full range
+    saveRDS(obis_marine, CHECKPOINT_MARINE)
+    cat("  Updated marine checkpoint to", YEAR_MAX, "\n")
+  }
+} else {
+  obis_marine <- download_obis("marine", YEAR_MIN, YEAR_MAX, "marine")
+  saveRDS(obis_marine, CHECKPOINT_MARINE)
+  cat("Marine checkpoint saved to:", CHECKPOINT_MARINE, "\n")
+}
+
+# --- Brackish records (cached checkpoint, or download) ---
 if (file.exists(CHECKPOINT_BRACKISH)) {
   cat("Brackish checkpoint found. Loading from:", CHECKPOINT_BRACKISH, "\n")
   obis_brackish <- readRDS(CHECKPOINT_BRACKISH)
   cat("Brackish records:", nrow(obis_brackish), "rows,",
       n_distinct(obis_brackish$species), "species\n")
+
+  # Check if checkpoint covers full year range
+  max_year <- max(obis_brackish$date_year, na.rm = TRUE)
+  if (max_year < YEAR_MAX) {
+    cat("  Checkpoint covers up to", max_year, "— downloading", max_year + 1, "-", YEAR_MAX, "...\n")
+    obis_brackish_ext <- download_obis("brackish", max_year + 1, YEAR_MAX, "brackish")
+    obis_brackish <- dplyr::bind_rows(obis_brackish, obis_brackish_ext)
+    saveRDS(obis_brackish, CHECKPOINT_BRACKISH)
+    cat("  Updated brackish checkpoint to", YEAR_MAX, "\n")
+  }
 } else {
-  cat("Opening OBIS S3 GeoParquet dataset for brackish records...\n")
-
-  obis_ds <- arrow::open_dataset(
-    arrow::s3_bucket("obis-open-data/occurrence",
-                     region = "us-east-1",
-                     anonymous = TRUE)
-  )
-
-  cat("Filtering: brackish=TRUE, Caribbean bbox, 2007-2015\n")
-  cat("This may take 10-30 minutes...\n")
-
-  obis_brackish <- obis_ds %>%
-    dplyr::select(dataset_id, interpreted) %>%
-    dplyr::filter(
-      interpreted$brackish == TRUE,
-      !is.na(interpreted$species),
-      !is.na(interpreted$decimalLatitude),
-      !is.na(interpreted$decimalLongitude),
-      interpreted$decimalLatitude >= LAT_MIN,
-      interpreted$decimalLatitude <= LAT_MAX,
-      interpreted$decimalLongitude >= LON_MIN,
-      interpreted$decimalLongitude <= LON_MAX,
-      interpreted$date_year >= YEAR_MIN,
-      interpreted$date_year <= YEAR_MAX
-    ) %>%
-    dplyr::transmute(
-      species          = interpreted$species,
-      decimalLatitude  = interpreted$decimalLatitude,
-      decimalLongitude = interpreted$decimalLongitude,
-      date_year        = interpreted$date_year,
-      wrims            = interpreted$wrims,
-      bathymetry       = interpreted$bathymetry,
-      dataset_id       = dataset_id
-    ) %>%
-    dplyr::collect()
-
-  cat("Downloaded:", nrow(obis_brackish), "records\n")
-  cat("Species:", n_distinct(obis_brackish$species), "\n")
-
+  obis_brackish <- download_obis("brackish", YEAR_MIN, YEAR_MAX, "brackish")
   saveRDS(obis_brackish, CHECKPOINT_BRACKISH)
   cat("Brackish checkpoint saved to:", CHECKPOINT_BRACKISH, "\n")
 }
@@ -171,16 +181,8 @@ cat("Total species:", n_distinct(obis_carib$species), "\n")
 obis_carib$wrims[is.na(obis_carib$wrims)] <- FALSE
 n_wrims <- sum(obis_carib$wrims == TRUE)
 n_native <- sum(obis_carib$wrims == FALSE)
-cat("WRiMS (invasive):", n_wrims, "(", round(100 * n_wrims / nrow(obis_carib), 1), "%)\n")
+cat("WRiMS (introduced):", n_wrims, "(", round(100 * n_wrims / nrow(obis_carib), 1), "%)\n")
 cat("Non-WRiMS (native):", n_native, "(", round(100 * n_native / nrow(obis_carib), 1), "%)\n")
-
-# Bathymetry filter
-shallow <- abs(obis_carib$bathymetry) <= 200 | is.na(obis_carib$bathymetry)
-cat("Shallow (|bathy| <= 200m):", sum(shallow), "(", round(100 * sum(shallow) / nrow(obis_carib), 1), "%)\n")
-
-# Unique datasets (monitoring effort proxy)
-n_datasets <- n_distinct(obis_carib$dataset_id)
-cat("Unique dataset IDs:", n_datasets, "\n")
 
 # Year distribution
 cat("\nRecords by year:\n")
@@ -191,12 +193,11 @@ print(table(obis_carib$date_year))
 # ============================================================
 
 # Aggregate to location-species-year level to reduce file size
-# (same collapsing logic as Julie's IS_region_total)
 obis_agg <- obis_carib %>%
   dplyr::group_by(date_year, decimalLongitude, decimalLatitude, species) %>%
   dplyr::summarise(
     n_records = n(),
-    wrims = max(wrims, na.rm = TRUE),  # TRUE if any record is WRiMS
+    wrims = max(wrims, na.rm = TRUE),
     mean_bathymetry = mean(bathymetry, na.rm = TRUE),
     n_datasets = n_distinct(dataset_id),
     .groups = "drop"
@@ -209,5 +210,5 @@ write_csv(obis_agg, OUTPUT)
 cat("Saved to:", OUTPUT, "\n")
 
 cat("\n========================================\n")
-cat("  Download complete\n")
+cat("  Download complete (", YEAR_MIN, "-", YEAR_MAX, ")\n")
 cat("========================================\n")

@@ -5,8 +5,7 @@ All estimation is Python + R. No Stata.
 COMPLETE RUN ORDER:
 ─────────────────────────────────────────────────────────────────────────────
 Step 0a  0_a_construct_IAS_datasets.R  IAS datasets from OBIS/WRiMS [MANUAL R]
-Step 0b  0_b_obis_all.R               ALL OBIS marine records 2007-2015 [MANUAL R]
-Step 9x  9_extended_obis_download.R    OBIS 2016-2019 download [MANUAL R]
+Step 0b  0_b_obis_all.R               ALL OBIS marine records 2007-2019 [MANUAL R]
 
 Step 1   1_prepa_data.py        Data prep (prereq for step 2)
 Step 2   2_estim_D1.py          Descriptive figures: BWTS adoption, BWE by EEZ
@@ -87,11 +86,7 @@ if __name__ == "__main__":
     run_step("Step 7: Appendix",               "7_appendix.py")
 
     # Step 9: Extended analysis (2007-2019)
-    print(f"\n{'=' * 72}")
-    print("  Step 9: Extended analysis (2007-2019)")
-    print("  Requires manual R step:")
-    print("    conda run -n r-env Rscript Code/9_extended_obis_download.R")
-    print(f"{'=' * 72}")
+    # Uses same OBIS data as step 4 (0_b now covers 2007-2019)
     run_step("Step 9: Unified Lagrangian",      "9_unified_lagrangian.py")
 
     print(f"\n{'=' * 72}")

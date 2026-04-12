@@ -24,14 +24,14 @@ Article/               LaTeX paper (main2.tex, ballast_litterature.bib)
 Code/
   master.py            Pipeline orchestrator (runs all steps for main2.tex)
   0_a_construct_IAS_datasets.R   IAS datasets from OBIS/WRiMS [manual R]
-  0_b_obis_all.R                 ALL OBIS marine records 2007-2015 [manual R]
+  0_b_obis_all.R                 ALL OBIS marine records 2007-2019 [manual R]
   1_prepa_data.py                Data preparation
   2_estim_D1.py                  Descriptive figures (BWTS adoption, BWE by EEZ)
   4_particle_tracking.py         Lagrangian particle simulation
+  lagrangian_utils.py             Shared advection physics
   5_segment_estimation.py        D1 segment PPML estimation + robustness
   6_lagrangian_sensitivity.py    Lagrangian parameter sensitivity
   7_appendix.py                  Descriptive stats, overdispersion figure
-  9_extended_obis_download.R     OBIS 2016-2019 download [manual R]
   9_unified_lagrangian.py        Extended 2007-2019 analysis
   old_code/                      Archived scripts
 Data/
@@ -57,7 +57,6 @@ All estimation uses Python (`pyfixest.fepois` for PPML). No Stata dependency.
 ```bash
 conda run -n r-env Rscript Code/0_a_construct_IAS_datasets.R
 conda run -n r-env Rscript Code/0_b_obis_all.R
-conda run -n r-env Rscript Code/9_extended_obis_download.R
 ```
 
 ### Steps 1–9: Automated pipeline
@@ -78,14 +77,13 @@ pdflatex main2 && biber main2 && pdflatex main2 && pdflatex main2
 | Step | Script | Description |
 |------|--------|-------------|
 | 0a | `0_a_construct_IAS_datasets.R` | IAS datasets from OBIS/WRiMS + BWTS registry |
-| 0b | `0_b_obis_all.R` | Full OBIS download 2007-2015 (monitoring denominator) |
+| 0b | `0_b_obis_all.R` | Full OBIS download 2007-2019 (monitoring denominator) |
 | 1 | `1_prepa_data.py` | Data prep: D1_data.csv, D1_data_balanced.csv |
 | 2 | `2_estim_D1.py` | Descriptive figures: BWTS adoption, BWE by EEZ |
 | 4 | `4_particle_tracking.py` | Lagrangian: segments, particles, drift-weighted BWE |
 | 5 | `5_segment_estimation.py` | D1 segments: PPML, bootstrap, composition, ES, LOO, robustness |
 | 6 | `6_lagrangian_sensitivity.py` | Lagrangian sensitivity: 30d + 90d advection horizons |
 | 7 | `7_appendix.py` | Descriptive stats, overdispersion figure (runs LAST) |
-| 9ext | `9_extended_obis_download.R` | OBIS 2016-2019 download |
 | 9 | `9_unified_lagrangian.py` | Extended 2007-2019: table + event study |
 
 ## Output Mapping
