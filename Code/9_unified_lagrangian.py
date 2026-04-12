@@ -25,8 +25,8 @@ Inputs:
 Outputs:
   Data/Processed/particle_finals_2007_2019.npz  — Extended particle cache
   Data/Processed/D1_unified_segment_data.csv    — Estimation panel (2007-2019)
-  Output/Tables/9_tab_unified_D1.tex            — Main table (3 columns)
-  Output/Figures/9_es_unified.png               — Event study (2007-2019)
+  Output/Tables/tab_D1_unified.tex            — Main table (3 columns)
+  Output/Figures/fig_es_unified.png               — Event study (2007-2019)
 
 Usage:
   python Code/9_unified_lagrangian.py
@@ -535,8 +535,8 @@ def estimate_and_output(panel, sy):
     lines.append(r"% Unified D1 analysis 2007-2019. Same Lagrangian method as baseline.")
     lines.append(r"% Treatment: Post2012 x BWE_drift. Controls: BWE_drift level, SST.")
 
-    (TAB / "9_tab_unified_D1.tex").write_text("\n".join(lines), encoding="utf-8")
-    print(f"\n  Saved: 9_tab_unified_D1.tex")
+    (TAB / "tab_D1_unified.tex").write_text("\n".join(lines), encoding="utf-8")
+    print(f"\n  Saved: tab_D1_unified.tex")
 
     # --- Event studies (all 3 outcomes) ---
     print("\n--- Event studies (2007-2019) ---")
@@ -622,9 +622,9 @@ def estimate_and_output(panel, sy):
         ax1.set_ylabel(r"Coefficient on BWE$^{drift}$ $\times$ Year")
         ax2.legend(fontsize=8, loc="upper left")
         plt.tight_layout()
-        plt.savefig(FIG / "9_es_unified.png", dpi=200, bbox_inches="tight")
+        plt.savefig(FIG / "fig_es_unified.png", dpi=200, bbox_inches="tight")
         plt.close()
-        print(f"\n  Saved: 9_es_unified.png")
+        print(f"\n  Saved: fig_es_unified.png")
 
     # Print all ES coefficients
     all_es = [("Occurrence", es_occ), ("New Arrivals", es_na), ("Shannon H'", es_sha)]

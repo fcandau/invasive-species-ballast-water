@@ -8,12 +8,12 @@ Reads:
   Data/Processed/D1_segment_balanced.csv  (from 4_particle_tracking.py, balanced with monitoring)
 
 Outputs:
-  Output/Tables/5_tab_segment_D1.tex           — Main table (3 cols: Occ/Shannon/NewArr)
-  Output/Figures/5_es_segment.png              — Event study
-  Output/Appendix/7_tab_lagrangian_vs_naive.tex — Lagrangian vs naive comparison
-  Output/Appendix/7_tab_loo_segment.tex        — Leave-one-country-out (occurrence)
-  Output/Appendix/7_tab_loo_segment_shannon.tex — Leave-one-country-out (Shannon)
-  Output/Appendix/7_tab_segment_noport.tex     — No-port subsample + interaction
+  Output/Tables/tab_D1_segments.tex           — Main table (3 cols: Occ/Shannon/NewArr)
+  Output/Figures/fig_es_segments.png              — Event study
+  Output/Appendix/tab_lagrangian_naive.tex — Lagrangian vs naive comparison
+  Output/Appendix/tab_loo_occurrence.tex        — Leave-one-country-out (occurrence)
+  Output/Appendix/tab_loo_shannon.tex — Leave-one-country-out (Shannon)
+  Output/Appendix/tab_D1_noport.tex     — No-port subsample + interaction
 
 Usage:
   python 5_segment_estimation.py
@@ -260,8 +260,8 @@ if __name__ == "__main__":
     lines.append(r"% Bootstrap p-values in brackets (999 reps, country-level).")
     lines.append(r"% * p<0.10, ** p<0.05, *** p<0.01.")
 
-    (TAB / "5_tab_segment_D1.tex").write_text("\n".join(lines), encoding="utf-8")
-    print(f"  Saved: 5_tab_segment_D1.tex")
+    (TAB / "tab_D1_segments.tex").write_text("\n".join(lines), encoding="utf-8")
+    print(f"  Saved: tab_D1_segments.tex")
 
     # ==================================================================
     # PART 1b: Composition table — Richness + Evenness decomposition
@@ -338,8 +338,8 @@ if __name__ == "__main__":
     lines.append(r"% PPML. Richness = species count. Evenness = Shannon / ln(richness).")
     lines.append(r"% Segment-year level. Controls: BWE_drift level, SST. SE clustered at country level.")
 
-    (TAB / "5b_tab_composition_D1.tex").write_text("\n".join(lines), encoding="utf-8")
-    print(f"  Saved: 5b_tab_composition_D1.tex")
+    (TAB / "tab_D1_composition.tex").write_text("\n".join(lines), encoding="utf-8")
+    print(f"  Saved: tab_D1_composition.tex")
 
     # PART 1c (mechanism tests) removed — verbal explanation in main text.
     # Tests archived: share interaction + US-origin match were inconclusive
@@ -408,9 +408,9 @@ if __name__ == "__main__":
 
         ax1.set_ylabel(r"Coefficient on BWE$^{drift}$ $\times$ Year")
         plt.tight_layout()
-        plt.savefig(FIG / "5_es_segment.png", dpi=200, bbox_inches="tight")
+        plt.savefig(FIG / "fig_es_segments.png", dpi=200, bbox_inches="tight")
         plt.close()
-        print(f"  Saved: 5_es_segment.png")
+        print(f"  Saved: fig_es_segments.png")
 
     # --- 2c: Evenness ES (segment-year) ---
     even_sub = df_sy2[(df_sy2["evenness"] > 0) & df_sy2["evenness"].notna()].copy()
@@ -430,9 +430,9 @@ if __name__ == "__main__":
         ax.set_xticks(D1_YEARS)
         ax.tick_params(axis="x", rotation=45)
         plt.tight_layout()
-        plt.savefig(FIG / "5b_es_evenness.png", dpi=200, bbox_inches="tight")
+        plt.savefig(FIG / "fig_es_evenness.png", dpi=200, bbox_inches="tight")
         plt.close()
-        print(f"  Saved: 5b_es_evenness.png")
+        print(f"  Saved: fig_es_evenness.png")
 
     # ==================================================================
     # PART 3: Lagrangian vs naive comparison
@@ -464,8 +464,8 @@ if __name__ == "__main__":
     lines.append(r"\hline\hline")
     lines.append(r"\end{tabular}")
 
-    (APPENDIX / "7_tab_lagrangian_vs_naive.tex").write_text("\n".join(lines), encoding="utf-8")
-    print(f"  Saved: 7_tab_lagrangian_vs_naive.tex")
+    (APPENDIX / "tab_lagrangian_naive.tex").write_text("\n".join(lines), encoding="utf-8")
+    print(f"  Saved: tab_lagrangian_naive.tex")
 
     # ==================================================================
     # PART 4: LOO
@@ -497,8 +497,8 @@ if __name__ == "__main__":
     lines.append(r"\hline\hline")
     lines.append(r"\end{tabular}")
 
-    (APPENDIX / "7_tab_loo_segment.tex").write_text("\n".join(lines), encoding="utf-8")
-    print(f"  Saved: 7_tab_loo_segment.tex")
+    (APPENDIX / "tab_loo_occurrence.tex").write_text("\n".join(lines), encoding="utf-8")
+    print(f"  Saved: tab_loo_occurrence.tex")
 
     # --- Shannon LOO (segment-year level) ---
     print("\n  LOO for Shannon (segment-year)...")
@@ -526,8 +526,8 @@ if __name__ == "__main__":
     lines.append(r"\hline\hline")
     lines.append(r"\end{tabular}")
 
-    (APPENDIX / "7_tab_loo_segment_shannon.tex").write_text("\n".join(lines), encoding="utf-8")
-    print(f"  Saved: 7_tab_loo_segment_shannon.tex")
+    (APPENDIX / "tab_loo_shannon.tex").write_text("\n".join(lines), encoding="utf-8")
+    print(f"  Saved: tab_loo_shannon.tex")
 
     # ==================================================================
     # PART 5: Appendix — Interaction + No-port subsample
@@ -571,8 +571,8 @@ if __name__ == "__main__":
     lines.append(r"\hline\hline")
     lines.append(r"\end{tabular}")
 
-    (APPENDIX / "7_tab_segment_noport.tex").write_text("\n".join(lines), encoding="utf-8")
-    print(f"  Saved: 7_tab_segment_noport.tex")
+    (APPENDIX / "tab_D1_noport.tex").write_text("\n".join(lines), encoding="utf-8")
+    print(f"  Saved: tab_D1_noport.tex")
 
     # ==================================================================
     # PART 6: Falsification — does treatment predict monitoring?
@@ -644,9 +644,9 @@ if __name__ == "__main__":
         mlines.append(r"\hline\hline")
         mlines.append(r"\end{tabular}")
 
-        (APPENDIX / "7_tab_monitoring_control.tex").write_text(
+        (APPENDIX / "tab_D1_monitoring.tex").write_text(
             "\n".join(mlines), encoding="utf-8")
-        print(f"  Saved: 7_tab_monitoring_control.tex")
+        print(f"  Saved: tab_D1_monitoring.tex")
     else:
         print("  Skipped: balanced panel or log_n_native not available")
 

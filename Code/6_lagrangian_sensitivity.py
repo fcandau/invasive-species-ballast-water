@@ -5,7 +5,7 @@ Sensitivity analysis: re-run particle tracking with alternative advection
 horizons (30, 90 days) and re-estimate the Shannon PPML to check robustness.
 
 Produces:
-  Output/Appendix/7_tab_lagrangian_sensitivity.tex
+  Output/Appendix/tab_lagrangian_sensitivity.tex
 
 Usage:
   python Code/6_lagrangian_sensitivity.py
@@ -199,9 +199,9 @@ if __name__ == "__main__":
     lines.append(r"\hline\hline")
     lines.append(r"\end{tabular}")
 
-    (APPENDIX / "7_tab_lagrangian_sensitivity.tex").write_text(
+    (APPENDIX / "tab_lagrangian_sensitivity.tex").write_text(
         "\n".join(lines), encoding="utf-8")
-    print(f"  Saved: 7_tab_lagrangian_sensitivity.tex")
+    print(f"  Saved: tab_lagrangian_sensitivity.tex")
 
     for r in results:
         sha = r["shannon"]

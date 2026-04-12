@@ -83,7 +83,7 @@ The transboundary externality depends not only on where vessels exchange but als
 \begin{centering}
 \caption{BWE map in U.S. and transit countries\protect\label{fig:D1_map}}
 \par\end{centering}
-\centering{}\includegraphics[width=0.8\textwidth]{../Output/Figures/map_d1_2.png}
+\centering{}\includegraphics[width=0.8\textwidth]{../Output/Figures/map_bwe_locations.png}
 \begin{flushleft}
     {\footnotesize Note: Black dots show open-ocean ballast-water exchange (BWE) locations recorded by vessels bound for the United States, including events in international waters, U.S. coastal waters, and transit-country EEZs. U.S. ports are in red; transit-country ports in blue. Map depicts the D1 analysis period (2007--2015). Source: NBIC.}
 \end{flushleft}
@@ -99,7 +99,7 @@ BWTS adoption was effectively absent in U.S. arrivals before 2015 and then incre
 \begin{centering}
 \caption{Share of vessels with Ballast Water Treatment System (in \%, by type)\protect\label{fig:switcher_graph}}
 \par\end{centering}
-\centering{}\includegraphics[width=0.8\textwidth]{../Output/Figures/2_stat_desc.png}
+\centering{}\includegraphics[width=0.8\textwidth]{../Output/Figures/fig_bwts_adoption.png}
 \begin{flushleft}
     {\footnotesize Note: Share of vessels with an effectively used BWTS among all vessels entering U.S. ports, 2012--2023, by vessel type. Each vessel is counted from the date of first effective BWTS use or, for untreated vessels, from the date of its first observed trip. The series extends to 2023 (full NBIC data coverage) to show the complete adoption trajectory; the empirical analysis covers 2007--2019. Source: NBIC and LLI.}
 \end{flushleft}
@@ -127,7 +127,7 @@ To characterize the occurrence data, we assign each WRiMS record to its nearest 
 \begin{figure}[H]
   \centering
   \caption{Distribution and Overdispersion of the Occurrence Outcome\protect\label{fig:occ_distribution}}
-  \includegraphics[width=0.95\textwidth]{../Output/Figures/3_occ_distribution.png}
+  \includegraphics[width=0.95\textwidth]{../Output/Figures/fig_overdispersion.png}
   \begin{flushleft}
     {\footnotesize \emph{Notes:} Left panel: histogram of raw occurrence counts (x-axis on log scale) for the D1 estimation sample (2007--2015). Dashed vertical lines mark the subsample medians. Right panel: conditional variance against conditional mean of occurrence computed across species within each port-year cell (log-log scale). The fitted line shows the empirical slope; reference lines show slopes of 1 (Poisson) and 2 (negative binomial). D1 U.S.\ ports: variance-to-mean ratio = 1{,}296. D1 transit-country ports: 1{,}986.}
   \end{flushleft}
@@ -184,7 +184,7 @@ Table~\ref{tab:D1_segment} reports PPML estimates of Equation~\ref{eq:d1_seg} ac
   \centering
   \caption{Effect of D1 on Invasive Species at Transit-Country Coastlines}
   \label{tab:D1_segment}
-  \input{../Output/Tables/5_tab_segment_D1}
+  \input{../Output/Tables/tab_D1_segments}
   \vspace{0.5em}
 
   \begin{minipage}{\linewidth}
@@ -198,7 +198,7 @@ The event study (Figure~\ref{fig:es_segment}) confirms no pre-existing trend in 
 \begin{figure}[H]
   \centering
   \caption{Event Study: Transit-Country Coastlines --- New Arrivals and Shannon Diversity\protect\label{fig:es_segment}}
-  \includegraphics[width=0.95\textwidth]{../Output/Figures/5_es_segment.png}
+  \includegraphics[width=0.95\textwidth]{../Output/Figures/fig_es_segments.png}
   \begin{flushleft}
     {\footnotesize Note: PPML event-study estimates of $\mathbbm{1}\{t = \tau\} \times BWE^{drift}$, 2007--2015, with 2011 as the reference year. Left: new arrivals (segment-year, segment + year FE). Right: Shannon diversity H$'$ (segment-year, segment + year FE, persistence-filtered). Controls: BWE$^{drift}$ level, SST. 95\% confidence intervals, clustered at the country level.}
   \end{flushleft}
@@ -210,7 +210,7 @@ The Shannon diversity result in Table~\ref{tab:D1_segment} (Column~3) warrants f
   \centering
   \caption{D1 Community Composition at Transit-Country Coastlines}
   \label{tab:D1_composition}
-  \input{../Output/Tables/5b_tab_composition_D1}
+  \input{../Output/Tables/tab_D1_composition}
   \vspace{0.5em}
 
   \begin{minipage}{\linewidth}
@@ -224,7 +224,7 @@ The evenness event study (Figure~\ref{fig:es_evenness}) confirms the composition
 \begin{figure}[H]
   \centering
   \caption{Event Study: Evenness at Transit-Country Coastlines\protect\label{fig:es_evenness}}
-  \includegraphics[width=0.7\textwidth]{../Output/Figures/5b_es_evenness.png}
+  \includegraphics[width=0.7\textwidth]{../Output/Figures/fig_es_evenness.png}
   \begin{flushleft}
     {\footnotesize Note: PPML event-study estimates of $\mathbbm{1}\{t = \tau\} \times BWE^{drift}$ on evenness (Shannon H$'$ / ln(richness)) at coastal segments, 2007--2015, with 2011 as the reference year. Segment and year FE. Controls: BWE$^{drift}$ level, SST. 95\% confidence intervals, clustered at the country level.}
   \end{flushleft}
@@ -249,7 +249,7 @@ Table~\ref{tab:D1_unified} reports PPML estimates over the extended 2007--2019 p
   \centering
   \caption{Effect of Exchange on Introduced Species at Transit-Country Coastlines (2007--2019)}
   \label{tab:D1_unified}
-  \input{../Output/Tables/9_tab_unified_D1}
+  \input{../Output/Tables/tab_D1_unified}
   \vspace{0.5em}
 
   \begin{minipage}{\linewidth}
@@ -263,7 +263,7 @@ The event study (Figure~\ref{fig:es_unified}) reveals the temporal dynamics. The
 \begin{figure}[H]
   \centering
   \caption{Event Study: Transit-Country Coastlines (2007--2019)\protect\label{fig:es_unified}}
-  \includegraphics[width=0.95\textwidth]{../Output/Figures/9_es_unified.png}
+  \includegraphics[width=0.95\textwidth]{../Output/Figures/fig_es_unified.png}
   \begin{flushleft}
     {\footnotesize Note: PPML event-study estimates of $\mathbbm{1}\{t = \tau\} \times BWE^{drift}$, 2007--2019, with 2011 as the reference year. Left: new arrivals (segment-year, segment + year FE). Right: Shannon diversity H$'$ (segment-year, segment + year FE, persistence-filtered). Controls: BWE$^{drift}$ level, SST. 95\% confidence intervals, clustered at the country level. Red line: 2012 regulation. Green line: beginning of BWTS adoption (2015).}
   \end{flushleft}
@@ -311,7 +311,7 @@ Figure~\ref{fig:45line} compares U.S.-bound traffic intensity within each transi
 \begin{centering}
 \caption{Exposure to U.S.-bound traffic in transit-country EEZs\protect\label{fig:45line}}
 \par\end{centering}
-\centering{}\includegraphics[width=0.9\textwidth]{../Output/Appendix/scatter_plot_shipping_deadweight.png}
+\centering{}\includegraphics[width=0.9\textwidth]{../Output/Appendix/fig_traffic_exposure.png}
 \begin{flushleft}
     {\footnotesize Note: Each point = ratio of U.S.-bound DWT passing through a country's EEZ to total DWT calling at domestic ports (log scale), averaged 2006--2012. Distances from CEPII gravity database.}
 \end{flushleft}
@@ -323,7 +323,7 @@ Figure~\ref{fig:BW_discharge_graph} shows that exchange volumes decreased in U.S
 \begin{centering}
 \caption{Ballast Water Exchanges in Mid-Ocean by EEZ\protect\label{fig:BW_discharge_graph}}
 \par\end{centering}
-\centering{}\includegraphics[width=0.8\textwidth]{../Output/Appendix/2_D1_ballast_water_exchange_by_zone.png}
+\centering{}\includegraphics[width=0.8\textwidth]{../Output/Appendix/fig_bwe_eez.png}
 \begin{flushleft}
     {\footnotesize Note: Sum of reported mid-ocean exchange volumes (tankers, bulkers, container ships, general cargo) within each EEZ boundary.}
 \end{flushleft}
@@ -351,7 +351,7 @@ Table~\ref{tab:stat_desc} reports summary statistics. D1 transit-country samples
   \caption{Descriptive Statistics}
   \label{tab:stat_desc}
   \footnotesize
-  \input{../Output/Appendix/6_stat_desc_all}
+  \input{../Output/Appendix/tab_stat_desc}
   \vspace{0.5em}
 
   \begin{minipage}{\linewidth}
@@ -368,7 +368,7 @@ Table~\ref{tab:D1_lagrangian_vs_naive} compares the Lagrangian drift-weighted tr
   \centering
   \caption{Lagrangian vs.\ Naive Treatment Assignment}
   \label{tab:D1_lagrangian_vs_naive}
-  \input{../Output/Appendix/7_tab_lagrangian_vs_naive}
+  \input{../Output/Appendix/tab_lagrangian_naive}
   \vspace{0.5em}
 
   \begin{minipage}{\linewidth}
@@ -383,7 +383,7 @@ Tables~\ref{tab:D1_loo_segment} and~\ref{tab:D1_loo_segment_shannon} report leav
   \centering
   \caption{Leave-One-Country-Out: D1 Segment Occurrence}
   \label{tab:D1_loo_segment}
-  \input{../Output/Appendix/7_tab_loo_segment}
+  \input{../Output/Appendix/tab_loo_occurrence}
   \vspace{0.5em}
 
   \begin{minipage}{\linewidth}
@@ -396,7 +396,7 @@ Tables~\ref{tab:D1_loo_segment} and~\ref{tab:D1_loo_segment_shannon} report leav
   \centering
   \caption{Leave-One-Country-Out: D1 Segment Shannon Diversity}
   \label{tab:D1_loo_segment_shannon}
-  \input{../Output/Appendix/7_tab_loo_segment_shannon}
+  \input{../Output/Appendix/tab_loo_shannon}
   \vspace{0.5em}
 
   \begin{minipage}{\linewidth}
@@ -411,7 +411,7 @@ Table~\ref{tab:D1_segment_noport} decomposes the effect by port presence. Column
   \centering
   \caption{D1 Segment Robustness: Interaction and No-Port Subsample}
   \label{tab:D1_segment_noport}
-  \input{../Output/Appendix/7_tab_segment_noport}
+  \input{../Output/Appendix/tab_D1_noport}
   \vspace{0.5em}
 
   \begin{minipage}{\linewidth}
@@ -426,7 +426,7 @@ Table~\ref{tab:D1_monitoring} verifies that the Shannon diversity result is robu
   \centering
   \caption{D1 Segment Shannon: Monitoring-Control Robustness}
   \label{tab:D1_monitoring}
-  \input{../Output/Appendix/7_tab_monitoring_control}
+  \input{../Output/Appendix/tab_D1_monitoring}
   \vspace{0.5em}
 
   \begin{minipage}{\linewidth}
@@ -441,7 +441,7 @@ Table~\ref{tab:D1_sensitivity} tests the sensitivity of the Lagrangian treatment
   \centering
   \caption{Lagrangian Sensitivity: Advection Horizon}
   \label{tab:D1_sensitivity}
-  \input{../Output/Appendix/7_tab_lagrangian_sensitivity}
+  \input{../Output/Appendix/tab_lagrangian_sensitivity}
   \vspace{0.5em}
 
   \begin{minipage}{\linewidth}

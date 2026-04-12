@@ -1,22 +1,19 @@
 """
 7_appendix.py
 
-Appendix script. Three parts:
+Appendix script. Two parts:
 
 PART 1 — Descriptive statistics, distribution plots
   Outputs:
-    Output/Appendix/6_stat_desc_all.tex   (combined D1+D2, no D2 Neighbors)
-    Output/Figures/3_occ_distribution.png
+    Output/Appendix/tab_stat_desc.tex   (D1 panels: US, Transit, Segments)
+    Output/Figures/fig_overdispersion.png
 
-PART 2 — D2 persistence-filtered robustness (Partner ports), PPML only
-  Output: Output/Appendix/6b_tab_persist_D2.tex
-
-PART 3 — Searoute × EEZ map (transit countries)
+PART 2 — Searoute × EEZ map (transit countries)
   Output: Output/Appendix/9_fig_searoute_eez.png
 
 Runs LAST in master.py because the segment-level descriptive panel reads
 D1_segment_data.csv produced by 4_particle_tracking.py.
-Inputs: Data/Processed/{D1_data, D2_US_data, D2_noUS_data, D1_segment_data}.csv
+Inputs: Data/Processed/{D1_data, D1_segment_data}.csv
 """
 
 import warnings
@@ -35,7 +32,7 @@ from matplotlib.patches import Patch
 from matplotlib.lines import Line2D
 import searoute as sr
 import urllib.request
-import pyfixest as pf
+
 # =============================================================================
 #   Paths
 # =============================================================================
@@ -48,67 +45,11 @@ FIG       = OUTPUT / "Figures"
 APPENDIX.mkdir(parents=True, exist_ok=True)
 FIG.mkdir(parents=True, exist_ok=True)
 
-# =============================================================================
-#   Shared pyfixest helpers (used by PART 2)
-# =============================================================================
-
-
-def _pack(fit, xvars, label):
-    """Pack a pyfixest fit into a standardised result dict."""
-    coefs  = fit.coef().values
-    ses    = fit.se().values
-    pvals  = fit.pvalue().values
-    names  = list(fit._coefnames)
-    result = {n: {"coef": coefs[i], "se": ses[i], "pval": pvals[i]}
-              for i, n in enumerate(names)}
-    result["_nobs"]  = fit._N
-    result["_label"] = label
-    print(f"\n=== {label} === N={fit._N}")
-    for v in xvars:
-        if v in result:
-            c, s, p = result[v]["coef"], result[v]["se"], result[v]["pval"]
-            st = "***" if p < 0.01 else "**" if p < 0.05 else "*" if p < 0.10 else ""
-            print(f"  {v:35s}  {c:10.4f}  ({s:.4f})  {st}")
-    return result
-
-
-def run_ppml(data, dep_var, xvars, fe_str, port_col, label=""):
-    """PPML (Poisson pseudo-ML) with absorbed FE, clustered at port."""
-    formula    = f"{dep_var} ~ {' + '.join(xvars)} | {fe_str}"
-    fe_cols    = [c.strip() for c in fe_str.split("+")]
-    needed     = [dep_var] + xvars + [port_col] + fe_cols
-    data_clean = data.dropna(subset=[c for c in needed if c in data.columns]
-                             ).reset_index(drop=True)
-    try:
-        fit = pf.fepois(formula, data=data_clean, vcov={"CRV1": port_col},
-                        fixef_rm="singleton")
-    except Exception as e:
-        print(f"  PPML FAILED for {label}: {e}")
-        return None
-    return _pack(fit, xvars, label)
-
-
-def stars(pval):
-    if pval < 0.01: return "^{***}"
-    if pval < 0.05: return "^{**}"
-    if pval < 0.10: return "^{*}"
-    return ""
-
-
-def fmt_coef(val, pval):
-    return f"${val:.4f}{stars(pval)}$"
-
-
-def fmt_se(val):
-    return f"$({val:.4f})$"
-
 
 # =============================================================================
-#   Load data (shared by all three parts)
+#   Load data
 # =============================================================================
 d1      = pd.read_csv(PROCESSED / "D1_data.csv")
-d2_us   = pd.read_csv(PROCESSED / "D2_US_data.csv")
-d2_noUS = pd.read_csv(PROCESSED / "D2_noUS_data.csv")
 
 # Segment-level data for D1 transit countries (if available)
 seg_path = PROCESSED / "D1_segment_data.csv"
@@ -131,9 +72,6 @@ neighbor_iso3 = {
     "AIA", "BES", "BLM", "CUW", "GLP", "GTM", "MAF", "MTQ", "VCT",
     "SLV", "ECU",
 }
-d2_us       = d2_us[(d2_us["year"] >= 2015) & (d2_us["year"] <= 2019)].copy()
-d2_noUS     = d2_noUS[(d2_noUS["year"] >= 2015) & (d2_noUS["year"] <= 2019)].copy()
-d2_partners = d2_noUS.copy()
 d1_us["policy_bwe"] = d1_us["policy"] * d1_us["bwe"]
 d1_nb["policy_bwe"] = d1_nb["policy"] * d1_nb["bwe"]
 
@@ -223,21 +161,6 @@ controls_d1_nb = [
     ("mean_bathymetry","Bathymetry (m)",             "py"),
     ("mean_sst",       "SST ($^\\circ$C)",           "py"),
 ]
-depvars_d2  = depvars_d1
-treat_d2_us = [("bwe", "Share BW treated", "py")]
-controls_d2_us = [
-    ("n_arrivals",     "Vessel Arrivals",            "py"),
-    ("survey",         "Survey Effort", "py"),
-    ("mean_bathymetry","Bathymetry (m)",             "py"),
-    ("mean_sst",       "SST ($^\\circ$C)",           "py"),
-]
-treat_d2_noUS    = [("nb_bwts", "BWTS Vessels from US", "py")]
-controls_d2_noUS = [
-    ("survey",         "Survey Effort", "py"),
-    ("mean_bathymetry","Bathymetry (m)",             "py"),
-    ("mean_sst",       "SST ($^\\circ$C)",           "py"),
-]
-
 panels_d1 = [
     ("D1 US",       panel_stats(d1_us, "unlocode",
                                 depvars_d1, treat_d1, controls_d1, "D1 US")),
@@ -262,14 +185,6 @@ if d1_seg is not None:
         ("D1 Transit Countries (segments)", panel_stats(
             d1_seg, "segment_id", depvars_seg, treat_seg, controls_seg, "D1 Seg"))
     )
-panels_d2 = [
-    ("D2 US",       panel_stats(d2_us, "unlocode",
-                                depvars_d2, treat_d2_us, controls_d2_us, "D2 US")),
-    ("D2 Partners", panel_stats(d2_partners, "unlocode",
-                                depvars_d2, treat_d2_noUS, controls_d2_noUS, "D2 Partners")),
-    # D2 Neighbors removed: neighbors are a subset of partners with no separate
-    # identification rationale for treatment-based compliance.
-]
 
 
 def fmt_num(x, col):
@@ -317,8 +232,8 @@ def write_stat_desc_tex(panels, filepath):
     print(f"  Written: {filepath}")
 
 
-# Combined stat desc table (D1 + D2 stacked in one table)
-write_stat_desc_tex(panels_d1 + panels_d2, APPENDIX / "6_stat_desc_all.tex")
+# Stat desc table (D1 panels only)
+write_stat_desc_tex(panels_d1, APPENDIX / "tab_stat_desc.tex")
 
 
 # =============================================================================
@@ -394,9 +309,6 @@ def diagnose_sample(df, port_col, treat_col, sample_label):
 diag_rows = [
     diagnose_sample(d1_us, "unlocode", "bwe", "D1 US"),
     diagnose_sample(d1_nb, "unlocode", "bwe", "D1 Transit"),
-    diagnose_sample(d2_us, "unlocode", "share_bw_treated" if "share_bw_treated" in d2_us.columns else "bwe", "D2 US"),
-    diagnose_sample(d2_partners, "unlocode", "nb_bwts", "D2 Partners"),
-    # D2 Neighbors removed from paper
 ]
 diag_df = pd.DataFrame(diag_rows)
 
@@ -433,7 +345,7 @@ def write_diag_tex(diag_df, filepath):
 #         (A) Histogram of raw occurrence (log x-axis) for D1 sample
 #         (B) Variance-mean scatter across port-year cells (log-log) with
 #             reference lines for Poisson (slope=1) and NegBin (slope=2)
-#       Saved to Output/Figures/3_occ_distribution.png
+#       Saved to Output/Figures/fig_overdispersion.png
 # =============================================================================
 
 plt.rcParams.update({
@@ -519,15 +431,13 @@ ax_mv.set_title("(B) Variance–mean relationship (port-year cells)", fontsize=1
 ax_mv.legend(fontsize=8, loc="upper left")
 
 plt.tight_layout()
-fig.savefig(FIG / "3_occ_distribution.png", bbox_inches="tight", dpi=300)
+fig.savefig(FIG / "fig_overdispersion.png", bbox_inches="tight", dpi=300)
 plt.close(fig)
-print(f"  Written: {FIG / '3_occ_distribution.png'}")
+print(f"  Written: {FIG / 'fig_overdispersion.png'}")
 
 # Port-year collapsed dataframes for treatment distribution plots
 py_d1_us       = collapse_port_year(d1_us,       "unlocode")
 py_d1_nb       = collapse_port_year(d1_nb,       "unlocode")
-py_d2_us       = collapse_port_year(d2_us,       "unlocode")
-py_d2_partners = collapse_port_year(d2_partners, "unlocode")
 
 
 # Panel completeness heatmap removed from paper.
@@ -536,109 +446,7 @@ print("\n=== Part 1 (descriptive stats) complete ===")
 
 
 # ##############################################################################
-#   PART 2 — D2 persistence-filtered robustness (Partner ports)
-# ##############################################################################
-
-print("\n" + "=" * 70)
-print("PART 2: D2 Persistence Filter (Partner ports)")
-print("=" * 70)
-
-# Work on a fresh copy; add numeric coercions defensively
-df2 = d2_partners.copy()
-for c in ["year", "occurence", "nb_bwts", "bartik", "mean_bathymetry", "mean_sst",
-          "port_lat", "port_lon"]:
-    if c in df2.columns:
-        df2[c] = pd.to_numeric(df2[c], errors="coerce")
-for c in ["unlocode", "iso3", "species"]:
-    if c in df2.columns:
-        df2[c] = df2[c].astype(str)
-
-# Build persistence-filtered outcome
-df2 = df2.sort_values(["unlocode", "species", "year"]).reset_index(drop=True)
-df2["appear_t"]    = (df2["occurence"] > 0).astype(float)
-df2["lag_appear"]  = df2.groupby(["unlocode", "species"])["appear_t"].shift(1)
-df2["occur_persist"] = df2["occurence"] * df2["lag_appear"].fillna(0)
-
-df2_base = df2.copy()
-df2_filt = df2[df2["lag_appear"].notna()].copy().reset_index(drop=True)
-
-print(f"\nBase sample:     {len(df2_base):,} obs  "
-      f"years: {sorted(df2_base['year'].unique())}")
-print(f"Filtered sample: {len(df2_filt):,} obs  "
-      f"years: {sorted(df2_filt['year'].unique())}")
-
-xvars2   = ["bartik", "mean_bathymetry", "mean_sst"]
-fe_str2  = "iso3 + year + species"
-port2    = "unlocode"
-
-# PPML-only (OLS removed — count data with extreme overdispersion makes
-# OLS inconsistent, Santos Silva & Tenreyro 2006).
-# Uses BARTIK shift-share (same as headline Table 5) for consistency.
-r2_base = run_ppml(df2_base, "occurence",     xvars2, fe_str2, port2,
-                   label="PPML Bartik baseline (2015-2019)")
-r2_filt = run_ppml(df2_filt, "occur_persist", xvars2, fe_str2, port2,
-                   label="PPML Bartik persist. filter (2016-2019)")
-
-# Console summary
-print("\n" + "=" * 70)
-print("SUMMARY — Bartik shift-share coefficient (D2 Partners, PPML only)")
-print("=" * 70)
-for lab, res in [("(1) PPML baseline",        r2_base),
-                 ("(2) PPML persist. filter",  r2_filt)]:
-    if res is None:
-        print(f"  {lab}: FAILED")
-        continue
-    v = "bartik"
-    if v in res:
-        c, s, p = res[v]["coef"], res[v]["se"], res[v]["pval"]
-        st = "***" if p < 0.01 else "**" if p < 0.05 else "*" if p < 0.10 else ""
-        print(f"  {lab:35s}  coef={c:9.4f}  SE=({s:.4f})  {st}  N={res['_nobs']:,}")
-
-# Build LaTeX table (2-column PPML, fragment for \input{} in main.tex)
-def _cell(res, var, what):
-    if res is None or var not in res: return None
-    return res[var][what]
-
-treat2 = "bartik"
-
-def _fmt_cell(res):
-    c = _cell(res, treat2, "coef")
-    s = _cell(res, treat2, "se")
-    p = _cell(res, treat2, "pval")
-    n = res.get("_nobs") if res else None
-    if c is None:
-        return ("--", "", "--")
-    return (fmt_coef(c, p), fmt_se(s), f"{int(n):,}")
-
-c1, s1, n1 = _fmt_cell(r2_base)
-c2, s2, n2 = _fmt_cell(r2_filt)
-
-tex2 = []
-tex2.append(r"\begin{tabular}{lcc}")
-tex2.append(r"\hline\hline")
-tex2.append(r" & (1) Baseline & (2) Persist.\ filter \\")
-tex2.append(r" & PPML & PPML \\")
-tex2.append(r"\hline")
-tex2.append(r"\multicolumn{3}{l}{\textit{Panel A: Occurrence (Partner ports, PPML)}} \\[2pt]")
-tex2.append(r"Shift-share & " + c1 + " & " + c2 + r" \\")
-tex2.append(r"             & " + s1 + " & " + s2 + r" \\")
-tex2.append(r"\hline")
-tex2.append(r"Observations & " + n1 + " & " + n2 + r" \\")
-tex2.append(r"Country FE   & \cmark & \cmark \\")
-tex2.append(r"Year FE      & \cmark & \cmark \\")
-tex2.append(r"Species FE   & \cmark & \cmark \\")
-tex2.append(r"Sample years & 2015--2019 & 2016--2019 \\")
-tex2.append(r"\hline\hline")
-tex2.append(r"\end{tabular}")
-
-out2 = APPENDIX / "6b_tab_persist_D2.tex"
-out2.write_text("\n".join(tex2) + "\n", encoding="utf-8")
-print(f"\nTable written to: {out2}")
-print("=== Part 2 (D2 persistence filter) complete ===")
-
-
-# ##############################################################################
-#   PART 3 — Searoute × EEZ map (transit countries)
+#   PART 2 — Searoute × EEZ map (transit countries)
 # ##############################################################################
 # Maritime routes passing through EEZs of transit countries, generated using
 # the Searoute algorithm. Projection: EPSG:5070 (NAD83/Albers Equal Area Conic).
@@ -765,11 +573,10 @@ legend_elems = [
 ax.legend(handles=legend_elems, loc="lower left", fontsize=9)
 
 plt.tight_layout()
-out_map = APPENDIX / "9_fig_searoute_eez.png"
-plt.savefig(out_map, dpi=200, bbox_inches="tight")
+# Figure not exported to Output/ — not currently used in main2.tex.
+# Uncomment to save: plt.savefig(APPENDIX / "9_fig_searoute_eez.png", dpi=200, bbox_inches="tight")
 plt.close()
-print(f"  Saved: {out_map}")
-print("=== Part 3 (Searoute × EEZ map) complete ===")
+print("=== Part 2 (Searoute × EEZ map) complete ===")
 
 
 print("\n=== 7_appendix.py complete ===")
