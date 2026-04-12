@@ -1181,7 +1181,7 @@ NBIC <- ship_arrivals %>%
   dplyr::ungroup() %>%
   dplyr::mutate(sum_ballast_total = sum_Treatment_MT + sum_Exchange_MT + sum_OtherBWM_MT) %>%
   dplyr::mutate(share_BW_treated = sum_Treatment_MT / sum_ballast_total) %>%
-  dplyr::mutate(share_BW_treated = ifelse(share_BW_treated == "NaN", 0, share_BW_treated)) %>%
+  dplyr::mutate(share_BW_treated = ifelse(is.nan(share_BW_treated), 0, share_BW_treated)) %>%
   dplyr::select(iso3, iso2, US_state, unlocode, year, share_BW_treated) %>%
   dplyr::filter(year >= YEAR_MIN, year <= YEAR_MAX)
 

@@ -11,7 +11,7 @@ to U.S. coastal segments. Two analyses:
       Treatment: drift-weighted BWE at US segments.
 
   D2: Where do organisms discharged at US ports drift along US coasts?
-      New particle simulation from US port coordinates (30-day advection).
+      New particle simulation from US port coordinates (60-day advection).
       Treatment: drift-weighted share of treated ballast water.
 
 Outputs:
@@ -695,17 +695,24 @@ if __name__ == "__main__":
         panel_d2["bwe_drift"] = panel_d2["bwe_drift"].fillna(0)
         panel_d2 = panel_d2.merge(segments[["segment_id", "iso3"]], on="segment_id", how="left")
 
+        # Save D2 panel
+        panel_d2.to_csv(PROCESSED / "D2_US_segment_data.csv", index=False)
         print(f"  D2 panel: {len(panel_d2):,} obs")
         print(f"  Treatment nonzero: {(panel_d2['share_drift'] > 0).sum():,}")
+        print(f"  Saved: D2_US_segment_data.csv")
 
         # Estimate
         import pyfixest as pf
 
+        treat_d2_var = "share_drift"
+        xvars_d2 = f"{treat_d2_var} + bwe_drift + mean_sst"
+
         print("\n--- D2 Occurrence ---")
+        m_d2_occ = None
         try:
-            m_d2_occ = pf.fepois("occurence ~ share_drift + bwe_drift + mean_sst | segment_id + year + species",
+            m_d2_occ = pf.fepois(f"occurence ~ {xvars_d2} | segment_id + year + species",
                                   data=panel_d2, vcov={"CRV1": "segment_id"}, fixef_rm="singleton")
-            c, s, p = m_d2_occ.coef()["share_drift"], m_d2_occ.se()["share_drift"], m_d2_occ.pvalue()["share_drift"]
+            c, s, p = m_d2_occ.coef()[treat_d2_var], m_d2_occ.se()[treat_d2_var], m_d2_occ.pvalue()[treat_d2_var]
             star = "***" if p < 0.01 else "**" if p < 0.05 else "*" if p < 0.10 else ""
             print(f"  coef={c:.4f} ({s:.4f}) {star}, N={m_d2_occ._N}")
         except Exception as e:
@@ -716,7 +723,6 @@ if __name__ == "__main__":
             share_drift=("share_drift", "first"), bwe_drift=("bwe_drift", "first"),
             mean_sst=("mean_sst", "mean"),
         ).reset_index()
-        # Compute Shannon
         def _sha(g):
             c = g["occurence"].values
             t = c.sum()
@@ -728,14 +734,70 @@ if __name__ == "__main__":
         sha_est = sy_d2[sy_d2["shannon"] > 0].dropna(subset=["share_drift", "mean_sst"])
 
         print("\n--- D2 Shannon ---")
+        m_d2_sha = None
         try:
-            m_d2_sha = pf.fepois("shannon ~ share_drift + bwe_drift + mean_sst | segment_id + year",
+            m_d2_sha = pf.fepois(f"shannon ~ {xvars_d2} | segment_id + year",
                                   data=sha_est, vcov={"CRV1": "segment_id"}, fixef_rm="singleton")
-            c, s, p = m_d2_sha.coef()["share_drift"], m_d2_sha.se()["share_drift"], m_d2_sha.pvalue()["share_drift"]
+            c, s, p = m_d2_sha.coef()[treat_d2_var], m_d2_sha.se()[treat_d2_var], m_d2_sha.pvalue()[treat_d2_var]
             star = "***" if p < 0.01 else "**" if p < 0.05 else "*" if p < 0.10 else ""
             print(f"  coef={c:.4f} ({s:.4f}) {star}, N={m_d2_sha._N}")
         except Exception as e:
             print(f"  FAILED: {e}")
+
+        # Build D2 table (same format as D1)
+        def _star_d2(pval):
+            if pval < 0.01: return r"\sym{***}"
+            if pval < 0.05: return r"\sym{**}"
+            if pval < 0.10: return r"\sym{*}"
+            return ""
+
+        def _cell_d2(model, var):
+            if model is None or var not in model._coefnames:
+                return ("", "")
+            c = model.coef()[var]
+            s = model.se()[var]
+            p = model.pvalue()[var]
+            return (f"{c:15.4f}{_star_d2(p)}", f"({s:.4f})")
+
+        lines_d2 = []
+        lines_d2.append(r"\begin{tabular}{l*{2}{c}}")
+        lines_d2.append(r"\hline\hline")
+        lines_d2.append(r"            &\multicolumn{1}{c}{(1)}&\multicolumn{1}{c}{(2)}\\")
+        lines_d2.append(r"            &\multicolumn{1}{c}{Occurrence}&\multicolumn{1}{c}{Shannon H$'$}\\")
+        lines_d2.append(r"\hline")
+
+        for var, label in [(treat_d2_var, r"Share BW treated$^{drift}$"),
+                            ("bwe_drift", r"BWE$^{drift}$ (levels)"),
+                            ("mean_sst", "Sea surface temp.")]:
+            c1, s1 = _cell_d2(m_d2_occ, var)
+            c2, s2 = _cell_d2(m_d2_sha, var)
+            lines_d2.append(f"{label}&{c1:>21s}&{c2:>21s}\\\\")
+            lines_d2.append(f"            &{s1:>21s}&{s2:>21s}\\\\")
+
+        lines_d2.append("[0.5em]")
+        n1 = f"{m_d2_occ._N:,}" if m_d2_occ else ""
+        n2 = f"{m_d2_sha._N:,}" if m_d2_sha else ""
+        lines_d2.append(f"Observations&{n1:>21s}&{n2:>21s}\\\\")
+
+        mean1 = f"{panel_d2['occurence'].mean():.3f}" if m_d2_occ else ""
+        mean2 = f"{sha_est['shannon'].mean():.3f}" if m_d2_sha else ""
+        lines_d2.append(f"Mean dep.\\ var.&{mean1:>21s}&{mean2:>21s}\\\\")
+
+        cl1 = f"{panel_d2['segment_id'].nunique()}" if m_d2_occ else ""
+        cl2 = f"{sha_est['segment_id'].nunique()}" if m_d2_sha else ""
+        lines_d2.append(f"Clusters&{cl1:>21s}&{cl2:>21s}\\\\")
+
+        lines_d2.append(r"\hline")
+        lines_d2.append(r"Segment FE            &    \cmark{}&    \cmark{}\\")
+        lines_d2.append(r"Year FE               &    \cmark{}&    \cmark{}\\")
+        lines_d2.append(r"Species FE            &    \cmark{}&            \\")
+        lines_d2.append(r"\hline\hline")
+        lines_d2.append(r"\end{tabular}")
+        lines_d2.append(r"% PPML. US coastal segments (D2). Treatment: drift-weighted share BW treated.")
+        lines_d2.append(r"% Controls: BWE_drift level, SST. SE clustered at segment level.")
+
+        (TAB / "8_tab_D2_US_segments.tex").write_text("\n".join(lines_d2), encoding="utf-8")
+        print(f"\n  Saved: 8_tab_D2_US_segments.tex")
 
     elapsed = (time.time() - t0) / 60
     print(f"\n{'=' * 70}")

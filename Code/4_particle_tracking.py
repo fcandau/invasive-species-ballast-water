@@ -136,9 +136,8 @@ def download_natural_earth():
 def download_ocean_currents():
     """Download HYCOM monthly climatology for Caribbean via OpenDAP.
 
-    Uses HYCOM GLBu0.08 expt_19.1 (covers 1995-2012) and expt_91.0/91.1
-    for later years. We subsample every 4th grid point (~0.32 degree,
-    comparable to OSCAR 1/3 degree) and compute monthly climatology.
+    Uses HYCOM GLBu0.08 expt_19.1. We subsample every 4th grid point
+    (~0.32 degree) and compute monthly climatology.
     """
     nc_path = HYCOM_DIR / "hycom_caribbean_clim.nc"
     if nc_path.exists():
@@ -262,7 +261,7 @@ def _split_line_by_distance(line, distance_m):
 
 
 def build_coastal_segments():
-    """Build ~50km coastal segments for D1 neighbor countries."""
+    """Build coastal segments (default 25km) for D1 neighbor countries."""
     print("\n" + "=" * 70)
     print("STEP 1: Building coastal segments")
     print("=" * 70)
@@ -307,7 +306,7 @@ def build_coastal_segments():
 
     print(f"  Individual coastline arcs: {len(all_lines)}")
 
-    # Split each line into ~50km segments
+    # Split each line into segments of SEGMENT_KM length (default 25km)
     segment_km_m = SEGMENT_KM * 1000
     buffer_m = BUFFER_KM * 1000
     segment_polys = []
@@ -659,11 +658,11 @@ def assign_all_obis_to_segments(segments):
 # ############################################################################
 
 def load_current_field(nc_path):
-    """Load OSCAR monthly climatology and build interpolators."""
-    print(f"  Loading OSCAR currents from {nc_path.name}...")
+    """Load HYCOM monthly climatology and build interpolators."""
+    print(f"  Loading HYCOM currents from {nc_path.name}...")
     ds = xr.open_dataset(nc_path)
 
-    # Identify variable names (OSCAR uses 'um'/'vm' or 'u'/'v')
+    # Identify variable names (HYCOM uses 'u'/'v'; legacy OSCAR used 'um'/'vm')
     u_var = "um" if "um" in ds else "u"
     v_var = "vm" if "vm" in ds else "v"
 

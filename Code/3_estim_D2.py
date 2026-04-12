@@ -554,17 +554,6 @@ res_part_ppml_occ = run_ppml(
     df_noUS, "occurence", xvars_occ, fe_occ, "unlocode",
     label="Partners Occ PPML")
 
-# Neighbors PPML + pairs cluster bootstrap (country-level)
-# cluster_col="iso3" aligns main SE with the pairs bootstrap (both country-level)
-df_neigh = df_noUS[df_noUS["iso3"].isin(neighbor_iso3)].copy()
-res_neigh_ppml_occ = run_ppml(
-    df_neigh, "occurence", xvars_occ, fe_occ, "unlocode",
-    label="Neighbors Occ PPML", cluster_col="iso3")
-boot_pp_occ = pairs_bootstrap_pval_ppml(
-    df_neigh, "occurence", xvars_occ, "iso3", "nb_bwts", fe_occ)
-if res_neigh_ppml_occ is not None and boot_pp_occ is not None:
-    res_neigh_ppml_occ["_boot_pval_nb_bwts"] = boot_pp_occ
-
 
 # ==============================================================================
 # PART II: Shannon diversity regressions (port-year level)
@@ -591,16 +580,6 @@ res_part_ppml_shan = run_ppml(
     div_all, "shannon", xvars_shan, fe_shan, "unlocode",
     label="Partners Shannon PPML")
 
-# Neighbors PPML + pairs bootstrap
-div_neigh = div_all[div_all["iso3"].isin(neighbor_iso3)].copy()
-res_neigh_ppml_shan = run_ppml(
-    div_neigh, "shannon", xvars_shan, fe_shan, "unlocode",
-    label="Neighbors Shannon PPML", cluster_col="iso3")
-boot_pp_shan = pairs_bootstrap_pval_ppml(
-    div_neigh, "shannon", xvars_shan, "iso3", "nb_bwts", fe_shan)
-if res_neigh_ppml_shan is not None and boot_pp_shan is not None:
-    res_neigh_ppml_shan["_boot_pval_nb_bwts"] = boot_pp_shan
-
 
 # ==============================================================================
 # PART III: New Arrivals regressions (port-year level)
@@ -626,16 +605,6 @@ fe_det    = "iso3 + year"
 res_part_ppml_det = run_ppml(
     det_all, "new_arrivals", xvars_det, fe_det, "unlocode",
     label="Partners New Arrivals PPML")
-
-# Neighbors PPML + pairs bootstrap
-det_neigh = det_all[det_all["iso3"].isin(neighbor_iso3)].copy()
-res_neigh_ppml_det = run_ppml(
-    det_neigh, "new_arrivals", xvars_det, fe_det, "unlocode",
-    label="Neighbors New Arrivals PPML", cluster_col="iso3")
-boot_pp_det = pairs_bootstrap_pval_ppml(
-    det_neigh, "new_arrivals", xvars_det, "iso3", "nb_bwts", fe_det)
-if res_neigh_ppml_det is not None and boot_pp_det is not None:
-    res_neigh_ppml_det["_boot_pval_nb_bwts"] = boot_pp_det
 
 
 # ==============================================================================
