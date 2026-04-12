@@ -52,14 +52,52 @@ cat("========================================\n\n")
 
 CHECKPOINT_BRACKISH <- "Data/Processed/obis_all_caribbean_brackish_checkpoint.rds"
 
-# --- Load marine records (existing checkpoint) ---
+# --- Download or load marine records ---
 if (file.exists(CHECKPOINT)) {
   cat("Marine checkpoint found. Loading from:", CHECKPOINT, "\n")
   obis_marine <- readRDS(CHECKPOINT)
   cat("Marine records:", nrow(obis_marine), "rows,",
       n_distinct(obis_marine$species), "species\n")
 } else {
-  stop("Marine checkpoint not found. Run the original download first.")
+  cat("Opening OBIS S3 GeoParquet dataset for marine records...\n")
+
+  obis_ds_marine <- arrow::open_dataset(
+    arrow::s3_bucket("obis-open-data/occurrence",
+                     region = "us-east-1",
+                     anonymous = TRUE)
+  )
+
+  cat("Filtering: marine=TRUE, Caribbean bbox,", YEAR_MIN, "-", YEAR_MAX, "\n")
+  cat("This may take 10-30 minutes...\n")
+
+  obis_marine <- obis_ds_marine %>%
+    dplyr::select(dataset_id, interpreted) %>%
+    dplyr::filter(
+      interpreted$marine == TRUE,
+      !is.na(interpreted$species),
+      !is.na(interpreted$decimalLatitude),
+      !is.na(interpreted$decimalLongitude),
+      interpreted$decimalLatitude >= LAT_MIN,
+      interpreted$decimalLatitude <= LAT_MAX,
+      interpreted$decimalLongitude >= LON_MIN,
+      interpreted$decimalLongitude <= LON_MAX,
+      interpreted$date_year >= YEAR_MIN,
+      interpreted$date_year <= YEAR_MAX
+    ) %>%
+    dplyr::transmute(
+      species          = interpreted$species,
+      decimalLatitude  = interpreted$decimalLatitude,
+      decimalLongitude = interpreted$decimalLongitude,
+      date_year        = interpreted$date_year,
+      wrims            = interpreted$wrims,
+      bathymetry       = interpreted$bathymetry,
+      dataset_id       = dataset_id
+    ) %>%
+    dplyr::collect()
+
+  cat("Marine records downloaded:", nrow(obis_marine), "\n")
+  saveRDS(obis_marine, CHECKPOINT)
+  cat("Saved checkpoint:", CHECKPOINT, "\n")
 }
 
 # --- Download brackish records (separate checkpoint) ---

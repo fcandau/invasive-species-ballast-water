@@ -1,0 +1,454 @@
+\documentclass[12pt]{article}
+
+\usepackage{mathpazo}
+\usepackage{amsmath}
+\usepackage[natbib=true,style=authoryear,sorting=nyt, uniquelist=false,maxbibnames=9,maxcitenames=2]{biblatex}
+\addbibresource{ballast_litterature.bib}
+\usepackage[a4paper, total={6in, 8in}]{geometry}
+%\linespread{1.5}
+\usepackage{float}
+\usepackage{epstopdf}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{dcolumn}
+\usepackage{caption,subcaption}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{pifont}
+\newcommand{\cmark}{\ding{51}}  % coche
+\newcommand{\sym}[1]{\ifmmode^{#1}\else\(^{#1}\)\fi}
+\definecolor{redfab}{rgb}{0.6, 0.0, 0.0}
+\usepackage[colorlinks=true, linkcolor=redfab, citecolor=redfab, urlcolor=black]{hyperref}
+\usepackage{etoolbox}
+\AtBeginEnvironment{tabular}{\fontsize{10}{12}\selectfont}
+
+\usepackage{bbm}
+\usepackage{rotating}
+\usepackage{pdflscape}
+\counterwithout{figure}{section}
+
+\setlength{\footnotesep}{10pt}
+
+\begin{document}
+\title{Clean Ports, Disrupted Coastlines? The Transboundary Ecology of U.S. Ballast Water Regulation}
+\author{\large F. Candau,\thanks{UPPA E2S, TREE, France. fabien.candau@univ-pau.fr}\thanks{We would like to express our gratitude to all the participants of several seminars for their comments (RITM, BSE, TREE) as well as participants at the 29th Annual Conference of the EAERE and at the Conference of the International Association of Maritime Economists at Bergen.
+We are grateful for the excellent working conditions provided by Paris Saclay and Pompeu Fabra University. Finally, we thank the Region Nouvelle-Aquitaine and the UPPA (project PORTeur) for funding this research.} \large F. Lafferrere,\thanks{UPPA E2S, TREE, France.}
+\large J. Schlick\thanks{Paris Saclay, RITM, France.}}
+
+\maketitle
+
+\begin{abstract}
+Does ballast-water regulation shift ecological pressure to countries along the regulating country's shipping corridors? We study the transboundary ecological incidence of the U.S. Ballast Water Management Act (2012), which requires vessels to exchange coastal ballast water in the open ocean before entering U.S.\ ports. Using Lagrangian particle tracking through HYCOM ocean currents, we trace where organisms released during mid-ocean exchange drift along Caribbean and Pacific coastlines. Coastal segments receiving more current-carried organisms experience a significant increase in Shannon diversity of introduced species communities after 2012, driven by greater evenness rather than new species introductions. Extending the analysis through 2019---as the fleet transitions from exchange to onboard treatment systems---shows that the externality persists. The Shannon effect is sustained across seven post-regulation years with no evidence of reversal.
+\end{abstract}
+
+\medskip
+\noindent\textbf{JEL codes:} Q56, Q58, F18, R41
+
+\smallskip
+\noindent\textbf{Keywords:} introduced species, ballast water, environmental regulation, maritime trade, transboundary externalities
+
+
+\section{Introduction}
+
+Every day, thousands of commercial vessels cross oceans carrying ballast water---seawater taken on for stability---together with the bacteria, plankton, invertebrates, and larval stages it contains \parencite{Molnar2008,Seebens2017}. When this water is discharged, these organisms can establish in recipient ecosystems and become Invasive Alien Species (IAS),\footnote{The International Union for Conservation of Nature (IUCN) defines IAS as ``an alien species which becomes established in natural or semi-natural ecosystems or habitat'' and which ``is an agent of change that threatens native biological diversity.''} damaging fisheries, aquaculture, tourism, and coastal infrastructure, with global costs estimated in the billions of dollars annually \parencite{Bax2003,Pimentel2005,Cuthbert2021}. Ballast water is now recognized as one of the main pathways through which marine species cross biogeographic boundaries \parencite{Molnar2008,Bax2003}. Countries have responded with regulation---but regulation does not stop at borders. When the United States mandates how vessels manage their ballast water, compliance occurs along shipping corridors that traverse the waters of dozens of Caribbean and Pacific nations. The ecological consequences of this compliance fall not only on U.S.\ ports but also---and perhaps primarily---on the countries whose coastlines lie along the approach routes. Whether ballast-water regulation exports ecological pressure to these transit countries depends on how vessels comply.
+
+We study this transboundary incidence through the U.S. Ballast Water Management Act, adopted in 2012. The Act permits two compliance margins with sharply different spatial predictions for foreign ecosystems. Under exchange-based compliance (D1), vessels replace coastal ballast with mid-ocean water before entering U.S.\ waters. The regulation protects the destination port, but the released organisms drift with ocean currents toward transit-country coastlines---Caribbean and Pacific nations whose waters receive biological material they did not generate and cannot regulate. Under treatment-based compliance (D2), vessels install ballast-water treatment systems (BWTS) that clean ballast water before discharge, eliminating mid-ocean release. Exchange dominated compliance between 2012 and 2015; treatment adoption began in 2015 and increased steadily thereafter. We exploit this sequencing to study whether exchange-based compliance generates a transboundary ecological externality at transit-country coastlines, and whether the transition to treatment attenuates it.
+
+A biological and engineering literature evaluates BWTS technologies under laboratory conditions \parencite{Bradie2018,HessErga2019,Lakshmi2021}, and a growing body of work links maritime trade to marine invasions \parencite{Bax2003,Molnar2008,Seebens2017}.\footnote{\textcite{LevineDAntonio2003} document a broader link between international trade volumes and biological invasion rates across ecosystems.} An environmental economics literature has examined how trade patterns shape invasion risk and how trade policy can reduce unintentional introductions \parencite{McAuslandCostello2004,CostelloSpringbornMcAuslandSolow2007,MargolisEtAl2005}. No study has used econometric methods to estimate the realized ecological consequences of ballast-water regulation, nor has anyone examined its cross-border incidence.
+
+The choice between compliance margins is central to this gap. A large literature in environmental economics shows that the form of compliance---taxes, permits, or technology standards---shapes the pace and direction of technology adoption, with consequences that extend beyond the regulating jurisdiction \parencite{Montero2002,FischerParryPizer2003}. Ballast-water regulation presents a particularly stark instance of this principle. The International Maritime Organization (IMO) adopted mid-ocean exchange (D1) as a transitional standard while treatment (D2) was phased in, recognizing that exchange was imperfect but immediately deployable.\footnote{The IMO BWM Convention, which entered into force in September 2017, requires all ships to meet the D2 (treatment) standard upon their first certificate renewal survey. D1 exchange is explicitly treated as an interim measure. See \url{https://www.imo.org/en/mediacentre/hottopics/pages/implementing-the-bwm-convention.aspx}.} The two margins differ not only in technological sophistication but in their spatial incidence. Exchange is inherently unilateral: the regulating country mandates where and how vessels replace their ballast water, but organisms are released in transit countries' waters without their consent or compensation---a classic transboundary externality. Treatment, by contrast, generates positive spillovers: a vessel that cleans its ballast water discharges cleaner water at every subsequent port of call, including ports in countries that did not mandate the investment. This asymmetry between a non-cooperative margin (exchange) and a cooperative one (treatment) has been noted in the policy debate---Small Island Developing States and Least Developed Countries have raised concerns about bearing invasion risks they cannot regulate---but has never been quantified empirically.
+
+Recent work in marine ecology has used Lagrangian particle tracking to model the dispersal of marine organisms through ocean currents \parencite{LezamaOchoa2022}, including the specific case of ballast-water-mediated introductions \parencite{DobrzyckaKrahel2024}. Transoceanic transport of marine organisms via currents has been documented at large scales \parencite{Carlton2017,Seebens2013}. These studies demonstrate the physical plausibility of the drift channel but do not embed the oceanographic modeling within an econometric framework that would allow causal inference about regulation. A growing maritime-economics literature studies shipping markets, vessel routing, and fleet dynamics.\footnote{\textcite{Behrens2006} introduce density economies in international transportation; \textcite{Brancaccio2020} endogenize trade costs through vessel repositioning; \textcite{Kalouptsidi2014} quantifies the role of construction lags in shipping investment; \textcite{Ganapati2024} study the role of entrepôt hubs in global trade; \textcite{Ducruet2024} estimates the effects of port development on trade and local economies.} None of these studies, however, has connected shipping regulation to ecological outcomes at transit coastlines.
+
+We make three contributions. First, we show that exchange-based compliance shifts ecological pressure to transit countries. Using Lagrangian particle tracking, we trace where organisms released during mid-ocean ballast-water exchange (BWE) are carried by Caribbean and Pacific surface currents. Coastal segments receiving more current-delivered BWE experience a significant increase in Shannon diversity of introduced species communities after 2012. A decomposition shows that this effect is driven by increased evenness rather than new species introductions, consistent with residual organisms in imperfectly exchanged ballast water altering relative abundances among established species at receiving coastlines. Second, we show that this externality persists into the treatment era. Extending the analysis through 2019---as BWTS adoption accelerates and exchange volumes decline---the Shannon effect remains significant across seven post-regulation years with no evidence of reversal. The ecological disruption created during the exchange-dominant period has not yet been attenuated by the transition to treatment-based compliance. Third, we demonstrate how Lagrangian oceanographic modeling can be integrated with econometric identification to trace transboundary ecological externalities---a methodological bridge between marine ecology and environmental economics. The approach combines voyage-level ballast-water management reports, global introduced-species occurrence records, and ocean current reanalysis to construct segment-level measures of ecological exposure across 39 transit countries.
+
+Section~\ref{sec:background} presents the institutional background. Section~\ref{sec:data} describes the data. Section~\ref{sec:d1} estimates the effect of exchange on introduced species at transit-country coastlines over 2007--2015. Section~\ref{sec:d2} examines whether the externality persists as vessels transition from exchange to treatment (2007--2019). Section~\ref{sec:conclusion} concludes.
+
+
+\section{Background}
+\label{sec:background}
+
+The U.S. Coast Guard finalized its ballast-water management rule in 2012, establishing discharge standards for living organisms in ballast water released in U.S. waters.\footnote{See the Federal Register notice ``Standards for Living Organisms in Ships' Ballast Water Discharged in U.S. Waters'' (2012): \url{https://www.federalregister.gov/documents/2012/03/23/2012-6579/standards-for-living-organisms-in-ships-ballast-water-discharged-in-us-waters}.} The rule permits two compliance margins---exchange (D1) and treatment (D2)---that generate distinct spatial predictions for IAS risk. This section describes each margin and the empirical patterns they imply.
+
+\subsection{Exchange-based compliance (D1)}
+
+Under D1, vessels replace coastal ballast water with open-ocean water before discharging in port (typically targeting 95\% tank-volume replacement; \citealp{Miller2011}). This reduces the density of coastal organisms in discharged ballast but necessarily entails mid-ocean discharge, so that some biological material is released along the vessel's approach route rather than at the destination port.
+
+The spatial implication is that if exchange occurs within the Exclusive Economic Zones (EEZs) of transit countries, it can generate transboundary externalities. Figure~\ref{fig:D1_map} shows that U.S.-bound vessels routinely exchange ballast water within the EEZs of Caribbean and Central American countries. Descriptive evidence supports the relevance of this behavior; for several EEZs, U.S.-bound traffic represents a disproportionate share of the passing fleet, and exchange volumes shifted from U.S. waters toward transit-country EEZs after 2012 (Map~\ref{map:routes} and Figures~\ref{fig:45line}--\ref{fig:BW_discharge_graph}, \hyperref[app:A]{Appendix~A}). The D1 analysis therefore estimates IAS outcomes along the coastlines of countries exposed to these exchange events.
+
+A further complication is that exchange efficacy depends on environmental gradients. Exchange substantially reduces introduction risk when organisms face strong salinity or temperature shocks, but is less effective when gradients are weak; residual water and sediments in tanks are never fully eliminated \parencite{Gerhard2019}. The net ecological effect of exchange is therefore an empirical question.
+
+The transboundary externality depends not only on where vessels exchange but also on where the released organisms end up. Mid-ocean ballast discharge releases viable larvae, plankton, and invertebrates into the water column, where they drift with surface currents before potentially reaching coastal habitats \parencite{Carlton2017}. The Caribbean Current, Gulf Stream, and associated gyres can transport biological material hundreds of kilometers from the exchange location within weeks \parencite{Seebens2013,LezamaOchoa2022}. Whether a given coastal area is exposed to ballast-water organisms therefore depends on the oceanographic connectivity between exchange locations and that coastline---not simply on geographic proximity. Section~\ref{sec:d1_segments} exploits this physical transport mechanism to construct a Lagrangian measure of BWE exposure at transit-country coastlines.
+
+\begin{figure}[H]
+\begin{centering}
+\caption{BWE map in U.S. and transit countries\protect\label{fig:D1_map}}
+\par\end{centering}
+\centering{}\includegraphics[width=0.8\textwidth]{../Output/Figures/map_d1_2.png}
+\begin{flushleft}
+    {\footnotesize Note: Black dots show open-ocean ballast-water exchange (BWE) locations recorded by vessels bound for the United States, including events in international waters, U.S. coastal waters, and transit-country EEZs. U.S. ports are in red; transit-country ports in blue. Map depicts the D1 analysis period (2007--2015). Source: NBIC.}
+\end{flushleft}
+\end{figure}
+
+\subsection{Treatment-based compliance (D2)}
+
+Under D2, ballast water must meet biological concentration limits before discharge, which in practice requires installing a BWTS.\footnote{33 CFR \S\,151.2080; \url{https://www.law.cornell.edu/cfr/text/33/151.2080}.} Unlike exchange, treatment reduces biological pressure in the ballast stream itself, so that treated vessels discharge cleaner water at every subsequent port of call---generating potential positive ecological effects abroad.
+
+BWTS adoption was effectively absent in U.S. arrivals before 2015 and then increased steadily, as shown in Figure~\ref{fig:switcher_graph}. This timing creates a natural separation: 2007--2015 captures the exchange-dominant period, while 2015--2019 captures the transition to treatment. The International Maritime Organization (IMO) BWM Convention, which entered into force in September 2017, reinforced D2 incentives globally by tying BWTS installation to ships' certificate renewal schedules.\footnote{See IMO, ``Implementing the BWM Convention'': \url{https://www.imo.org/en/mediacentre/hottopics/pages/implementing-the-bwm-convention.aspx}.} As treatment replaces exchange, mid-ocean BWE volumes decline---raising the question of whether the transboundary externality documented in the exchange-dominant period persists into the treatment era (Section~\ref{sec:d2}).
+
+\begin{figure}[H]
+\begin{centering}
+\caption{Share of vessels with Ballast Water Treatment System (in \%, by type)\protect\label{fig:switcher_graph}}
+\par\end{centering}
+\centering{}\includegraphics[width=0.8\textwidth]{../Output/Figures/2_stat_desc.png}
+\begin{flushleft}
+    {\footnotesize Note: Share of vessels with an effectively used BWTS among all vessels entering U.S. ports, 2012--2023, by vessel type. Each vessel is counted from the date of first effective BWTS use or, for untreated vessels, from the date of its first observed trip. The series extends to 2023 (full NBIC data coverage) to show the complete adoption trajectory; the empirical analysis covers 2007--2019. Source: NBIC and LLI.}
+\end{flushleft}
+\end{figure}
+
+\section{Data}
+\label{sec:data}
+
+We combine four data sources. First, georeferenced occurrence records of introduced marine species from the Ocean Biodiversity Information System (OBIS), filtered using the World Register of Introduced Marine Species (WRiMS). Second, ship-level ballast-water management reports from the U.S. National Ballast Information Clearinghouse (NBIC), which collects and standardizes ballast-water management reporting forms submitted to the U.S. Coast Guard.\footnote{NBIC was established in 1997 pursuant to the National Invasive Species Act of 1996. The stated aims include quantifying amounts and origins of ballast water discharged in U.S. coastal systems and documenting whether ballast water underwent open-ocean exchange or alternative treatment. A potential concern is that vessels might strategically misreport exchange volumes to appear compliant. This concern is mitigated by the USCG enforcement architecture: USCG inspectors conduct regular boardings and can verify reported volumes against onboard ballast-water logs, tank gauges, and GPS-based position records. False reporting carries civil penalties of up to \$35{,}000 per day per violation (33 CFR \S\,151.2080), and deliberate falsification constitutes a criminal offense under 18 U.S.C. \S\,1001. The USCG's National Vessel Documentation Center cross-references NBIC reports with independent voyage data, making systematic falsification difficult to sustain undetected. We therefore treat the NBIC reports as an accurate record of the management method declared at the time of port entry.} Third, port-to-port movement records from Lloyd's List Intelligence (LLI), which we use to reconstruct global vessel trajectories and to identify BWTS-equipped ships. Fourth, monthly-mean ocean surface currents from the HYCOM GLBu0.08 reanalysis \parencite{Chassignet2007}, which we use to simulate the drift of organisms released during mid-ocean ballast-water exchange (Section~\ref{sec:d1_segments}).
+
+All spatial operations (buffers and spatial joins) are performed using geographic coordinates in a common reference system. Vessels are tracked across sources (NBIC and LLI) using unique vessel identifiers (IMO/MMSI). Port locations are harmonized across sources using standardized port names; ambiguous cases are resolved by manual inspection.
+
+\subsection{Dependent Variables}
+
+\medskip\noindent\textbf{Introduced marine species.}
+Our species outcomes are drawn from OBIS, filtered to species flagged as introduced in WRiMS. WRiMS is a thematic sub-register of the World Register of Marine Species (WoRMS) that records species introduced beyond their native range by human activities, excluding natural range expansions.\footnote{WRiMS is accessible through the WoRMS platform (\texttt{marinespecies.org/introduced}). OBIS records carrying the \texttt{wrims=TRUE} flag are retained; purely natural colonizations are excluded by construction.} WRiMS covers all introduced marine species, including but not limited to species confirmed as ecologically harmful. We follow the convention in the invasion ecology literature and refer to these species as IAS throughout, noting that our estimates capture changes in introduced-species occurrence broadly rather than ecological damage specifically. We download occurrence records from the OBIS GeoParquet archive on AWS S3, retaining all georeferenced records with the \texttt{wrims=TRUE} flag for marine and brackish species. This yields a global panel of introduced-species occurrences linked to WoRMS taxonomy, ensuring nomenclatural consistency across time and data providers. Like all global occurrence compilations, the data reflect a combination of ecological processes and observation effort: records are subject to geographic and temporal reporting heterogeneity. We therefore interpret estimates as relationships in observed occurrences rather than a complete census of introductions.
+
+We construct three outcomes that capture complementary dimensions of invasion pressure.\footnote{See \hyperref[app:B]{Appendix~B}, Table~\ref{tab:stat_desc}, for summary statistics.} \emph{Occurrence} is the total number of records of introduced species $s$ at port or segment $i$ in year $t$. It measures the stock of established introduced species---the cumulative footprint of past introductions. \emph{New arrivals} counts species detected for the first time at a location in a given year, capturing the flow of new introductions. \emph{Shannon diversity} $H'$ measures the diversity of the introduced species community, combining the number of species present with their relative abundances: a high $H'$ indicates that many species contribute equally, while a low $H'$ indicates dominance by a few species. Together, the three outcomes characterize changes in the size (occurrence), the rate of colonization (new arrivals), and the composition (Shannon) of the introduced species community. Because WRiMS records are subject to year-to-year volatility in survey coverage \parencite{GotelliColwell2001}, we apply a persistence filter to Shannon: only species observed at a location in at least two distinct years enter the computation, removing one-off detections that reflect sampling noise rather than ecological change (\hyperref[app:B]{Appendix~B}). The spatial assignment of these outcomes to units of analysis differs between the port-level and segment-level designs, as described below.
+
+
+\subsection{Port-level measures and estimation choice}
+
+To characterize the occurrence data, we assign each WRiMS record to its nearest port using a constrained nearest-neighbor rule: each record goes to the single closest port within a 30~km maximum distance threshold.\footnote{The 30~km threshold captures the near-port coastal environment most plausibly affected by ballast-water operations, while remaining narrow enough to preserve spatial variation across ports. Records beyond 30~km from any port are excluded.} This avoids the double-counting that would arise from overlapping circular buffers. The raw data contain multiple observation-locations per port---a single (port, species, year) combination can generate over ten rows from overlapping datasets or sampling locations within the buffer. We collapse to the (port, species, year) level, summing occurrence counts and averaging environmental controls, so that each species-port-year contributes exactly one observation. The occurrence distribution is highly right-skewed (median of 3 records per port-species-year, maximum 8{,}612) with massive overdispersion (variance-to-mean ratio of 1{,}986 for transit-country ports), confirming Poisson Pseudo-Maximum Likelihood (PPML) as the appropriate estimator \parencite{SantosSilva2006} (Figure~\ref{fig:occ_distribution}).
+
+\begin{figure}[H]
+  \centering
+  \caption{Distribution and Overdispersion of the Occurrence Outcome\protect\label{fig:occ_distribution}}
+  \includegraphics[width=0.95\textwidth]{../Output/Figures/3_occ_distribution.png}
+  \begin{flushleft}
+    {\footnotesize \emph{Notes:} Left panel: histogram of raw occurrence counts (x-axis on log scale) for the D1 estimation sample (2007--2015). Dashed vertical lines mark the subsample medians. Right panel: conditional variance against conditional mean of occurrence computed across species within each port-year cell (log-log scale). The fitted line shows the empirical slope; reference lines show slopes of 1 (Poisson) and 2 (negative binomial). D1 U.S.\ ports: variance-to-mean ratio = 1{,}296. D1 transit-country ports: 1{,}986.}
+  \end{flushleft}
+\end{figure}
+
+Environmental controls---sea surface temperature and bathymetry---are extracted from the OBIS occurrence records, which include pre-computed fields derived from satellite products and ocean reanalyses.\footnote{The OBIS bathymetry field inherits mixed sign conventions from contributing data providers: some report depth as negative values (oceanographic convention) and others as positive values. Since bathymetry enters the PPML in levels as a control variable and segment fixed effects absorb cross-location differences, this inconsistency does not affect the treatment coefficients.}
+
+\subsection{Segment-level measures: Lagrangian analysis at transit-country coastlines}
+
+For transit countries, the port-level approach is inadequate. BWE events occur mid-ocean---typically 200--400~km from shore---and organisms drift with surface currents before potentially reaching coastal habitats. Geographic proximity to a port is therefore a poor measure of coastal exposure. We construct both the treatment variable and the IAS outcome at the coastal-segment level. On the outcome side, we assign WRiMS occurrence records directly to segments using a nearest-segment spatial join (rather than the port-level nearest-neighbor rule). Records in the US EEZ are excluded to prevent contamination, and deep-ocean observations (bathymetry $> 200$~m) are filtered out. On the treatment side, we trace where organisms released during mid-ocean exchange are carried by ocean currents, using Lagrangian particle tracking, a well-established method in marine ecology for modeling larval dispersal, oil spill trajectories, and ballast-water transport \parencite{LezamaOchoa2022,DobrzyckaKrahel2024}. The NBIC tank-level data provide the coordinates, date, and volume of each BWE event, which we use as particle release points.
+
+We discretize the coastlines of 39 transit countries (Caribbean, Central American, and Pacific) into 25~km arc segments, each buffered 100~km seaward and clipped to the country's Exclusive Economic Zone. This produces approximately 2,400 coastal segments. For each BWE event $e$, we release 100 virtual particles at the recorded exchange coordinates with small spatial perturbations ($\pm 0.1$ degrees) and advect them for 60 days using monthly-mean surface currents from the HYCOM GLBu0.08 ocean reanalysis \parencite{Chassignet2007}. The advection follows a forward-Euler scheme with 6-hour timesteps and stochastic sub-grid diffusion ($K_h = 50$~m$^2$/s) to capture turbulent dispersion \parencite{LezamaOchoa2022}. Each particle's final position is assigned to its nearest coastal segment.
+
+Three parameter choices deserve discussion. First, the 100 particles per event is a computational simplification of a much larger biological reality. A typical bulk carrier discharges 30{,}000--50{,}000~m$^3$ of ballast water containing on the order of 1{,}000 viable zooplankton per m$^3$ \parencite{Bradie2018}, implying tens of millions of organisms per discharge. After exchange removes 80--95\% of original organisms, each exchange event still releases on the order of 1.5 to 10 million residual organisms into the water column. We simulate 100 particles per exchange event (GPS coordinate). This implies a survival-to-arrival rate of roughly 1 in 15{,}000 to 1 in 100{,}000---meaning we assume that only 0.001--0.007\% of released organisms survive the full drift and reach a coastal segment. For context, marine larval mortality rates are typically 90--99\% over a few weeks, as most larvae are consumed by predators or starve. A 0.001\% survival rate over 60 days of open-ocean drift is biologically plausible and extremely conservative. The resulting treatment variable should therefore be understood as a lower bound of the actual biological exposure. Second, the 60-day advection horizon is calibrated to the survival biology of ballast-water organisms. Ballast water carries a wide range of taxa---bacteria, phytoplankton, zooplankton, invertebrate larvae, and resting stages---of which planktonic larvae are among the most sensitive to drift duration. Most marine invertebrate larvae remain planktonic for 2--4 weeks, with planktotrophic species surviving up to two months \parencite{Shanks2009}. More resistant forms, such as dinoflagellate cysts and diatom resting spores, can remain viable for years in ballast-tank sediments \parencite{Hallegraeff1992}. A 60-day horizon therefore captures the drift window for the majority of viable organisms, while remaining conservative relative to the most resilient taxa. At Caribbean Current speeds of 0.3--0.5~m/s \parencite{Richardson2005}, 60 days covers 1{,}500--2{,}600~km, sufficient to traverse most of the Caribbean basin. A sensitivity analysis extending the horizon to 90 days yields virtually identical results (\hyperref[app:C]{Appendix~C}). Third, the sub-grid diffusion coefficient $K_h = 50$~m$^2$/s is at the upper end of values used in Lagrangian ballast-water studies (10~m$^2$/s in \citealp{LezamaOchoa2022} and \citealp{DobrzyckaKrahel2024}), but consistent with the Okubo scaling law at the 25--100~km resolution of our coastal segments \parencite{Okubo1971,Poje2014}. The higher diffusion spreads particles more broadly across segments, making the treatment variable noisier and biasing estimates toward zero; our specification is therefore conservative with respect to this parameter.
+
+The treatment variable for segment $i$ in year $t$ is the drift-weighted BWE volume:
+\begin{equation}
+BWE^{drift}_{it} = \sum_{e \in \mathcal{E}_t} w_{ei} \times \text{Volume}_e,
+\label{eq:bwe_drift}
+\end{equation}
+where $w_{ei}$ is the fraction of particles from event $e$ that reach segment $i$, $\text{Volume}_e$ is the exchanged volume in metric tons, and $\mathcal{E}_t$ is the set of BWE events in year $t$. The variable is expressed in thousands of metric tons in the estimation tables. As a validation, we compare the Lagrangian treatment to a naive distance-based alternative that sums BWE volumes within a 300~km radius of each segment centroid, ignoring ocean currents. The naive measure produces insignificant estimates, supporting the current-based assignment (\hyperref[app:C]{Appendix~C}).
+
+\medskip\noindent\textbf{Monitoring effort and the detection problem.}
+WRiMS occurrence records are available only where marine biologists have surveyed. A coastal segment with zero IAS records could reflect genuine absence of invasive species or simply the absence of monitoring. To distinguish these cases, we download the full OBIS database for the study region---3.75 million georeferenced marine and brackish species records (not limited to WRiMS introduced species)---and assign them to segments using the same spatial procedure. For each segment-year, we compute $n^{native}_{it}$, the count of non-invasive (non-WRiMS) species records. A segment with $n^{native}_{it} > 0$ is monitored: scientists surveyed there and recorded native species, so the absence of WRiMS records is informative. A segment with $n^{native}_{it} = 0$ is unmonitored and excluded from the estimation sample. This procedure yields a panel of monitored segment-years, with genuine ecological zeros for segments where monitoring detected no invasive species. The variable $\log(n^{native}_{it})$ is also available as an explicit monitoring-intensity control; its role in the estimation is discussed in Section~\ref{sec:d1_segments}.
+
+\section{Exchange-Based Compliance and Transit-Country Coastlines}
+\label{sec:d1}
+
+\subsection{Empirical strategy}
+\label{sec:d1_segments}
+
+Under exchange-based compliance, U.S.-bound vessels replace coastal ballast with open-ocean water mid-ocean before entering U.S.\ waters. While exchange is designed to protect the destination port, it necessarily releases organisms along the vessel's approach route. These organisms drift with surface currents and may reach the coastlines of transit countries---Caribbean and Pacific nations along U.S.\ shipping corridors. We estimate whether this mid-ocean discharge generates a transboundary ecological externality.
+
+We discretize transit-country coastlines into 25~km segments and use Lagrangian particle tracking to construct a drift-weighted BWE treatment variable at each segment (Section~\ref{sec:data}). We then estimate the following PPML at the segment-year level over 2007--2015:\footnote{We stop in 2015 because BWTS adoption begins thereafter (Figure~\ref{fig:switcher_graph}), making it difficult to isolate the exchange channel. We begin in 2007 to avoid left-censoring artifacts in early OBIS years.}
+\begin{equation}
+\text{IAS}_{sit} = \exp\!\Big(\beta_{1}\big(\text{Post2012}_{t}\times BWE^{drift}_{it}\big) + \beta_{2}\, BWE^{drift}_{it} + Z_{it}'\gamma + f_{i} + f_{t} + f_{s}\Big)\cdot \eta_{sit},
+\label{eq:d1_seg}
+\end{equation}
+where $i$ indexes coastal segments, $t$ indexes years, and $s$ indexes species (for the occurrence specification; Shannon diversity and new arrivals are estimated at the segment-year level without $f_s$). The outcome $\text{IAS}_{sit}$ is the count of WRiMS invasive species records within segment $i$ in year $t$. The treatment $BWE^{drift}_{it}$ is the Lagrangian drift-weighted BWE volume (Equation~\ref{eq:bwe_drift}), which captures the amount of ballast-water organisms that ocean currents deliver to each segment. Segment fixed effects absorb time-invariant heterogeneity in coastal ecology, monitoring infrastructure, and geographic exposure to shipping lanes. Year fixed effects absorb common annual shocks.
+
+\medskip\noindent\textbf{Identification.}
+The coefficient $\beta_1$ identifies the post-2012 change in the relationship between drift-weighted BWE and introduced-species occurrence, exploiting within-segment temporal variation. The identifying assumption is that, absent the 2012 policy, the within-segment BWE--occurrence association would have remained stable over time.
+
+The segment design offers a key identification advantage. Ballast-water exchange is the only maritime externality discharged mid-ocean; hull fouling, cargo organisms, and port-related pollution all concentrate at ports. Coastal segments far from any port but downstream of BWE exchange zones---``no-port segments''---receive drift-weighted BWE exposure without these confounding port-level externalities. We exploit this by estimating Equation~\ref{eq:d1_seg} separately on segments with and without ports within 30~km, and by interacting the treatment with a port-presence indicator in the full sample (\hyperref[app:C]{Appendix~C}, Table~\ref{tab:D1_segment_noport}).
+
+We assess parallel trends using event-study specifications that replace $Post2012$ with year-specific interactions, using 2011 as the reference year.
+
+A potential concern is that monitoring effort may change differentially at segments exposed to more BWE drift. Segment fixed effects absorb persistent differences in monitoring infrastructure across locations, and year fixed effects absorb common annual changes in survey coverage. A falsification test confirms that BWE drift does not predict monitoring intensity ($p = 0.431$), alleviating concerns about differential monitoring trends at treated segments. As additional robustness, including $\log(n^{native}_{it})$ as an explicit monitoring-intensity control does not change the Shannon result (Table~\ref{tab:D1_monitoring}, \hyperref[app:C]{Appendix~C}).
+
+\subsection{Results}
+Table~\ref{tab:D1_segment} reports PPML estimates of Equation~\ref{eq:d1_seg} across three outcomes. The coefficient on $Post2012 \times BWE^{drift}$ is positive but statistically insignificant for occurrence (Column~1) and new arrivals (Column~2). Shannon diversity (Column~3) stands out. Segments receiving more current-carried BWE experience increased introduced-species diversity after 2012, with a positive and statistically significant coefficient (pairs cluster bootstrap $p = 0.002$). At the mean drift-weighted BWE of 11.5 thousand MT, the implied post-2012 increase in expected Shannon diversity is $\exp(0.0082 \times 11.5) - 1 \approx 9.9$\%, or about 0.09 units relative to a sample mean of 0.92.\footnote{This mean is computed on the estimation sample after singleton removal. The raw-sample mean in Table~\ref{tab:stat_desc} (0.89) differs slightly because it includes observations that are dropped as singletons during estimation.} Because Shannon diversity is computed from WRiMS record counts rather than true ecological abundances, changes in taxonomic coverage or survey composition could mechanically shift the index. Two safeguards mitigate this concern: the persistence filter (restricting to species detected in at least two years) removes one-off dataset additions, and the falsification test confirms that BWE drift does not predict monitoring intensity at treated segments (see above). Occurrence and new arrivals do not change significantly, but community composition shifts toward greater evenness at exposed coastlines.
+
+\begin{table}[H]
+  \centering
+  \caption{Effect of D1 on Invasive Species at Transit-Country Coastlines}
+  \label{tab:D1_segment}
+  \input{../Output/Tables/5_tab_segment_D1}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} PPML (Poisson PML). Treatment: $Post2012 \times BWE^{drift}$ (thousands MT, Lagrangian drift-weighted). Column~(1): occurrence (segment-species-year level) with segment, year, and species FE. Columns~(2)--(3): new arrivals and Shannon diversity (segment-year level) with segment and year FE. Controls: BWE$^{drift}$ level, sea surface temperature. Standard errors clustered at the country level. Pairs cluster bootstrap $p$-values in brackets (999 reps, Columns~1 and~3). Singleton observations dropped \parencite{Correia2015}. Time period: 2007--2015. \sym{*} \(p<0.10\), \sym{**} \(p<0.05\), \sym{***} \(p<0.01\).
+  \end{minipage}
+\end{table}
+
+The event study (Figure~\ref{fig:es_segment}) confirms no pre-existing trend in the BWE--IAS relationship at transit-country segments. The left panel shows new arrivals: pre-2012 coefficients are flat, with no discrete break after 2012, consistent with the null coefficient in Column~2. The right panel shows Shannon diversity: the coefficients increase after 2012, consistent with BWE drift reshaping invasive community composition. Interacting the treatment with a port-presence indicator reveals that the effect differs by segment type; details are in \hyperref[app:C]{Appendix~C} (Table~\ref{tab:D1_segment_noport}).
+
+\begin{figure}[H]
+  \centering
+  \caption{Event Study: Transit-Country Coastlines --- New Arrivals and Shannon Diversity\protect\label{fig:es_segment}}
+  \includegraphics[width=0.95\textwidth]{../Output/Figures/5_es_segment.png}
+  \begin{flushleft}
+    {\footnotesize Note: PPML event-study estimates of $\mathbbm{1}\{t = \tau\} \times BWE^{drift}$, 2007--2015, with 2011 as the reference year. Left: new arrivals (segment-year, segment + year FE). Right: Shannon diversity H$'$ (segment-year, segment + year FE, persistence-filtered). Controls: BWE$^{drift}$ level, SST. 95\% confidence intervals, clustered at the country level.}
+  \end{flushleft}
+\end{figure}
+
+The Shannon diversity result in Table~\ref{tab:D1_segment} (Column~3) warrants further investigation. Shannon diversity is a function of two components: species richness (the number of distinct species) and evenness (how equally abundance is distributed). Table~\ref{tab:D1_composition} estimates each component separately. The richness coefficient is small and insignificant (bootstrap $p = 0.378$)---BWE drift does not increase the number of invasive species at transit-country segments. Since richness is unchanged while Shannon diversity increases significantly (bootstrap $p = 0.002$), the Shannon increase is arithmetically attributable to greater evenness: since evenness $J \equiv H'/\ln(S)$ where $S$ is species richness, a rise in $H'$ with flat $S$ implies rising $J$. Direct estimation of evenness confirms this direction: the coefficient is positive and significant with analytical standard errors (Column~2). Bootstrap inference for evenness is limited by the small number of country clusters (11) in the subsample where evenness is defined (segments with richness $\geq 2$); the bootstrap $p$-value is 0.212. The arithmetic decomposition from the well-identified Shannon and richness results does not depend on this direct test.
+
+\begin{table}[H]
+  \centering
+  \caption{D1 Community Composition at Transit-Country Coastlines}
+  \label{tab:D1_composition}
+  \input{../Output/Tables/5b_tab_composition_D1}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} PPML (Poisson PML). Segment-year level. Column~(1): richness = count of distinct invasive species per segment-year. Column~(2): evenness = Shannon H$'$ / ln(richness), measuring how equally abundance is distributed (1 = perfectly even). Controls: BWE$^{drift}$ level, sea surface temperature. Segment and year FE. Standard errors clustered at the country level. Pairs cluster bootstrap $p$-values in brackets (999 reps). Singleton observations dropped \parencite{Correia2015}. Time period: 2007--2015. \sym{*} \(p<0.10\), \sym{**} \(p<0.05\), \sym{***} \(p<0.01\).
+  \end{minipage}
+\end{table}
+
+The evenness event study (Figure~\ref{fig:es_evenness}) confirms the compositional shift. Pre-2012 coefficients are flat; after 2012, evenness increases at segments receiving more BWE drift.
+
+\begin{figure}[H]
+  \centering
+  \caption{Event Study: Evenness at Transit-Country Coastlines\protect\label{fig:es_evenness}}
+  \includegraphics[width=0.7\textwidth]{../Output/Figures/5b_es_evenness.png}
+  \begin{flushleft}
+    {\footnotesize Note: PPML event-study estimates of $\mathbbm{1}\{t = \tau\} \times BWE^{drift}$ on evenness (Shannon H$'$ / ln(richness)) at coastal segments, 2007--2015, with 2011 as the reference year. Segment and year FE. Controls: BWE$^{drift}$ level, SST. 95\% confidence intervals, clustered at the country level.}
+  \end{flushleft}
+\end{figure}
+
+Since Shannon diversity is computed exclusively from WRiMS-listed invasive species, the evenness increase reflects a shift in the relative abundances of \emph{existing} invasive species at treated segments, not an influx of new pelagic organisms into the index. Mid-ocean exchange is known to be imperfect: residual water and sediments in ballast tanks retain 5--20\% of original organisms, including viable coastal species loaded at the vessel's departure port \parencite{Gerhard2019}. When these residual organisms---which include WRiMS-listed invasives from origin-port ecosystems---reach transit-country coastlines, they can alter the relative abundances of the established invasive community if their species composition differs from the locally dominant assemblage. The specific ecological pathways through which this compositional shift occurs---whether through direct redistribution of origin-port invasives, indirect competitive interactions with native or established species, or differential environmental responses---cannot be fully resolved with occurrence-count data and represent an important avenue for future ecological research.
+
+The Lagrangian treatment assignment is assessed by comparing it to a naive distance-based measure. When $BWE^{drift}$ is replaced with the simple sum of BWE volumes within a 300~km radius of each segment's centroid (ignoring ocean currents), the occurrence coefficient drops to near zero (Table~\ref{tab:D1_lagrangian_vs_naive}, \hyperref[app:C]{Appendix~C}), suggesting that ocean-current transport, not mere proximity, captures the relevant exposure channel. A leave-one-country-out diagnostic confirms that no single country drives the Shannon diversity result (Table~\ref{tab:D1_loo_segment_shannon}, \hyperref[app:C]{Appendix~C}). Extending the particle advection horizon from 60 to 90 days yields a virtually identical Shannon coefficient, confirming that the result is not sensitive to this parameter choice (Table~\ref{tab:D1_sensitivity}, \hyperref[app:C]{Appendix~C}).
+
+\section{Persistence and the Transition to Treatment}
+\label{sec:d2}
+
+The preceding section established that exchange-based compliance shifts ecological pressure to transit-country coastlines over 2007--2015. A natural question is whether this externality persists as the fleet transitions from exchange to treatment. Beginning in 2015, U.S.-bound vessels increasingly adopted BWTS, reducing mid-ocean exchange volumes (Figure~\ref{fig:switcher_graph}). If treatment replaces exchange, the volume of current-carried organisms should decline, potentially attenuating the ecological disruption documented above.
+
+We test this by extending the Lagrangian analysis to 2007--2019, using the same specification (Equation~\ref{eq:d1_seg}), the same segments, and the same treatment variable ($Post2012 \times BWE^{drift}$). The extended sample adds four years (2016--2019) during which BWTS adoption accelerated. The identifying variation now includes both the initial increase in regulated exchange after 2012 and the subsequent decline in exchange volumes as vessels switch to treatment.
+
+\subsection{Results}
+
+Table~\ref{tab:D1_unified} reports PPML estimates over the extended 2007--2019 period. The Shannon diversity coefficient remains positive and statistically significant. The pooled coefficient is smaller than in the 2007--2015 baseline (Table~\ref{tab:D1_segment}), reflecting the inclusion of post-2015 years during which BWE volumes decline as vessels adopt treatment. The event study below reveals the temporal structure behind this attenuation. Occurrence and new arrivals are insignificant, consistent with the baseline results.
+
+\begin{table}[H]
+  \centering
+  \caption{Effect of Exchange on Introduced Species at Transit-Country Coastlines (2007--2019)}
+  \label{tab:D1_unified}
+  \input{../Output/Tables/9_tab_unified_D1}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} PPML (Poisson PML). Treatment: $Post2012 \times BWE^{drift}$ (thousands MT, Lagrangian drift-weighted). Column~(1): occurrence (segment-species-year level) with segment, year, and species FE. Columns~(2)--(3): new arrivals and Shannon diversity (segment-year level) with segment and year FE. Shannon uses a persistence filter (species observed in $\geq 2$ years). Controls: BWE$^{drift}$ level, sea surface temperature. Standard errors clustered at the country level. Singleton observations dropped \parencite{Correia2015}. Time period: 2007--2019. \sym{*} \(p<0.10\), \sym{**} \(p<0.05\), \sym{***} \(p<0.01\).
+  \end{minipage}
+\end{table}
+
+The event study (Figure~\ref{fig:es_unified}) reveals the temporal dynamics. The left panel shows new arrivals: pre-2012 coefficients are flat, followed by a gradual increase that peaks in 2016--2018 before attenuating in 2019---suggestive of a transient wave of new introductions at exposed segments. The right panel shows Shannon diversity: coefficients are flat before 2012 and then significantly positive in every year from 2012 through 2018. The effect is sustained throughout the period, with no evidence of reversal despite the acceleration of BWTS adoption after 2015. The ecological disruption created by exchange-based compliance persists into the treatment era, suggesting that the transition from exchange to treatment has not yet reduced the externality at transit-country coastlines.
+
+\begin{figure}[H]
+  \centering
+  \caption{Event Study: Transit-Country Coastlines (2007--2019)\protect\label{fig:es_unified}}
+  \includegraphics[width=0.95\textwidth]{../Output/Figures/9_es_unified.png}
+  \begin{flushleft}
+    {\footnotesize Note: PPML event-study estimates of $\mathbbm{1}\{t = \tau\} \times BWE^{drift}$, 2007--2019, with 2011 as the reference year. Left: new arrivals (segment-year, segment + year FE). Right: Shannon diversity H$'$ (segment-year, segment + year FE, persistence-filtered). Controls: BWE$^{drift}$ level, SST. 95\% confidence intervals, clustered at the country level. Red line: 2012 regulation. Green line: beginning of BWTS adoption (2015).}
+  \end{flushleft}
+\end{figure}
+
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+A large trading nation such as the United States bears a particular ecological responsibility. Its trade policy can shape biological outcomes along the shipping corridors it anchors. We study this responsibility by analyzing the transboundary ecological consequences of the U.S. Ballast Water Management Act (2012) at transit-country coastlines.
+
+Mid-ocean exchange of ballast water---the dominant compliance margin after 2012---shifts ecological pressure to transit countries. Using Lagrangian particle tracking through HYCOM ocean currents, we find that coastal segments receiving more current-carried ballast-water organisms experience a statistically significant increase in introduced-species diversity after 2012 (Table~\ref{tab:D1_segment}), driven by increased evenness of community composition rather than new species introductions (Table~\ref{tab:D1_composition}). Extending the analysis through 2019 shows that this externality persists even as the fleet transitions from exchange to treatment (Table~\ref{tab:D1_unified}), with the Shannon effect sustained across seven post-regulation years (Figure~\ref{fig:es_unified}).
+
+Several caveats deserve attention. First, the transboundary externality finding rests primarily on Shannon diversity; occurrence and new arrivals are insignificant in the main specification, though the extended event study shows a suggestive pattern of increasing new arrivals at treated segments. Since we test three outcomes per specification, the probability of obtaining at least one significant result by chance is nontrivial, although the three outcomes capture conceptually distinct dimensions of invasion pressure (stock, flow, and composition) rather than repeated tests of the same hypothesis. The Shannon bootstrap $p$-value of 0.002 survives a Bonferroni correction for three tests (adjusted threshold $0.05/3 = 0.017$). Second, our ecological outcomes measure the count of introduced species but do not capture their impact on native biota or the economic damages they cause. Targeted field studies at transit-country coastlines with high BWE drift exposure---combining species-level abundance surveys with environmental DNA sampling---could detect ecological changes that occurrence-count databases cannot resolve, and would complement the large-scale patterns documented here. Third, the Lagrangian treatment assignment relies on a monthly ocean-current climatology; daily current variability may affect the precision of the drift-weighted treatment variable.
+
+Higher evenness of introduced species communities may alter trophic dynamics and reduce the resilience of coastal ecosystems to future disturbances, with implications for fisheries, aquaculture, and coastal tourism in transit countries. More broadly, the combination of oceanographic particle simulation with econometric methods to measure transboundary ecological incidence opens a research agenda on the spatial externalities of environmental regulation in the maritime sector.
+
+\medskip
+\noindent\textbf{Declaration of Generative AI and AI-assisted technologies in the writing process}
+
+\smallskip
+\noindent During the preparation of this work the authors used Claude (Anthropic) to assist with code development, data pipeline automation, and copy-editing of the manuscript. All analytical decisions, econometric specifications, interpretation of results, and scientific conclusions were made by the authors. The authors reviewed and edited all AI-assisted output and take full responsibility for the content of the publication.
+
+\printbibliography
+
+
+\section*{Appendix A: Routes, Maritime Connectivity, and D1 Externalities}\label{app:A}
+
+We reconstruct global ship trajectories using the Searoutes routing algorithm applied to LLI vessel movements (2006--2021), yielding a network of over 4,300 ports.
+
+\begin{figure}[H]
+\captionsetup{name=Map}%
+    \resizebox{15cm}{!}{\includegraphics{../Output/Appendix/maritime_routes_connection.png}}
+    \centering
+    \caption{Maritime routes through transit-country EEZs}
+    \label{map:routes}
+\begin{flushleft}
+    {\footnotesize Note: Maritime routes passing through EEZs of transit countries, generated using the Searoutes algorithm. Projection: EPSG:5070 (NAD83/Albers Equal Area Conic).}
+\end{flushleft}
+\end{figure}
+
+Figure~\ref{fig:45line} compares U.S.-bound traffic intensity within each transit-country EEZ to domestic port-call activity. For several EEZs, U.S.-bound traffic represents a disproportionate share of the passing fleet, motivating the transboundary externality channel.
+
+\begin{figure}[H]
+\begin{centering}
+\caption{Exposure to U.S.-bound traffic in transit-country EEZs\protect\label{fig:45line}}
+\par\end{centering}
+\centering{}\includegraphics[width=0.9\textwidth]{../Output/Appendix/scatter_plot_shipping_deadweight.png}
+\begin{flushleft}
+    {\footnotesize Note: Each point = ratio of U.S.-bound DWT passing through a country's EEZ to total DWT calling at domestic ports (log scale), averaged 2006--2012. Distances from CEPII gravity database.}
+\end{flushleft}
+\end{figure}
+
+Figure~\ref{fig:BW_discharge_graph} shows that exchange volumes decreased in U.S. waters after 2012 while increasing in several transit-country EEZs (Cuba, Mexico, Cayman Islands), consistent with relocation of exchange activity toward transit-country waters.
+
+\begin{figure}[H]
+\begin{centering}
+\caption{Ballast Water Exchanges in Mid-Ocean by EEZ\protect\label{fig:BW_discharge_graph}}
+\par\end{centering}
+\centering{}\includegraphics[width=0.8\textwidth]{../Output/Appendix/2_D1_ballast_water_exchange_by_zone.png}
+\begin{flushleft}
+    {\footnotesize Note: Sum of reported mid-ocean exchange volumes (tankers, bulkers, container ships, general cargo) within each EEZ boundary.}
+\end{flushleft}
+\end{figure}
+
+
+\section*{Appendix B: Descriptive Statistics and Sample Diagnostics}\label{app:B}
+
+\medskip\noindent\textbf{Outcome definitions: Shannon diversity and new arrivals.}
+We estimate all three outcomes in every specification. Shannon diversity and its decomposition into richness and evenness are the primary results.
+
+The \emph{Shannon diversity index} $H'$ is defined as
+\begin{equation*}
+H'_{it} = -\sum_s p_{s,it} \ln(p_{s,it}),
+\end{equation*}
+where $p_{s,it}$ is the relative abundance of introduced species $s$ among all introduced species recorded at port $i$ in year $t$ \parencite{Shannon1948}. A high $H'$ indicates that many species contribute equally to the established community; a low $H'$ indicates dominance by a few species. As a community-level measure, $H'$ captures ecological restructuring that occurrence alone cannot detect. Because WRiMS records are subject to observation-driven volatility---a dataset added in a single year can generate dozens of new species records that disappear when the dataset is not updated---we apply a persistence filter to $H'$: only species observed at a port in at least two distinct years are included in the computation. This removes one-off detections from the diversity calculation, ensuring that $H'$ reflects the composition of established communities rather than sampling noise \parencite{Magurran2004,GotelliColwell2001}.
+
+The \emph{new arrivals} variable counts species detected for the first time at a port in a given year, aggregated to the port-year level. This captures the flow of new introductions: a policy that intercepts organisms in transit should reduce first detections, while a policy that displaces organisms should increase them. The count of first detections per port-year is inherently volatile because it captures the tail of the detection distribution. Year and port fixed effects absorb common trends and port-level monitoring heterogeneity, and, where available, survey effort controls adjust for time-varying observation intensity.
+
+\medskip\noindent\textbf{Summary statistics and sample diagnostics.}
+Table~\ref{tab:stat_desc} reports summary statistics. D1 transit-country samples cover 2007--2015, with segment-level data for the Lagrangian analysis. The extended analysis (Section~\ref{sec:d2}) covers the same segments over 2007--2019. Singleton observations are dropped prior to estimation \parencite{Correia2015}; singleton-adjusted estimation samples are reported in each table.
+
+\begin{table}[H]
+  \centering
+  \caption{Descriptive Statistics}
+  \label{tab:stat_desc}
+  \footnotesize
+  \input{../Output/Appendix/6_stat_desc_all}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} Occurrence is at the port-year-species level; New Arrivals and Shannon~H$'$ at the port-year level. Treatment and control statistics are computed at the port-year level. Zeros~(\%) = share of non-missing observations equal to zero. Miss.~(\%) = share of missing values. D1 samples cover 2007--2015; extended analysis covers 2007--2019.
+  \end{minipage}
+\end{table}
+
+\section*{Appendix C: Robustness Tables and Figures}\label{app:C}
+
+Table~\ref{tab:D1_lagrangian_vs_naive} compares the Lagrangian drift-weighted treatment with a naive distance-based measure. The naive specification sums BWE volumes within a 300~km radius of each segment's centroid, ignoring ocean currents. The Lagrangian coefficient is an order of magnitude larger than the naive coefficient, and the naive measure is indistinguishable from zero. This supports the current-based treatment assignment as the relevant exposure channel.
+
+\begin{table}[H]
+  \centering
+  \caption{Lagrangian vs.\ Naive Treatment Assignment}
+  \label{tab:D1_lagrangian_vs_naive}
+  \input{../Output/Appendix/7_tab_lagrangian_vs_naive}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} PPML at segment-year level. Column~(1): treatment = Lagrangian drift-weighted BWE (thousands MT). Column~(2): treatment = sum of BWE volumes within 300~km of segment centroid (thousands MT, ignoring ocean currents). Segment and year FE. Standard errors clustered at the country level. Time period: 2007--2015. \sym{*} \(p<0.10\), \sym{**} \(p<0.05\), \sym{***} \(p<0.01\).
+  \end{minipage}
+\end{table}
+
+Tables~\ref{tab:D1_loo_segment} and~\ref{tab:D1_loo_segment_shannon} report leave-one-country-out diagnostics for the segment occurrence and Shannon specifications. The occurrence coefficient remains positive when dropping most countries, though some exclusions (e.g., Puerto Rico, Colombia) produce sign changes, reflecting the limited statistical power of this specification. The Shannon coefficient is stable across all exclusions, confirming that the headline diversity result is not driven by any single country.
+
+\begin{table}[H]
+  \centering
+  \caption{Leave-One-Country-Out: D1 Segment Occurrence}
+  \label{tab:D1_loo_segment}
+  \input{../Output/Appendix/7_tab_loo_segment}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} Each row drops one country and re-estimates the segment PPML (occurrence). Treatment: $Post2012 \times BWE^{drift}$ (thousands MT). Segment, year, and species FE. Controls: BWE$^{drift}$ level, SST. Standard errors clustered at the country level. Time period: 2007--2015. \sym{*} \(p<0.10\), \sym{**} \(p<0.05\), \sym{***} \(p<0.01\).
+  \end{minipage}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Leave-One-Country-Out: D1 Segment Shannon Diversity}
+  \label{tab:D1_loo_segment_shannon}
+  \input{../Output/Appendix/7_tab_loo_segment_shannon}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} Each row drops one country and re-estimates the segment PPML (Shannon diversity). Treatment: $Post2012 \times BWE^{drift}$ (thousands MT). Segment and year FE. Controls: BWE$^{drift}$ level, SST. Standard errors clustered at the country level. Time period: 2007--2015. \sym{*} \(p<0.10\), \sym{**} \(p<0.05\), \sym{***} \(p<0.01\).
+  \end{minipage}
+\end{table}
+
+Table~\ref{tab:D1_segment_noport} decomposes the effect by port presence. Column~(1) interacts the treatment with a port indicator: the base coefficient captures the effect at segments without ports, while the interaction captures the differential effect at port segments. Column~(2) restricts the sample to no-port segments only. The no-port subsample is small (146 observations), so the coefficient is imprecisely estimated.
+
+\begin{table}[H]
+  \centering
+  \caption{D1 Segment Robustness: Interaction and No-Port Subsample}
+  \label{tab:D1_segment_noport}
+  \input{../Output/Appendix/7_tab_segment_noport}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} PPML (Poisson PML). Occurrence (segment-species-year). Column~(1): full sample with treatment $\times$ port interaction --- the base coefficient captures the effect at no-port segments, the interaction captures the additional effect at port segments. Column~(2): no-port subsample (segments without any port within 30~km). Segment, year, and species FE. Controls: BWE$^{drift}$ level, SST. SE clustered at country level. Time period: 2007--2015. \sym{*} \(p<0.10\), \sym{**} \(p<0.05\), \sym{***} \(p<0.01\).
+  \end{minipage}
+\end{table}
+
+Table~\ref{tab:D1_monitoring} verifies that the Shannon diversity result is robust to including an explicit monitoring-intensity control. Column~(1) reproduces the baseline specification. Column~(2) adds $\log(n^{native}_{it})$---the log count of non-WRiMS OBIS records at each segment-year---as a direct control for survey effort.
+
+\begin{table}[H]
+  \centering
+  \caption{D1 Segment Shannon: Monitoring-Control Robustness}
+  \label{tab:D1_monitoring}
+  \input{../Output/Appendix/7_tab_monitoring_control}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} PPML (Poisson PML). Shannon diversity (segment-year level). Column~(1): baseline with BWE$^{drift}$ level and SST. Column~(2): adds $\log(n^{native}_{it})$, the log count of non-WRiMS marine and brackish species records from OBIS, as a monitoring-intensity control. Segment and year FE. SE clustered at country level. Time period: 2007--2015. \sym{*} \(p<0.10\), \sym{**} \(p<0.05\), \sym{***} \(p<0.01\).
+  \end{minipage}
+\end{table}
+
+Table~\ref{tab:D1_sensitivity} tests the sensitivity of the Lagrangian treatment to the advection horizon. The baseline specification uses a 60-day particle drift. Extending the advection to 90 days---allowing organisms more time to reach coastal habitats via ocean currents---yields a virtually identical Shannon coefficient (0.0083 vs 0.0082), confirming that the result does not depend on the specific parameterization of the particle simulation.
+
+\begin{table}[H]
+  \centering
+  \caption{Lagrangian Sensitivity: Advection Horizon}
+  \label{tab:D1_sensitivity}
+  \input{../Output/Appendix/7_tab_lagrangian_sensitivity}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} PPML (Poisson PML). Baseline: 60-day Lagrangian particle advection with $K_h = 50$~m$^2$/s diffusion. Alternative: 90-day advection (same diffusion). Shannon diversity at segment-year level, occurrence at segment-species-year level. Segment, year, and species FE (occurrence) or segment and year FE (Shannon). Controls: BWE$^{drift}$ level, SST. SE clustered at country level. Time period: 2007--2015. \sym{*} \(p<0.10\), \sym{**} \(p<0.05\), \sym{***} \(p<0.01\).
+  \end{minipage}
+\end{table}
+
+
+\end{document}
