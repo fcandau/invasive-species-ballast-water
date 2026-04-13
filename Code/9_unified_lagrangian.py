@@ -11,9 +11,9 @@ a natural "reversal test" within the same Lagrangian framework.
 
 Does NOT modify any existing scripts or output files:
 - Uses its own particle cache: particle_finals_2007_2019.npz
-- Uses extended OBIS data: obis_all_caribbean.csv (from 9_extended_obis_download.R)
+- Uses OBIS data: obis_all_caribbean.csv (from 0_b_obis_all.R, covers 2007-2019)
 - Uses existing coastal segments: coastal_segments.gpkg (25km, unchanged)
-- Produces its own output files: 9_tab_*, 9_fig_*
+- Produces its own output files: tab_D1_unified.tex, fig_es_unified.png
 
 Inputs:
   Data/Raw/nbic_tank_level_ballast.csv    — BWE events (2007-2019)
@@ -88,23 +88,46 @@ ES_YEARS = [yr for yr in range(YEAR_MIN, YEAR_MAX + 1) if yr != REF_YEAR]
 
 
 def load_bwe_events():
-    """Load BWE events from NBIC for 2007-2019."""
+    """Load BWE events from NBIC for 2007-2019.
+
+    Filtering matches 4_particle_tracking.py exactly so that event indices
+    are compatible with the 2007-2015 particle cache.
+    """
     print("Loading BWE events (2007-2019)...")
     tank = pd.read_csv(RAW / "nbic_tank_level_ballast.csv", low_memory=False,
-                       usecols=["BWE_Lat", "BWE_Lon", "BWE_MT", "Arrival_Date", "Arrival_Country"])
-    tank = tank[tank["Arrival_Country"] == "US"]  # US-bound vessels only (matches 4_particle_tracking.py)
-    tank = tank.rename(columns={"BWE_Lat": "lat", "BWE_Lon": "lon", "BWE_MT": "mt"})
-    tank["year"] = pd.to_numeric(tank["Arrival_Date"].str[:4], errors="coerce")
-    tank = tank.dropna(subset=["lat", "lon", "year", "mt"])
-    tank = tank[(tank["lat"].abs() <= 90) & (tank["lon"].abs() <= 180)]
-    tank = tank[(tank["lat"] >= BBOX_LAT[0]) & (tank["lat"] <= BBOX_LAT[1]) &
-                (tank["lon"] >= BBOX_LON[0]) & (tank["lon"] <= BBOX_LON[1])]
-    tank = tank[(tank["year"] >= YEAR_MIN) & (tank["year"] <= YEAR_MAX)]
-    tank = tank.reset_index(drop=True)
-    print(f"  BWE events: {len(tank):,} (2007-2019)")
-    print(f"  By period: 2007-2015: {(tank['year'] <= 2015).sum():,}, "
-          f"2016-2019: {(tank['year'] > 2015).sum():,}")
-    return tank
+                       usecols=["BWE_Lat", "BWE_Lon", "BWE_MT", "BWE_Date",
+                                "Arrival_Date", "Arrival_Country"])
+
+    tank["year"] = pd.to_datetime(tank["Arrival_Date"], errors="coerce").dt.year
+    tank["bwe_date"] = pd.to_datetime(tank["BWE_Date"], errors="coerce")
+    tank["month"] = tank["bwe_date"].dt.month
+
+    bwe = tank[
+        (tank["Arrival_Country"] == "US")
+        & tank["BWE_Lat"].notna()
+        & tank["BWE_Lon"].notna()
+        & (tank["year"] >= YEAR_MIN)
+        & (tank["year"] <= YEAR_MAX)
+        & (tank["BWE_Lat"] >= BBOX_LAT[0])
+        & (tank["BWE_Lat"] <= BBOX_LAT[1])
+        & (tank["BWE_Lon"] >= BBOX_LON[0])
+        & (tank["BWE_Lon"] <= BBOX_LON[1])
+    ].copy()
+
+    # Fill missing BWE month with arrival month, then default to June
+    arrival_month = pd.to_datetime(
+        tank.loc[bwe.index, "Arrival_Date"], errors="coerce").dt.month
+    bwe["month"] = bwe["month"].fillna(arrival_month).fillna(6).astype(int)
+    # Fill missing BWE volume with 0 (matches 4_particle_tracking.py)
+    bwe["BWE_MT"] = bwe["BWE_MT"].fillna(0)
+
+    bwe = bwe.rename(columns={"BWE_Lat": "lat", "BWE_Lon": "lon", "BWE_MT": "mt"})
+    bwe = bwe[["lat", "lon", "mt", "year", "month"]].reset_index(drop=True)
+
+    print(f"  BWE events: {len(bwe):,} (2007-2019)")
+    print(f"  By period: 2007-2015: {(bwe['year'] <= 2015).sum():,}, "
+          f"2016-2019: {(bwe['year'] > 2015).sum():,}")
+    return bwe
 
 
 # load_current_field() and advect_particles() imported from lagrangian_utils.py
@@ -151,6 +174,11 @@ def simulate_particles(bwe_events, current_field):
         old_lats, old_lons, old_idx = None, None, None
         events_to_simulate = bwe_events
 
+    # NOTE: RNG seed 42 is used for whichever events are simulated. When reusing
+    # the 2007-2015 cache, only 2016-2019 events consume this seed. If simulating
+    # ALL events from scratch, the 2016-2019 particles receive different draws
+    # (because the RNG was consumed by 2007-2015 first). Results are therefore
+    # cache-dependent — delete BOTH caches to get a fully reproducible run.
     rng = np.random.default_rng(42)
     all_lats, all_lons, all_idx = [], [], []
     t0 = time.time()
@@ -284,8 +312,7 @@ def assign_monitoring_to_segments(segments):
 
     obis_path = PROCESSED / "obis_all_caribbean.csv"
     if not obis_path.exists():
-        print(f"  WARNING: {obis_path.name} not found — skipping monitoring filter")
-        return None
+        sys.exit(f"  ERROR: {obis_path.name} not found. Run 0_b_obis_all.R first.")
 
     obis = pd.read_csv(obis_path)
     obis = obis[(obis["date_year"] >= YEAR_MIN) & (obis["date_year"] <= YEAR_MAX)]
@@ -610,10 +637,6 @@ if __name__ == "__main__":
 
     # Step 2: Load BWE events (2007-2019)
     bwe = load_bwe_events()
-
-    # Add month for particle advection
-    bwe["month"] = pd.to_datetime(bwe["Arrival_Date"], errors="coerce").dt.month
-    bwe["month"] = bwe["month"].fillna(6).astype(int)
 
     # Step 3: Particle simulation (or load cache)
     current_field = load_current_field(RAW / "HYCOM" / "hycom_caribbean_clim.nc")

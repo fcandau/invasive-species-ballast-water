@@ -124,6 +124,12 @@ def advect_particles(lat0, lon0, month0, current_field, rng,
     -------
     np.ndarray of shape (n_particles, 2) — final (lat, lon) positions.
     """
+    # Input validation
+    if np.isnan(lat0) or np.isnan(lon0):
+        raise ValueError(f"NaN release coordinates: lat={lat0}, lon={lon0}")
+    if not (1 <= month0 <= 12):
+        raise ValueError(f"month0 must be 1-12, got {month0}")
+
     dt_s = dt_hours * 3600
     n_steps = int(duration_days * 24 / dt_hours)
 

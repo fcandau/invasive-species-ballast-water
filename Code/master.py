@@ -21,7 +21,7 @@ Step 6   6_lagrangian_sensitivity.py  Sensitivity: 30d + 90d advection
                                        (reruns particle tracking + estimation)
 
 Step 7   7_appendix.py          Descriptive stats (5 panels incl. segments)
-                                  + Bartik persistence filter + overdispersion fig
+                                  + overdispersion fig + searoute map
                                   RUNS LAST: segment panel needs D1_segment_data.csv
                                   produced by step 4.
 

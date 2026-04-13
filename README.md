@@ -45,7 +45,7 @@ Output/
 
 ## Computational Requirements
 
-- **Python 3.10+** (Anaconda recommended) with packages: `pandas`, `numpy`, `pyfixest`, `matplotlib`, `geopandas`, `shapely`
+- **Python 3.10+** (Anaconda recommended) with packages: `pandas`, `numpy`, `pyfixest`, `matplotlib`, `geopandas`, `shapely`, `xarray`, `scipy`, `seaborn`, `searoute`, `requests`
 - **R >= 4.1** with packages: `here`, `countrycode`, `arrow`, `sf`, `geosphere`
 
 All estimation uses Python (`pyfixest.fepois` for PPML). No Stata dependency.

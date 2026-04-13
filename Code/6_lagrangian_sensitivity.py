@@ -181,7 +181,8 @@ if __name__ == "__main__":
     lines.append(r" & (days) & $\hat{\beta}$ (SE) & $\hat{\beta}$ (SE) \\")
     lines.append(r"\hline")
 
-    # Baseline row (from known results)
+    # Baseline row — UPDATE MANUALLY after re-running 5_segment_estimation.py
+    # Read current values from tab_D1_segments.tex (Columns 1 and 3).
     lines.append(r"Baseline & 60 & 0.0082\sym{***} & 0.0102 \\")
     lines.append(r" & & (0.0009) & (0.0087) \\")
     lines.append("[0.5em]")

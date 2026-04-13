@@ -41,6 +41,7 @@ import shapely
 from pathlib import Path
 import zipfile
 import requests
+import xarray as xr
 import warnings
 import time
 from lagrangian_utils import load_current_field, advect_particles
@@ -791,7 +792,8 @@ def compute_drift_weights(bwe_events, segments, final_lats, final_lons, event_in
             crs="EPSG:4326",
         )
 
-        matched = gpd.sjoin(particles_gdf, seg_gdf, how="inner", predicate="within")
+        matched = gpd.sjoin_nearest(particles_gdf, seg_gdf[["segment_id", "geometry"]],
+                                     how="inner")
 
         if len(matched) > 0:
             counts = (
@@ -807,6 +809,11 @@ def compute_drift_weights(bwe_events, segments, final_lats, final_lons, event_in
 
     if all_results:
         drift_df = pd.concat(all_results, ignore_index=True)
+        # Consolidate across batch boundaries (an event can span two batches)
+        drift_df = (drift_df.groupby(["event_idx", "segment_id"])
+                    .agg(n_particles=("n_particles", "sum"))
+                    .reset_index())
+        drift_df["drift_weight"] = drift_df["n_particles"] / N_PARTICLES
     else:
         drift_df = pd.DataFrame(columns=["event_idx", "segment_id", "n_particles",
                                           "drift_weight"])
@@ -978,9 +985,10 @@ def build_balanced_panel(bwe_path, monitoring_path, segments):
     if "geometry" in seg_meta.columns:
         seg_meta = seg_meta.drop(columns=["geometry"])
 
-    # Start from monitoring data: only segment-years with n_all_obis > 0
-    df = mon[mon["n_all_obis"] > 0].copy()
-    print(f"  Monitored segment-years (n_all_obis > 0): {len(df):,}")
+    # Start from monitoring data: only segment-years with n_native > 0
+    # (non-WRiMS records, consistent with 9_unified_lagrangian.py)
+    df = mon[mon["n_native"] > 0].copy()
+    print(f"  Monitored segment-years (n_native > 0): {len(df):,}")
     print(f"  Segments with monitoring: {df['segment_id'].nunique()}")
 
     # Merge BWE treatment

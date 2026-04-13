@@ -341,16 +341,11 @@ if __name__ == "__main__":
     (TAB / "tab_D1_composition.tex").write_text("\n".join(lines), encoding="utf-8")
     print(f"  Saved: tab_D1_composition.tex")
 
-    # PART 1c (mechanism tests) removed — verbal explanation in main text.
-    # Tests archived: share interaction + US-origin match were inconclusive
-    # (share interaction contaminated by mean reversion; US-origin opens
-    # more questions than it answers). See commit history for code.
-
     # ==================================================================
     # PART 2: Event studies
     # ==================================================================
     print("\n" + "=" * 70)
-    print("PART 2: Event studies (Occurrence + Shannon, then Evenness)")
+    print("PART 2: Event studies (New Arrivals + Shannon, then Evenness)")
     print("=" * 70)
 
     # Create year interactions for species-level data
@@ -375,11 +370,7 @@ if __name__ == "__main__":
         rows.append({"year": REF_YEAR, "coef": 0, "se": 0, "ci_lo": 0, "ci_hi": 0})
         return pd.DataFrame(rows).sort_values("year")
 
-    # --- 2a: Occurrence ES (segment-species-year) ---
-    xvars_es_occ = ["bwe_drift", "mean_sst"] + year_vars
-    res_es_occ = run_ppml(df, "occurence", xvars_es_occ, fe_occ, "iso3", "ES Occurrence")
-
-    # --- 2b: New Arrivals ES (segment-year) ---
+    # --- 2a: New Arrivals ES (segment-year) ---
     xvars_es_py = ["bwe_drift", "mean_sst"] + year_vars
     na_es_sub = df_sy.dropna(subset=["new_arrivals"]).copy()
     res_es_na = run_ppml(na_es_sub, "new_arrivals", xvars_es_py, fe_py, "iso3", "ES New Arrivals")
@@ -413,7 +404,7 @@ if __name__ == "__main__":
         print(f"  Saved: fig_es_segments.png")
 
     # --- 2c: Evenness ES (segment-year) ---
-    even_sub = df_sy2[(df_sy2["evenness"] > 0) & df_sy2["evenness"].notna()].copy()
+    even_sub = df_sy2[(df_sy2["richness_count"] >= 2) & df_sy2["evenness"].notna()].copy()
     res_es_even = run_ppml(even_sub, "evenness", xvars_es_py, fe_py, "iso3", "ES Evenness")
 
     if res_es_even:

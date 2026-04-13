@@ -30,7 +30,11 @@ import geopandas as gpd
 from shapely.geometry import LineString
 from matplotlib.patches import Patch
 from matplotlib.lines import Line2D
-import searoute as sr
+try:
+    import searoute as sr
+    HAS_SEAROUTE = True
+except ImportError:
+    HAS_SEAROUTE = False
 import urllib.request
 
 # =============================================================================
@@ -91,7 +95,7 @@ def collapse_port_year(df, port_col, extra_cols=None):
         "shannon": "first",
     }
     for c in ["bwe", "policy", "policy_bwe", "n_arrivals",
-              "nb_bwts", "survey", "mean_bathymetry", "mean_sst",
+              "survey", "mean_bathymetry", "mean_sst",
               "bwe_drift", "policy_x_bwe_drift"]:
         if c in df.columns:
             agg[c] = "mean"
@@ -237,7 +241,7 @@ write_stat_desc_tex(panels_d1, APPENDIX / "tab_stat_desc.tex")
 
 
 # =============================================================================
-#   1.2 Observations per country (neighbor and partner samples)
+#   1.2 Observations per country (transit sample)
 # =============================================================================
 # =============================================================================
 #   1.2 Subsample diagnostics
@@ -451,8 +455,13 @@ print("\n=== Part 1 (descriptive stats) complete ===")
 # Maritime routes passing through EEZs of transit countries, generated using
 # the Searoute algorithm. Projection: EPSG:5070 (NAD83/Albers Equal Area Conic).
 
+if not HAS_SEAROUTE:
+    print("\n  Skipping Part 2 (searoute map): 'searoute' package not installed.")
+    print("\n=== 7_appendix.py complete ===")
+    import sys; sys.exit(0)
+
 print("\n" + "=" * 70)
-print("  Part 3: Searoute × EEZ map (transit countries)")
+print("  Part 2: Searoute × EEZ map (transit countries)")
 print("=" * 70)
 
 VESSEL_TYPES_KEEP = ["Bulk ship", "General Cargo Ship", "Container"]
