@@ -65,7 +65,6 @@ Output/
   Tables/                  Main-text .tex tables (3 files)
   Figures/                 Main-text .png figures (6 files)
   Appendix/                Appendix tables, figures, and macro files
-PRE_SUBMISSION_REVIEW_2026-04-16.md     Six-agent referee report; priority action items
 ```
 
 ## Estimation Pipeline for main2.tex

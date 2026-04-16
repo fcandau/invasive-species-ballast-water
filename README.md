@@ -42,7 +42,6 @@ Output/
   Tables/              Main-text .tex tables (3 files)
   Figures/             Main-text .png figures (6 files)
   Appendix/            Appendix tables, figures, and macro files
-PRE_SUBMISSION_REVIEW_2026-04-16.md   Six-agent referee report and priority items
 ```
 
 ## Computational Requirements
@@ -149,6 +148,3 @@ US record exclusion uses a two-step filter: (1) records inside the US EEZ polygo
 - Full pipeline (excluding manual R, particle cache regeneration, and step 5 sensitivity): ~30 minutes.
 - Step 5 sensitivity adds ~7 hours when 90-day and K_h=30 caches need to be built from scratch.
 
-## Pre-submission review
-
-The file `PRE_SUBMISSION_REVIEW_2026-04-16.md` (project root) contains the consolidated output of a six-agent referee review (consistency, identification, claims, mathematics, tables/figures, and editorial assessment for *Ecological Economics*). It documents the priority action items identified before submission.

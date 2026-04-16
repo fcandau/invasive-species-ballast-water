@@ -48,3 +48,7 @@ Submission/
 PRE_SUBMISSION_REVIEW_*.md
 feedback-*.md
 mail_*.txt
+
+# Internal review artifacts (referee2 audits, cross-language replication checks)
+correspondence/
+Code/replication/
