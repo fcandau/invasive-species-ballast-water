@@ -28,13 +28,6 @@ Step 7   7_triple_diff.py       Triple-difference placebo using Caribbean-native
                                   species as an internal control group. Produces
                                   tab_triple_diff.tex, lionfish_macros.tex,
                                   triplediff_macros.tex, species_classification.csv.
-
-NOT IN MASTER (run manually):
-Step 8   8_placebo_pathway.py   Standalone non-ballast pathway placebo (Julie
-                                  TODO). Tests whether species dispersing via
-                                  hull fouling / aquarium release show the 2012
-                                  break. A clean null defends BWE-channel
-                                  specificity.
 ─────────────────────────────────────────────────────────────────────────────
 """
 

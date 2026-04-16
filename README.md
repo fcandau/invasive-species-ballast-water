@@ -33,7 +33,6 @@ Code/
   5_sensitivity.py               Lagrangian parameter sensitivity (90d, K_h=30)
   6_appendix.py                  Descriptive stats, overdispersion figure
   7_triple_diff.py               Triple-difference placebo (Section 5.3)
-  8_placebo_pathway.py           Non-ballast pathway placebo (standalone, optional)
   old_code/                      Archived scripts
 Data/
   Raw/                 Original source files (from Zenodo + OBIS download)
@@ -66,14 +65,6 @@ conda run -n r-env Rscript Code/0_b_obis_all.R
 python Code/master.py
 ```
 
-### Step 8 (optional): non-ballast placebo
-
-```bash
-python Code/8_placebo_pathway.py
-```
-
-This standalone script tests whether species dispersing via hull fouling / aquarium release show the same 2012 break as ballast-water-dispersed species. It is a robustness check and is not wired into `master.py`.
-
 ### Compile the paper
 
 ```bash
@@ -94,7 +85,6 @@ pdflatex main2 && biber main2 && pdflatex main2 && pdflatex main2
 | 5 | `5_sensitivity.py` | Lagrangian sensitivity: 90-day advection + K_h=30 diffusion |
 | 6 | `6_appendix.py` | Descriptive stats, overdispersion figure |
 | 7 | `7_triple_diff.py` | Section 5.3 triple-difference placebo + lionfish-specific check |
-| 8 | `8_placebo_pathway.py` (optional) | Non-ballast pathway placebo for BWE-channel specificity |
 
 ## Output Mapping
 

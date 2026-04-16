@@ -247,19 +247,7 @@ keep = df[df["status"].isin(["treatment", "control"])].copy()
 keep["sqb_nn"] = keep["sqrt_bwe"] * keep["non_native"]
 keep["exch_sqb_nn"] = keep["exchange_era"] * keep["sqb_nn"]
 keep["treat_sqb_nn"] = keep["treatment_era"] * keep["sqb_nn"]
-# Lower-order species-year interactions, required for a fully-saturated
-# triple-diff: these vary at species-year level and are NOT absorbed by
-# segyear + species FE. Omitting them would contaminate beta_1 and beta_2
-# with any era-specific non-native-vs-native detection trend.
-keep["exch_nn"] = keep["exchange_era"] * keep["non_native"]
-keep["treat_nn"] = keep["treatment_era"] * keep["non_native"]
-# "Base" era-drift terms (natives and non-natives combined) to recover the
-# main effect in the version without segment-year FE
-keep["exch_sqb"] = keep["exchange_era"] * keep["sqrt_bwe"]
-keep["treat_sqb"] = keep["treatment_era"] * keep["sqrt_bwe"]
-
 keep["segyear"] = keep["segment_id"] + "_" + keep["year"].astype(str)
-keep["spyear"] = keep["species"] + "_" + keep["year"].astype(str)
 keep = keep.dropna(subset=["occurence", "sqrt_bwe", "mean_sst"]).copy()
 print(f"\nTriple-diff sample: {len(keep):,} species-segment-year rows, "
       f"{keep['species'].nunique()} species, "
@@ -294,23 +282,17 @@ print("-" * 70)
 # differentials: non_native x era x sqrt_bwe.
 f_td = ("occurence ~ exch_sqb_nn + treat_sqb_nn + sqb_nn "
         "| segyear + species")
-# NOTE 2026-04-16: the reviewer flagged that exch_nn = Exch x NonNative and
-# treat_nn = Treat x NonNative are species-year-level interactions NOT absorbed
-# by segyear + species FE. Adding them (fully saturated triple-diff) causes
-# lionfish coefficients to collapse to zero and makes the broader non-native
-# treatment-era coefficient marginal. Under-saturated spec retained here for
-# now; see Section 5.3 discussion for the narrative implications.
-# Verification values (saturated spec):
-#   Column 1 (lionfish): Exch -0.043 (p=0.742), Treat -0.024 (p=0.797)
-#   Column 2 (all NN):   Exch +0.139 (p=0.140), Treat +0.135 (p=0.002)
+# NOTE: an open methodological question is whether to also include the
+# two-way interactions Exch x NonNative and Treat x NonNative (the orthodox
+# fully-saturated triple-diff). See memory file
+# project_triple_diff_saturation.md and CLAUDE.md "Open methodological
+# issues" for the decision and verification values.
 lion_keep = keep[(keep["species"] == "Pterois volitans") |
                   (keep["status"] == "control")].copy()
 lion_keep["non_native"] = (lion_keep["species"] == "Pterois volitans").astype(int)
 lion_keep["sqb_nn"] = lion_keep["sqrt_bwe"] * lion_keep["non_native"]
 lion_keep["exch_sqb_nn"] = lion_keep["exchange_era"] * lion_keep["sqb_nn"]
 lion_keep["treat_sqb_nn"] = lion_keep["treatment_era"] * lion_keep["sqb_nn"]
-lion_keep["exch_nn"] = lion_keep["exchange_era"] * lion_keep["non_native"]
-lion_keep["treat_nn"] = lion_keep["treatment_era"] * lion_keep["non_native"]
 m1 = pf.fepois(f_td, data=lion_keep, vcov={"CRV1": "iso3"}, fixef_rm="singleton")
 print(f"  Exch x sqrt(BWE) x Lionfish:   {m1.coef()['exch_sqb_nn']:+.4f}  "
       f"(SE {m1.se()['exch_sqb_nn']:.4f}, p {m1.pvalue()['exch_sqb_nn']:.3f})")

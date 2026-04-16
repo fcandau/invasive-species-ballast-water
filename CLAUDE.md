@@ -51,8 +51,6 @@ Code/
   6_appendix.py            Descriptive stats, overdispersion figure
   7_triple_diff.py         Triple-difference placebo (Section 5.3) using Caribbean-
                            native species as control. Generates tab_triple_diff.tex.
-  8_placebo_pathway.py     STANDALONE robustness check (NOT in master.py): non-ballast
-                           pathway placebo using hull-fouling-only species. Julie TODO.
   old_code/                Archived scripts
 Data/
   Raw/                     Original source files (immutable)
@@ -111,12 +109,6 @@ conda run -n r-env Rscript Code/0_b_obis_all.R
 python Code/master.py
 ```
 
-`8_placebo_pathway.py` is a standalone robustness check NOT wired into `master.py`. Run it manually if needed:
-
-```bash
-python Code/8_placebo_pathway.py
-```
-
 ### Scripts
 
 | Step | Script | Key Outputs for main2.tex |
@@ -130,7 +122,6 @@ python Code/8_placebo_pathway.py
 | 5 | `5_sensitivity.py` | tab_lagrangian_sensitivity.tex (Julie TODO; ~7h runtime) |
 | 6 | `6_appendix.py` | tab_stat_desc.tex, fig_overdispersion.png |
 | 7 | `7_triple_diff.py` | tab_triple_diff.tex, triplediff_macros.tex, lionfish_macros.tex, species_classification.csv |
-| 8 | `8_placebo_pathway.py` [optional, NOT in master] | Non-ballast pathway placebo (Julie TODO) |
 
 ### Key variables
 
@@ -161,11 +152,9 @@ python Code/8_placebo_pathway.py
 
 ## Open methodological issues (not blockers; flagged for revision round)
 
-1. **Triple-diff saturation (Section 5.3).** The current spec includes the triple interaction, the always-on differential, segment-by-year FE, and species FE. It does NOT include the two-way Era × NonNative interactions. Adding them (fully-saturated spec) collapses the lionfish-specific coefficients to zero; the broader 16-species treatment-era differential survives at +0.135 (p=0.002). Detailed verification values are in the in-script comments at `Code/7_triple_diff.py`. Decision: ship under-saturated for first round; deal with at R&R if the referee asks. The non-ballast pathway placebo (`8_placebo_pathway.py`, Julie TODO) is the better long-term defense.
+1. **Triple-diff saturation (Section 5.3).** The current spec includes the triple interaction, the always-on differential, segment-by-year FE, and species FE. It does NOT include the two-way Era × NonNative interactions. Adding them (fully-saturated spec) collapses the lionfish-specific coefficients to zero; the broader 16-species treatment-era differential survives at +0.135 (p=0.002). Detailed verification values are in the in-script comments at `Code/7_triple_diff.py`. Decision: ship under-saturated for first round; deal with at R&R if the referee asks.
 
 2. **Sensitivity table.** `tab_lagrangian_sensitivity.tex` and its in-text reference are commented out in `main2.tex` (search for "TODO(sensitivity)"). The 30-day and 90-day particle caches predate the current pipeline. `5_sensitivity.py` has a Julie TODO header with instructions: skip 30 days, run 90 days + K_h=30, restore the table block in `main2.tex` afterwards.
-
-3. **Non-ballast pathway placebo.** `8_placebo_pathway.py` is a standalone script with Julie TODO header. Tests whether species dispersing via hull fouling / aquarium release (NOT ballast) show the 2012 break. A clean null would directly defend the BWE-channel-specificity of the main result.
 
 ## Paths and Python Environment
 
