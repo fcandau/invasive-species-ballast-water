@@ -45,7 +45,7 @@ Output/
 
 ## Computational Requirements
 
-- **Python 3.10+** (Anaconda recommended) with packages: `pandas`, `numpy`, `pyfixest`, `matplotlib`, `geopandas`, `shapely`, `xarray`, `scipy`, `seaborn`, `searoute`, `requests`
+- **Python 3.10+** (Anaconda recommended) with packages: `pandas`, `numpy`, `pyfixest`, `matplotlib`, `geopandas`, `shapely`, `xarray`, `scipy`, `seaborn`, `requests`
 - **R >= 4.1** with packages: `here`, `countrycode`, `arrow`, `sf`, `geosphere`
 
 All estimation uses Python (`pyfixest.fepois` for PPML, `pyfixest.feols` for OLS). No Stata dependency.
@@ -111,7 +111,6 @@ pdflatex main2 && biber main2 && pdflatex main2 && pdflatex main2
 
 | File | Content | Script |
 |------|---------|--------|
-| `maritime_routes_connection.png` | Maritime routes map | Manual |
 | `fig_traffic_exposure.png` | Traffic exposure | Manual |
 | `fig_bwe_eez.png` | BWE by EEZ | `2_estim_D1.py` |
 | `tab_stat_desc.tex` | Descriptive statistics | `6_appendix.py` |

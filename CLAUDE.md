@@ -95,7 +95,6 @@ Output/
 | `lionfish_macros.tex` | Macro | `7_triple_diff.py` | Section 5.3 + Conclusion (auto-loaded) |
 | `overdispersion_macros.tex` | Macro | `6_appendix.py` | Appendix B (auto-loaded) |
 | `map_bwe_locations.png` | Figure | Manual | Background |
-| `maritime_routes_connection.png` | Figure | Manual | Appendix A |
 | `fig_traffic_exposure.png` | Figure | Manual | Appendix A |
 
 ### Run order

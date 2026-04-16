@@ -140,7 +140,7 @@ The U.S. Coast Guard finalized its ballast-water management rule in 2012, establ
 
 Under D1, vessels replace coastal ballast water with open-ocean water before discharging in port (typically targeting 95\% tank-volume replacement; \citealp{Miller2011}). This reduces the density of coastal organisms in discharged ballast but necessarily entails mid-ocean discharge, so that some biological material is released along the vessel's approach route rather than at the destination port.
 
-The spatial implication is that if exchange occurs within the Exclusive Economic Zones (EEZs) of transit countries, it can generate transboundary externalities. Figure~\ref{fig:D1_map} shows that U.S.-bound vessels routinely exchange ballast water within the EEZs of Caribbean and Central American countries. Descriptive evidence supports the relevance of this behavior; for several EEZs, U.S.-bound traffic represents a disproportionate share of the passing fleet, and exchange volumes shifted from U.S. waters toward transit-country EEZs after 2012 (Map~\ref{map:routes} and Figures~\ref{fig:45line}--\ref{fig:BW_discharge_graph}, \hyperref[app:A]{Appendix~A}). The D1 analysis therefore estimates IAS outcomes along the coastlines of countries exposed to these exchange events.
+The spatial implication is that if exchange occurs within the Exclusive Economic Zones (EEZs) of transit countries, it can generate transboundary externalities. Figure~\ref{fig:D1_map} shows that U.S.-bound vessels routinely exchange ballast water within the EEZs of Caribbean and Central American countries. Descriptive evidence supports the relevance of this behavior; for several EEZs, U.S.-bound traffic represents a disproportionate share of the passing fleet, and exchange volumes shifted from U.S. waters toward transit-country EEZs after 2012 (Figures~\ref{fig:45line}--\ref{fig:BW_discharge_graph}, \hyperref[app:A]{Appendix~A}). The D1 analysis therefore estimates IAS outcomes along the coastlines of countries exposed to these exchange events.
 
 A further complication is that exchange efficacy depends on environmental gradients. Exchange substantially reduces introduction risk when organisms face strong salinity or temperature shocks, but is less effective when gradients are weak; residual water and sediments in tanks are never fully eliminated \parencite{Gerhard2019}. The net ecological effect of exchange is therefore an empirical question.
 
@@ -177,9 +177,9 @@ Figure~\ref{fig:switcher_graph} shows the adoption trajectory, disaggregated by 
 \section{Data}
 \label{sec:data}
 
-We combine four data sources. First, georeferenced occurrence records of introduced marine species from the Ocean Biodiversity Information System (OBIS), filtered using the World Register of Introduced Marine Species (WRiMS). Second, ship-level ballast-water management reports from the U.S. National Ballast Information Clearinghouse (NBIC), which collects and standardizes ballast-water management reporting forms submitted to the U.S. Coast Guard.\footnote{NBIC was established in 1997 pursuant to the National Invasive Species Act of 1996. The stated aims include quantifying amounts and origins of ballast water discharged in U.S. coastal systems and documenting whether ballast water underwent open-ocean exchange or alternative treatment. A potential concern is that vessels might strategically misreport exchange volumes to appear compliant. This concern is mitigated by the USCG enforcement architecture: USCG inspectors conduct regular boardings and can verify reported volumes against onboard ballast-water logs, tank gauges, and GPS-based position records. False reporting carries civil penalties of up to \$35{,}000 per day per violation (33 CFR \S\,151.2080), and deliberate falsification constitutes a criminal offense under 18 U.S.C. \S\,1001. The USCG's National Vessel Documentation Center cross-references NBIC reports with independent voyage data, making systematic falsification difficult to sustain undetected. We therefore treat the NBIC reports as an accurate record of the management method declared at the time of port entry.} Third, port-to-port movement records from Lloyd's List Intelligence (LLI), which we use to reconstruct global vessel trajectories and to identify BWTS-equipped ships. Fourth, a monthly climatology of surface ocean currents built from the HYCOM GLBu0.08 reanalysis \parencite{Chassignet2007}, which we use to simulate the drift of organisms released during mid-ocean ballast-water exchange (Section~\ref{sec:d1_segments}).
+We combine three data sources. First, georeferenced occurrence records of introduced marine species from the Ocean Biodiversity Information System (OBIS), filtered using the World Register of Introduced Marine Species (WRiMS). Second, ship-level ballast-water management reports from the U.S. National Ballast Information Clearinghouse (NBIC), which collects and standardizes ballast-water management reporting forms submitted to the U.S. Coast Guard.\footnote{NBIC was established in 1997 pursuant to the National Invasive Species Act of 1996. The stated aims include quantifying amounts and origins of ballast water discharged in U.S. coastal systems and documenting whether ballast water underwent open-ocean exchange or alternative treatment. A potential concern is that vessels might strategically misreport exchange volumes to appear compliant. This concern is mitigated by the USCG enforcement architecture: USCG inspectors conduct regular boardings and can verify reported volumes against onboard ballast-water logs, tank gauges, and GPS-based position records. False reporting carries civil penalties of up to \$35{,}000 per day per violation (33 CFR \S\,151.2080), and deliberate falsification constitutes a criminal offense under 18 U.S.C. \S\,1001. The USCG's National Vessel Documentation Center cross-references NBIC reports with independent voyage data, making systematic falsification difficult to sustain undetected. We therefore treat the NBIC reports as an accurate record of the management method declared at the time of port entry.} Third, a monthly climatology of surface ocean currents built from the HYCOM GLBu0.08 reanalysis \parencite{Chassignet2007}, which we use to simulate the drift of organisms released during mid-ocean ballast-water exchange (Section~\ref{sec:d1_segments}).
 
-All spatial operations (buffers and spatial joins) are performed using geographic coordinates in a common reference system. Vessels are tracked across sources (NBIC and LLI) using unique vessel identifiers (IMO/MMSI). Port locations are harmonized across sources using standardized port names; ambiguous cases are resolved by manual inspection.
+All spatial operations (buffers and spatial joins) are performed using geographic coordinates in a common reference system. Port locations are harmonized using standardized port names; ambiguous cases are resolved by manual inspection.
 
 \subsection{Dependent Variables}
 
@@ -552,20 +552,7 @@ Higher diversity of introduced species communities may alter trophic dynamics an
 \printbibliography
 
 
-\section*{Appendix A: Routes, Maritime Connectivity, and D1 Externalities}\label{app:A}
-
-We reconstruct global ship trajectories using the Searoutes routing algorithm applied to LLI vessel movements (2006--2021), yielding a network of over 4,300 ports.
-
-\begin{figure}[H]
-\captionsetup{name=Map}%
-    \resizebox{15cm}{!}{\includegraphics{../Output/Appendix/maritime_routes_connection.png}}
-    \centering
-    \caption{Maritime routes through transit-country EEZs}
-    \label{map:routes}
-\begin{flushleft}
-    {\footnotesize Note: Maritime routes passing through EEZs of transit countries, generated using the Searoutes algorithm. Projection: EPSG:5070 (NAD83/Albers Equal Area Conic).}
-\end{flushleft}
-\end{figure}
+\section*{Appendix A: Maritime Connectivity and D1 Externalities}\label{app:A}
 
 Figure~\ref{fig:45line} compares U.S.-bound traffic intensity within each transit-country EEZ to domestic port-call activity. For several EEZs, U.S.-bound traffic represents a disproportionate share of the passing fleet, motivating the transboundary externality channel.
 

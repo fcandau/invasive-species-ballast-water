@@ -21,8 +21,6 @@
 #    - nbic_tank_level_ballast.csv  : NBIC tank-level ballast water management data
 #        Source: National Ballast Information Clearinghouse, Smithsonian Environmental
 #        Research Center. https://nbic.si.edu/ (restricted access)
-#    - lloyds_vessel_movements.csv  : Lloyd's List Intelligence vessel movements
-#        Source: Lloyd's List Intelligence (licensed, 2016-2021)
 #    - ship_bwts_installations.csv  : BWTS installation records
 #        Source: Derived from NBIC treatment system reports
 #    - nbic_vessel_arrivals.csv     : NBIC US ship arrivals (voyage-level)
@@ -42,7 +40,6 @@
 #    - D2_US_BDD.csv / D2_noUS_BDD.csv     : D2 estimation (WRiMS)
 #    - D1_US_BDD_griis.csv / D1_noUS_BDD_griis.csv : D1 estimation (GRIIS)
 #    - D2_US_BDD_griis.csv / D2_noUS_BDD_griis.csv : D2 estimation (GRIIS)
-#    - lloyds_share_treatment_noUS.csv      : D2 share for non-US ports
 #    - NBIC_BW_volume_US.csv               : D2 BW volume share for US ports
 # ============================================================
 
@@ -1083,65 +1080,14 @@ gc()
 
 cat("\n--- Part 4: Computing D2 treatment variables ---\n")
 
-# --- 4.1 Lloyd's shipping data ---
-
-lloyds <- read_csv("Data/Raw/lloyds_vessel_movements.csv")
-
-# --- 4.2 Share of treatment system by ports (non-US) ---
-
-# All vessels (aggregated across all ship sizes)
-
-ships <- read_csv("Data/Raw/ship_bwts_installations.csv",
-                  col_types = cols(.default = col_character())) %>%
-  dplyr::select(-...1) %>%
-  dplyr::mutate(IMO_Number = as.numeric(substr(IMO_Number, 1, 7))) %>%
-  dplyr::mutate(treatment_implementation = as.numeric(substr(treatment_implementation, 1, 1))) %>%
-  dplyr::mutate(first_treatment = as.numeric(first_treatment)) %>%
-  dplyr::mutate(year_implementation = as.numeric(substr(date_treatment_systems, 1, 4))) %>%
-  dplyr::select(treatment_implementation, IMO_Number, year_implementation) %>%
-  distinct(treatment_implementation, IMO_Number, year_implementation)
-
-total_ships <- lloyds %>%
-  filter(!country_i == "") %>%
-  filter(!country_j == "") %>%
-  dplyr::mutate(count = 1) %>%
-  dplyr::group_by(year, iso3_j, port_code_j) %>%
-  dplyr::summarise(nb_ships_total = sum(count)) %>%
-  filter(iso3_j != "-") %>%
-  dplyr::ungroup() %>%
-  dplyr::filter(port_code_j != "NA")
-
-# Create variable: share of ships with BWTS over total (ship-level proportion)
-# Note: this is a vessel count ratio, not a volume ratio
-# Fix: compute year of first BWTS installation per vessel, then flag all
-# subsequent years as BWTS-equipped (cumulative stock, not installation year only)
-year_first_bwts <- ships %>%
-  dplyr::filter(treatment_implementation == 1) %>%
-  dplyr::group_by(IMO_Number) %>%
-  dplyr::summarise(year_first_bwts = min(year_implementation, na.rm = TRUE))
-
-share_treatment <- lloyds %>%
-  left_join(year_first_bwts, by = c("imo" = "IMO_Number")) %>%
-  dplyr::mutate(nb_ships_BWTS_total = ifelse(!is.na(year_first_bwts) & year >= year_first_bwts, 1, 0)) %>%
-  dplyr::select(-year_first_bwts) %>%
-  dplyr::group_by(iso3_j, year, port_code_j) %>%
-  dplyr::summarise(nb_ships_BWTS_total = sum(nb_ships_BWTS_total)) %>%
-  left_join(total_ships, by = c("year", "iso3_j", "port_code_j")) %>%
-  filter(iso3_j != "-") %>%
-  dplyr::mutate(share_BWTS_ships = nb_ships_BWTS_total / nb_ships_total) %>%
-  dplyr::ungroup() %>%
-  distinct(year, port_code_j, iso3_j, share_BWTS_ships) %>%
-  ungroup() %>%
-  dplyr::filter(port_code_j != "NA") %>%
-  dplyr::rename(iso3 = iso3_j, unlocode = port_code_j) %>%
-  dplyr::mutate(iso2 = countrycode(iso3, origin = "iso3c", destination = "iso2c")) %>%
-  dplyr::select(iso3, iso2, unlocode, year, share_BWTS_ships) %>%
-  dplyr::ungroup() %>%
-  dplyr::mutate(unlocode = str_remove_all(unlocode, " ")) %>%
-  dplyr::filter(unlocode != "NA") %>%
-  dplyr::filter(year >= YEAR_MIN, year <= YEAR_MAX)
-
-write.csv(share_treatment, "Data/Processed/lloyds_share_treatment_noUS.csv")
+# --- 4.1 [REMOVED] Lloyd's-based BWTS share for non-US ports ---
+# This block computed lloyds_share_treatment_noUS.csv from
+# Data/Raw/lloyds_vessel_movements.csv, used only by the dropped D2 partner-
+# Bartik analysis. It has been removed from the paper. Lloyd's is no longer a
+# data dependency: no estimation, no main-text figure, and no appendix figure
+# in the current paper relies on Lloyd's. The raw file has been moved to
+# Data/Raw/old_raw_base/ on 2026-04-16. DO NOT REINTRODUCE without first
+# checking memory/dead_ends.md.
 
 # --- 4.3 Share of ballast water volume treated by ports (US) ---
 # Uses NBIC self-reported ballast water volumes:
@@ -1235,21 +1181,11 @@ D1_noUS_BDD <- IS_port_all %>%
 
 write.csv(D1_noUS_BDD, "Data/Processed/D1_noUS_BDD.csv")
 
-# D2 standard: Non-US (share of vessels with BWTS, from Lloyd's)
-# Filter iso3 != "USA" to prevent the D2 Partners sample from containing US
-# ports (the file is named "noUS" but the original builder lacked this filter,
-# unlike the D1_noUS_BDD builder above). Without this, ~900 US port-years
-# silently entered every D2 Partners regression (Tables 5, 14, 15, 16, 17,
-# Figure 10) because 3_estim_D2.py's df_partners = df_noUS.copy() does not
-# re-filter on iso3.
-D2_noUS_BDD <- IS_port_all %>%
-  dplyr::filter(iso3 != "USA") %>%
-  dplyr::filter(year >= D2_YEAR_MIN, year <= D2_YEAR_MAX) %>%
-  left_join(share_treatment, by = c("iso3", "iso2", "unlocode", "year")) %>%
-  dplyr::filter(!is.na(share_BWTS_ships)) %>%
-  clean_bdd("D2_noUS_BDD")
-
-write.csv(D2_noUS_BDD, "Data/Processed/D2_noUS_BDD.csv")
+# [REMOVED] D2 standard: Non-US (share of vessels with BWTS, from Lloyd's)
+# This block depended on share_treatment (Lloyd's-derived). It has been removed
+# along with the Lloyd's data dependency (see Section 4.1 above). The D2 partner
+# Bartik analysis is no longer in the paper. DO NOT REINTRODUCE without first
+# checking memory/dead_ends.md.
 
 # D2 standard: US (share of BW volume treated, from NBIC)
 D2_US_BDD <- IS_port_all %>%
@@ -1289,14 +1225,9 @@ D1_noUS_BDD_griis <- IS_griis_port_filtered %>%
 
 write.csv(D1_noUS_BDD_griis, "Data/Processed/D1_noUS_BDD_griis.csv")
 
-# D2 standard: Non-US (GRIIS)
-D2_noUS_BDD_griis <- IS_griis_port_filtered %>%
-  dplyr::filter(year >= D2_YEAR_MIN, year <= D2_YEAR_MAX) %>%
-  left_join(share_treatment, by = c("iso3", "iso2", "unlocode", "year")) %>%
-  dplyr::filter(!is.na(share_BWTS_ships)) %>%
-  clean_bdd("D2_noUS_BDD_griis")
-
-write.csv(D2_noUS_BDD_griis, "Data/Processed/D2_noUS_BDD_griis.csv")
+# [REMOVED] D2 standard: Non-US (GRIIS)
+# Also depended on share_treatment (Lloyd's-derived). Removed with the rest of
+# the Lloyd's cleanup (see Section 4.1 above).
 
 # D2 standard: US (GRIIS)
 D2_US_BDD_griis <- IS_griis_port_filtered %>%

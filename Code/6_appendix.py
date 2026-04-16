@@ -1,18 +1,24 @@
 """
 6_appendix.py
 
-Appendix script. Two parts:
+Appendix script: descriptive statistics + overdispersion figure.
 
-PART 1 — Descriptive statistics + overdispersion figure
   Reads:  Data/Processed/D1_unified_segment_data.csv (2007-2019 segment panel)
   Writes: Output/Appendix/tab_stat_desc.tex   (segment-level panel only)
           Output/Figures/fig_overdispersion.png
-
-PART 2 — Searoute × EEZ map (transit countries)
-  Writes: Output/Appendix/9_fig_searoute_eez.png (optional — only if searoute installed)
+          Output/Appendix/overdispersion_macros.tex
 
 Runs LAST in master.py because it reads the segment panel produced by
 3_build_panels.py.
+
+[REMOVED 2026-04-16] A second part of this script previously built a
+Searoute x EEZ map of maritime trajectories from Lloyd's List Intelligence
+(LLI) vessel movements. The figure was never wired into main2.tex (the
+only LLI-based figure in the paper, maritime_routes_connection.png, is a
+manual static PNG separately maintained, and has since also been removed
+from the paper). The block has been deleted with the rest of the LLI
+cleanup; the LLI raw file is now in Data/Raw/old_raw_base/. DO NOT
+REINTRODUCE without first checking memory/dead_ends.md.
 """
 
 import warnings
@@ -24,15 +30,6 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-import geopandas as gpd
-from shapely.geometry import LineString
-from matplotlib.patches import Patch
-from matplotlib.lines import Line2D
-try:
-    import searoute as sr
-    HAS_SEAROUTE = True
-except ImportError:
-    HAS_SEAROUTE = False
 
 # =============================================================================
 #   Paths
@@ -45,15 +42,6 @@ APPENDIX  = OUTPUT / "Appendix"
 FIG       = OUTPUT / "Figures"
 APPENDIX.mkdir(parents=True, exist_ok=True)
 FIG.mkdir(parents=True, exist_ok=True)
-
-# Transit-country ISO3 set (39 countries, matching Lagrangian segment analysis)
-neighbor_iso3 = {
-    "ATG", "ABW", "BHS", "BRB", "BLZ", "VGB", "CYM", "COL", "CRI",
-    "CUB", "DMA", "DOM", "GRD", "HTI", "HND", "JAM", "MEX", "MSR",
-    "NIC", "PAN", "PRI", "LCA", "SXM", "KNA", "TTO", "TCA", "VIR", "VEN",
-    "AIA", "BES", "BLM", "CUW", "GLP", "GTM", "MAF", "MTQ", "VCT",
-    "SLV", "ECU",
-}
 
 
 # =============================================================================
@@ -309,143 +297,4 @@ macros = "\n".join([
 (APPENDIX / "overdispersion_macros.tex").write_text(macros, encoding="utf-8")
 print(f"  Written: {APPENDIX / 'overdispersion_macros.tex'}")
 
-print("\n=== Part 1 (descriptive stats) complete ===")
-
-
-# ##############################################################################
-#   PART 2 — Searoute × EEZ map (transit countries)
-# ##############################################################################
-
-if not HAS_SEAROUTE:
-    print("\n  Skipping Part 2 (searoute map): 'searoute' package not installed.")
-    print("\n=== 6_appendix.py complete ===")
-    import sys
-    sys.exit(0)
-
-print("\n" + "=" * 70)
-print("  Part 2: Searoute × EEZ map (transit countries)")
-print("=" * 70)
-
-VESSEL_TYPES_KEEP = ["Bulk ship", "General Cargo Ship", "Container"]
-DISPLAY_CRS = "EPSG:5070"  # NAD83 / Albers Equal Area Conic (North America)
-
-# --- Step 1: Load Lloyd's, filter, build unique route table ---
-print("\n[1/4] Loading Lloyd's vessel movements...")
-lloyds_map = pd.read_csv(RAW / "lloyds_vessel_movements.csv", low_memory=False)
-print(f"  Rows: {len(lloyds_map):,}")
-
-in_progress = lloyds_map.dropna(subset=["latitude_i", "latitude_j", "imo"])
-in_progress = in_progress[in_progress["error_date"] != 1]
-in_progress = in_progress[in_progress["type_vessel"].isin(VESSEL_TYPES_KEEP)]
-print(f"  After dropna + vessel filter: {len(in_progress):,}")
-
-in_progress["routes_ij"] = in_progress.groupby(["porti", "portj"]).ngroup()
-routes = in_progress.drop_duplicates(subset=["routes_ij"], keep="first")
-routes = routes[["porti", "portj", "latitude_i", "latitude_j",
-                 "longitude_i", "longitude_j", "routes_ij",
-                 "iso3_i", "iso3_j"]].copy()
-print(f"  Unique routes: {len(routes):,}")
-
-# --- Step 2: Build searoute LineString for each route ---
-print("\n[2/4] Computing searoute lines...")
-routes_cache = PROCESSED / "9_searoute_lines.gpkg"
-if routes_cache.exists():
-    gdf_routes = gpd.read_file(routes_cache)
-    print(f"  Cache found: {routes_cache.name} ({len(gdf_routes):,} routes)")
-else:
-    gdf_list = []
-    n_ok = 0
-    n_err = 0
-    for idx, row in routes.iterrows():
-        origin = [row["longitude_i"], row["latitude_i"]]
-        destination = [row["longitude_j"], row["latitude_j"]]
-        try:
-            route = sr.searoute(origin, destination, speed_knot=12.5, units="naut")
-            coords = route["geometry"]["coordinates"]
-            line = LineString(coords)
-            gdf_list.append({"routes_ij": row["routes_ij"],
-                             "iso3_i": row["iso3_i"],
-                             "iso3_j": row["iso3_j"],
-                             "geometry": line})
-            n_ok += 1
-        except Exception:
-            n_err += 1
-        if (n_ok + n_err) % 500 == 0:
-            print(f"  Processed {n_ok + n_err:,}/{len(routes):,} "
-                  f"({n_ok:,} ok, {n_err:,} failed)")
-
-    gdf_routes = gpd.GeoDataFrame(gdf_list, crs="EPSG:4326")
-    print(f"  Routes built: {len(gdf_routes):,}")
-    gdf_routes.to_file(routes_cache, driver="GPKG")
-    print(f"  Saved cache: {routes_cache.name}")
-
-# --- Step 3: Intersect routes with transit-country EEZs ---
-print("\n[3/4] Loading EEZ and intersecting...")
-eez_map = gpd.read_file(RAW / "World_EEZ_v12_20231025_gpkg" / "eez_v12.gpkg")
-eez_transit = eez_map[eez_map["ISO_TER1"].isin(neighbor_iso3)].copy()
-eez_transit = eez_transit.to_crs("EPSG:4326")
-eez_transit["geometry"] = eez_transit.geometry.make_valid()
-print(f"  Transit EEZ polygons: {len(eez_transit)}")
-
-crossings_cache = PROCESSED / "9_searoute_eez_crossings.gpkg"
-if crossings_cache.exists():
-    crossings = gpd.read_file(crossings_cache)
-    print(f"  Crossings cache found: {crossings_cache.name} "
-          f"({len(crossings):,} segments)")
-else:
-    crossings = gpd.overlay(gdf_routes, eez_transit[["ISO_TER1", "geometry"]],
-                             how="intersection")
-    print(f"  Route × EEZ crossings: {len(crossings):,}")
-    crossings.to_file(crossings_cache, driver="GPKG")
-    print(f"  Saved cache: {crossings_cache.name}")
-
-crossing_route_ids = set(crossings["routes_ij"])
-gdf_crossing_routes = gdf_routes[gdf_routes["routes_ij"].isin(crossing_route_ids)].copy()
-print(f"  Unique routes crossing transit EEZs: {len(gdf_crossing_routes):,}")
-
-# --- Step 4: Reproject and plot ---
-print(f"\n[4/4] Reprojecting to {DISPLAY_CRS} and plotting...")
-gdf_crossing_routes_5070 = gdf_crossing_routes.to_crs(DISPLAY_CRS)
-eez_transit_5070 = eez_transit.to_crs(DISPLAY_CRS)
-crossings_5070 = crossings.to_crs(DISPLAY_CRS)
-
-ne_cache = RAW / "ne_10m_admin_0_countries"
-if not ne_cache.exists():
-    print(f"  ERROR: Natural Earth 10m countries not found at {ne_cache}")
-    print(f"  Download from: https://www.naturalearthdata.com/downloads/10m-cultural-vectors/")
-    import sys
-    sys.exit(1)
-
-world = gpd.read_file(ne_cache).to_crs(DISPLAY_CRS)
-
-fig, ax = plt.subplots(figsize=(12, 8))
-world.plot(ax=ax, facecolor="#f5f5f0", edgecolor="#888888", linewidth=0.3)
-eez_transit_5070.plot(ax=ax, facecolor="#fff5b8", edgecolor="#cc8800",
-                       linewidth=0.5, alpha=0.6)
-gdf_crossing_routes_5070.plot(ax=ax, color="#3b6ea5", linewidth=0.4, alpha=0.4)
-crossings_5070.plot(ax=ax, color="#cc2222", linewidth=0.6, alpha=0.7)
-
-xmin, ymin, xmax, ymax = eez_transit_5070.total_bounds
-margin_x = (xmax - xmin) * 0.10
-margin_y = (ymax - ymin) * 0.10
-ax.set_xlim(xmin - margin_x, xmax + margin_x)
-ax.set_ylim(ymin - margin_y, ymax + margin_y)
-
-ax.set_title("Maritime routes passing through EEZs of transit countries\n"
-             "(Searoute algorithm; projection: EPSG:5070)", fontsize=12)
-ax.set_xlabel("Easting (m)")
-ax.set_ylabel("Northing (m)")
-ax.set_aspect("equal")
-
-legend_elems = [
-    Patch(facecolor="#fff5b8", edgecolor="#cc8800", label="Transit EEZ"),
-    Line2D([0], [0], color="#3b6ea5", linewidth=1.5, label="Searoute (full)"),
-    Line2D([0], [0], color="#cc2222", linewidth=1.5, label="Crossing in EEZ"),
-]
-ax.legend(handles=legend_elems, loc="lower left", fontsize=9)
-
-plt.tight_layout()
-# Figure not exported to Output/ — not currently used in main2.tex.
-# Uncomment to save: plt.savefig(APPENDIX / "9_fig_searoute_eez.png", dpi=200, bbox_inches="tight")
-plt.close()
-print("=== Part 2 (Searoute × EEZ map) complete ===")
+print("\n=== 6_appendix.py complete ===")
