@@ -34,7 +34,7 @@
 \tolerance=1500
 \emergencystretch=1.5em
 
-% Auto-generated falsification p-values (produced by Code/4_estimate.py).
+% Auto-generated falsification p-values (produced by Code/3_estimate.py).
 \providecommand{\falsExchCoef}{+0.000}
 \providecommand{\falsExchP}{0.000}
 \providecommand{\falsTreatCoef}{+0.000}
@@ -42,7 +42,7 @@
 \IfFileExists{../Output/Appendix/falsification_macros.tex}%
   {\input{../Output/Appendix/falsification_macros}}{}
 
-% Auto-generated overdispersion statistics (produced by Code/6_appendix.py).
+% Auto-generated overdispersion statistics (produced by Code/5_appendix.py).
 \providecommand{\occVarMean}{0}
 \providecommand{\occMax}{0}
 \providecommand{\occMedian}{0}
@@ -50,7 +50,7 @@
 \IfFileExists{../Output/Appendix/overdispersion_macros.tex}%
   {\input{../Output/Appendix/overdispersion_macros}}{}
 
-% Auto-generated counterfactual statistics (produced by Code/4_estimate.py).
+% Auto-generated counterfactual statistics (produced by Code/3_estimate.py).
 \providecommand{\cfNSegYears}{0}
 \providecommand{\cfTotalObs}{0}
 \providecommand{\cfExcess}{0}
@@ -62,16 +62,16 @@
 \IfFileExists{../Output/Appendix/counterfactual_macros.tex}%
   {\input{../Output/Appendix/counterfactual_macros}}{}
 
-% Auto-generated triple-diff statistics (produced by Code/7_triple_diff.py).
-\providecommand{\tdLionExch}{+0.000}
-\providecommand{\tdLionTreat}{+0.000}
-\providecommand{\tdLionBase}{+0.000}
-\providecommand{\tdAllExch}{+0.000}
-\providecommand{\tdAllTreat}{+0.000}
+% Auto-generated triple-diff statistics (produced by Code/6_triple_diff.py).
+\providecommand{\tdLionExch}{0.000}
+\providecommand{\tdLionTreat}{0.000}
+\providecommand{\tdLionBase}{0.000}
+\providecommand{\tdAllExch}{0.000}
+\providecommand{\tdAllTreat}{0.000}
 \IfFileExists{../Output/Appendix/triplediff_macros.tex}%
   {\input{../Output/Appendix/triplediff_macros}}{}
 
-% Auto-generated lionfish species-level statistics (produced by Code/7_triple_diff.py).
+% Auto-generated lionfish species-level statistics (produced by Code/6_triple_diff.py).
 \providecommand{\lionPre}{0}
 \providecommand{\lionExch}{0}
 \providecommand{\lionTreat}{0}
@@ -701,7 +701,7 @@ Table~\ref{tab:D1_monitoring} re-estimates the three headline specifications wit
 \end{table}
 
 % TODO(sensitivity): the 30-day and 90-day particle caches predate the current
-% pipeline fixes. Re-run `python Code/5_sensitivity.py` before submission to
+% pipeline fixes. Re-run `python Code/4_sensitivity.py` before submission to
 % regenerate tab_lagrangian_sensitivity.tex with the corrected panels, then
 % restore the sensitivity table block below.
 %

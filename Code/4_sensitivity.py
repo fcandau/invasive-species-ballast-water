@@ -1,5 +1,5 @@
 """
-5_sensitivity.py
+4_sensitivity.py
 ==================
 Lagrangian sensitivity analysis: re-run particle tracking with alternative
 advection horizons (30, 90 days) and re-estimate the main merged specification
@@ -9,7 +9,7 @@ Produces:
   Output/Appendix/tab_lagrangian_sensitivity.tex
 
 Usage:
-  python Code/5_sensitivity.py
+  python Code/4_sensitivity.py
   (runs sequentially: 30-day simulation -> estimation, then 90-day -> estimation)
 
 Runtime: ~7 hours (2 x ~3.5h particle simulation, unless caches exist)
@@ -35,7 +35,7 @@ need a Lagrangian robustness for the reviewers. Two parameters to vary:
 
    To add this run, append `(60, 30, "K_h=30")` to the `configs` list
    below. The run_particle_tracking function already takes kh as a
-   parameter and passes it to 3_build_panels.py via --diffusion-kh.
+   parameter and passes it to 2_build_panels.py via --diffusion-kh.
 
 EXPECTED OUTPUT: tab_lagrangian_sensitivity.tex with a 3-column layout
 (Occurrence / Abundance / Shannon), one block per configuration:
@@ -72,15 +72,17 @@ PYTHON = sys.executable
 
 sys.path.insert(0, str(CODE))
 
+from estimation_utils import stars, shannon  # noqa: E402  (path adjusted above)
+
 
 def run_particle_tracking(advection_days, kh=50):
-    """Invoke 3_build_panels.py with alternative particle parameters."""
+    """Invoke 2_build_panels.py with alternative particle parameters."""
     print(f"\n{'=' * 72}")
     print(f"  Particle tracking: {advection_days} days, K_h={kh}")
     print(f"{'=' * 72}")
     t0 = time.time()
     result = subprocess.run(
-        [PYTHON, str(CODE / "3_build_panels.py"),
+        [PYTHON, str(CODE / "2_build_panels.py"),
          "--segment-km", "25",
          "--advection-days", str(advection_days),
          "--diffusion-kh", str(kh)],
@@ -115,19 +117,11 @@ def estimate_merged(label):
 
     xvars = ["exchange_x_sqrt", "treatment_x_sqrt", "sqrt_bwe", "mean_sst"]
 
-    # Shannon with persistence filter
+    # Shannon with persistence filter (uses shared helper from estimation_utils)
     n_yrs = df.groupby(["segment_id", "species"])["year"].transform("nunique")
     pers = df[n_yrs >= 2].copy()
-    def _sha(g):
-        c = g["occurence"].values.astype(float)
-        t = c.sum()
-        if t == 0:
-            return np.nan
-        p = c / t
-        p = p[p > 0]
-        return -(p * np.log(p)).sum()
     sy_sha = pers.groupby(["segment_id", "year"]).apply(
-        _sha, include_groups=False).reset_index(name="shannon")
+        shannon, include_groups=False).reset_index(name="shannon")
 
     # Total abundance (segment-year sum of species-level occurrences)
     sy_abund = df.groupby(["segment_id", "year"])["occurence"].sum().reset_index(
@@ -193,13 +187,6 @@ def estimate_merged(label):
     return out
 
 
-def stars(p):
-    if p < 0.01: return r"\sym{***}"
-    if p < 0.05: return r"\sym{**}"
-    if p < 0.10: return r"\sym{*}"
-    return ""
-
-
 def fmt_cell(res, outcome, era):
     """Format one cell: 'beta*** (se)'."""
     k = f"{outcome}_{era}_"
@@ -211,17 +198,33 @@ def fmt_cell(res, outcome, era):
     return f"{b:.4f}{stars(p)} ({s:.4f})"
 
 
+def _backup_baseline(src: Path, bak: Path) -> None:
+    """Snapshot src -> bak, refreshing if src is newer than bak.
+
+    Bug #5 in the 2026-04-16 review: the previous logic only created the
+    backup when bak was MISSING, so a stale backup from a prior sensitivity
+    run could silently poison the baseline row of tab_lagrangian_sensitivity
+    after the user rebuilt the headline panel. Always refresh when the
+    source is newer, and clean the backup up after restoration so the next
+    run starts from a clean slate.
+    """
+    if not src.exists():
+        return
+    if not bak.exists() or src.stat().st_mtime > bak.stat().st_mtime:
+        shutil.copy2(src, bak)
+        print(f"  Backed up baseline {src.name} -> {bak.name}")
+    else:
+        print(f"  Baseline backup {bak.name} is current — reusing")
+
+
 if __name__ == "__main__":
     # Back up baseline panel (will be overwritten by alt particle runs)
     unified = PROCESSED / "D1_unified_segment_data.csv"
     unified_bak = PROCESSED / "D1_unified_segment_data_baseline.csv"
     bal = PROCESSED / "D1_segment_balanced.csv"
     bal_bak = PROCESSED / "D1_segment_balanced_baseline.csv"
-    if unified.exists() and not unified_bak.exists():
-        shutil.copy2(unified, unified_bak)
-        print(f"  Backed up {unified.name} -> {unified_bak.name}")
-    if bal.exists() and not bal_bak.exists():
-        shutil.copy2(bal, bal_bak)
+    _backup_baseline(unified, unified_bak)
+    _backup_baseline(bal, bal_bak)
 
     # Baseline (60-day, current panel)
     print("\n" + "=" * 72)
@@ -245,12 +248,16 @@ if __name__ == "__main__":
         if run_particle_tracking(advection_days, kh):
             results.append(estimate_merged(label))
 
-    # Restore baseline
+    # Restore baseline AND delete the backup, so the next sensitivity run
+    # starts by snapshotting whatever the (then-current) headline panel is,
+    # rather than silently reusing a possibly-stale backup. (Bug #5.)
     if unified_bak.exists():
         shutil.copy2(unified_bak, unified)
-        print(f"\n  Restored baseline: {unified.name}")
+        unified_bak.unlink()
+        print(f"\n  Restored baseline: {unified.name} (and removed {unified_bak.name})")
     if bal_bak.exists():
         shutil.copy2(bal_bak, bal)
+        bal_bak.unlink()
 
     # ---------------------------------------------------------------
     # Build sensitivity table: 3 outcome columns; sub-rows = era, grouped
@@ -275,7 +282,7 @@ if __name__ == "__main__":
             c2 = fmt_cell(r, "ab",  era)
             c3 = fmt_cell(r, "sha", era)
             lines.append(f"{era_label} & {c1} & {c2} & {c3} \\\\")
-        lines.append(r"[0.3em]")
+        lines.append(r"\addlinespace")
     lines.append(r"\hline")
     lines.append(r"Segment FE            &    \cmark{}&    \cmark{}&    \cmark{}\\")
     lines.append(r"Year FE               &    \cmark{}&    \cmark{}&    \cmark{}\\")

@@ -1,8 +1,8 @@
 """
 lagrangian_utils.py
 ===================
-Shared Lagrangian particle advection utilities used by both
-3_build_panels.py.
+Shared Lagrangian particle advection utilities used by
+2_build_panels.py.
 
 Contains:
   - load_current_field(): load HYCOM monthly climatology

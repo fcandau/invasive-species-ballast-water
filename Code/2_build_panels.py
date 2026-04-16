@@ -1,10 +1,10 @@
 """
-3_build_panels.py
+2_build_panels.py
 =================
 Build coastal segments, run Lagrangian particle simulation, and construct
 the unified 2007-2019 estimation panel.
 
-NO ESTIMATION — this script only builds data. Estimation is in 4_estimate.py.
+NO ESTIMATION — this script only builds data. Estimation is in 3_estimate.py.
 
 Inputs:
   Data/Raw/nbic_tank_level_ballast.csv   — BWE events with lat/lon/date/volume
@@ -29,7 +29,7 @@ Outputs:
   Data/Processed/particle_finals.npz          — Cached particle positions (DO NOT DELETE)
 
 Usage:
-  python 3_build_panels.py
+  python 2_build_panels.py
 """
 
 import pandas as pd
@@ -112,6 +112,13 @@ if "--advection-days" in sys.argv:
 if "--diffusion-kh" in sys.argv:
     K_H = float(sys.argv[sys.argv.index("--diffusion-kh") + 1])
 BATCH_SIZE        = 5000
+
+# Spatial filtering thresholds (named constants — see Bug review 2026-04-16)
+COASTAL_BATHY_M   = 200      # max bathymetry (m) for "coastal" IAS/OBIS records
+PORT_BUFFER_M     = 30_000   # buffer around ports when constructing port_buffer
+US_LAND_BUFFER_M  = 30_000   # buffer around US land for the Strategy-B exclusion
+SJOIN_MAX_DEG     = 1.0      # sjoin_nearest max distance (degrees, ~111km @ equator)
+NAIVE_BWE_KM      = 300      # radius for the naive (non-Lagrangian) BWE comparator
 
 # Year range for the unified 2007-2019 panel
 YEAR_MIN = 2007
@@ -407,7 +414,7 @@ def build_coastal_segments():
     # Buffer ports by 30km (~0.27 degrees) and check intersection
     port_buffer = ports_carib.copy()
     port_buffer = port_buffer.to_crs(UTM_CRS)
-    port_buffer["geometry"] = port_buffer.geometry.buffer(30_000)
+    port_buffer["geometry"] = port_buffer.geometry.buffer(PORT_BUFFER_M)
     port_buffer = port_buffer.to_crs("EPSG:4326")
 
     # Count unique port matches per segment
@@ -460,13 +467,13 @@ def assign_ias_to_segments(segments):
               (isr["decimalLatitude"] <= BBOX_LAT[1]) &
               (isr["decimalLongitude"] >= BBOX_LON[0]) &
               (isr["decimalLongitude"] <= BBOX_LON[1])]
-    print(f"  IAS records in Caribbean (2007-2015): {len(isr):,}")
+    print(f"  IAS records in Caribbean ({YEAR_MIN}-{YEAR_MAX}): {len(isr):,}")
 
     # Filter deep-ocean observations: keep only coastal (bathymetry < 200m)
     # IS_region_total uses positive values = depth below surface
     n_before = len(isr)
-    isr = isr[isr["mean_bathymetry"].abs() <= 200].copy()
-    print(f"  After bathymetry filter (<=200m): {len(isr):,} "
+    isr = isr[isr["mean_bathymetry"].abs() <= COASTAL_BATHY_M].copy()
+    print(f"  After bathymetry filter (<={COASTAL_BATHY_M}m): {len(isr):,} "
           f"({n_before - len(isr):,} deep-ocean records removed)")
 
     # -----------------------------------------------------------------------
@@ -539,7 +546,7 @@ def assign_ias_to_segments(segments):
     us_land = gpd.read_file(NE_COUNTRIES)
     us_land = us_land[us_land["ISO_A3"] == "USA"]
     us_land_proj = us_land.to_crs("EPSG:3857")
-    us_buf = unary_union(us_land_proj.geometry.buffer(30000))
+    us_buf = unary_union(us_land_proj.geometry.buffer(US_LAND_BUFFER_M))
     us_buf_gdf = gpd.GeoDataFrame(geometry=[us_buf], crs="EPSG:3857").to_crs("EPSG:4326")
     in_us_buf = gpd.sjoin(ias_gdf, us_buf_gdf[["geometry"]], how="inner", predicate="within")
     buf_idx = set(in_us_buf.index)
@@ -552,7 +559,7 @@ def assign_ias_to_segments(segments):
 
     # Assign each IAS record to its nearest segment (one-to-one, no double-counting)
     joined = gpd.sjoin_nearest(ias_gdf, segments[["segment_id", "geometry"]],
-                                how="inner", max_distance=1.0)  # ~111km max in degrees
+                                how="inner", max_distance=SJOIN_MAX_DEG)  # ~111km max in degrees
     # Drop duplicates: if an IAS record matched multiple equidistant segments, keep first
     joined = joined[~joined.index.duplicated(keep="first")]
     print(f"  IAS records matched to segments: {len(joined):,} "
@@ -669,8 +676,8 @@ def assign_all_obis_to_segments(segments):
     print(f"  ALL OBIS records (location-species-year): {len(obis):,}")
 
     # Bathymetry filter (coastal only)
-    obis = obis[obis["mean_bathymetry"].abs() <= 200].copy()
-    print(f"  After bathymetry filter (<=200m): {len(obis):,}")
+    obis = obis[obis["mean_bathymetry"].abs() <= COASTAL_BATHY_M].copy()
+    print(f"  After bathymetry filter (<={COASTAL_BATHY_M}m): {len(obis):,}")
 
     # Exclude US records — same Strategy B (EEZ + 30km buffer) as IAS above.
     # See the IAS exclusion comment block for full rationale and rejected alternatives.
@@ -689,7 +696,7 @@ def assign_all_obis_to_segments(segments):
     us_land = gpd.read_file(NE_COUNTRIES)
     us_land = us_land[us_land["ISO_A3"] == "USA"]
     us_land_proj = us_land.to_crs("EPSG:3857")
-    us_buf = unary_union(us_land_proj.geometry.buffer(30000))
+    us_buf = unary_union(us_land_proj.geometry.buffer(US_LAND_BUFFER_M))
     us_buf_gdf = gpd.GeoDataFrame(geometry=[us_buf], crs="EPSG:3857").to_crs("EPSG:4326")
     in_us_buf = gpd.sjoin(obis_gdf, us_buf_gdf[["geometry"]], how="inner", predicate="within")
     buf_idx = set(in_us_buf.index)
@@ -702,7 +709,7 @@ def assign_all_obis_to_segments(segments):
 
     # Assign to nearest segment (one-to-one)
     joined = gpd.sjoin_nearest(obis_gdf, segments[["segment_id", "geometry"]],
-                                how="inner", max_distance=1.0)
+                                how="inner", max_distance=SJOIN_MAX_DEG)
     joined = joined[~joined.index.duplicated(keep="first")]
     print(f"  Records matched to segments: {len(joined):,}")
 
@@ -745,7 +752,7 @@ def assign_all_obis_to_segments(segments):
 
 
 def filter_bwe_events():
-    """Load and filter BWE events to Caribbean, 2007-2015."""
+    """Load and filter BWE events to the Caribbean bbox over [YEAR_MIN, YEAR_MAX]."""
     print(f"  Loading BWE events...")
     tank = pd.read_csv(
         RAW / "nbic_tank_level_ballast.csv",
@@ -775,26 +782,81 @@ def filter_bwe_events():
     bwe["BWE_MT"] = bwe["BWE_MT"].fillna(0)
 
     bwe = bwe[["BWE_Lat", "BWE_Lon", "BWE_MT", "year", "bwe_month"]].reset_index(drop=True)
-    print(f"  BWE events in Caribbean (2007-2015): {len(bwe):,}")
+    print(f"  BWE events in Caribbean ({YEAR_MIN}-{YEAR_MAX}): {len(bwe):,}")
     print(f"  Total BWE volume: {bwe['BWE_MT'].sum()/1e6:.1f} M MT")
     return bwe
+
+
+def _bwe_event_signature(bwe_events):
+    """Deterministic fingerprint of the BWE event set.
+
+    Used to invalidate Lagrangian caches when upstream NBIC data changes
+    (new events, edited coordinates, edited volumes). Sort + round before
+    hashing so the order in which events arrive does not affect the hash.
+    """
+    import hashlib
+    sig = (bwe_events[["BWE_Lat", "BWE_Lon", "year", "bwe_month", "BWE_MT"]]
+           .copy()
+           .sort_values(["year", "bwe_month", "BWE_Lat", "BWE_Lon", "BWE_MT"])
+           .round(6))
+    return hashlib.sha256(sig.to_csv(index=False).encode()).hexdigest()[:16]
+
+
+def _segment_signature(segments):
+    """Deterministic fingerprint of the segment set (id + centroid).
+
+    Invalidates the drift_weights cache when SEGMENT_KM changes (which
+    silently re-numbers segment_ids and shifts centroids).
+    """
+    import hashlib
+    sig = (segments[["segment_id", "centroid_lat", "centroid_lon"]]
+           .copy()
+           .sort_values("segment_id")
+           .round(6))
+    return hashlib.sha256(sig.to_csv(index=False).encode()).hexdigest()[:16]
 
 
 def advect_all_particles(bwe_events, current_field):
     """Phase 1: Advect particles for all BWE events, save final positions to disk.
 
     Saves to Data/Processed/particle_finals[_Xd_Ykh].npz.
-    Reuses cached file if it exists.
+
+    Cache validation: the cache stores `bwe_lats`/`bwe_lons` of the source
+    event set. On load we compare against the current `bwe_events` — if they
+    differ, the cache is REBUILT (no silent reuse). Legacy caches without
+    this metadata are still trusted (rebuilding is ~3.5h) but a warning is
+    printed; they will gain validation on the next regeneration.
+
+    Cache key (filename suffix) covers DURATION_DAYS and K_H. Particles do
+    NOT depend on SEGMENT_KM — that affects only the segment-assignment step
+    in compute_drift_weights, which has its own validation.
     """
-    # Include parameters in cache name for sensitivity runs
     suffix = ""
     if DURATION_DAYS != 60 or K_H != 50:
         suffix = f"_{DURATION_DAYS}d_{int(K_H)}kh"
     cache_path = PROCESSED / f"particle_finals{suffix}.npz"
     if cache_path.exists():
-        print(f"  Particle cache found: {cache_path.name} — skipping simulation")
         data = np.load(cache_path)
-        return data["final_lats"], data["final_lons"], data["event_indices"]
+        if "bwe_lats" in data.files and len(data["bwe_lats"]) == len(bwe_events):
+            cur_lats = bwe_events["BWE_Lat"].values
+            cur_lons = bwe_events["BWE_Lon"].values
+            if (np.allclose(data["bwe_lats"], cur_lats, atol=1e-6) and
+                    np.allclose(data["bwe_lons"], cur_lons, atol=1e-6)):
+                print(f"  Particle cache: {cache_path.name} validated against "
+                      f"current BWE events — reusing")
+                return data["final_lats"], data["final_lons"], data["event_indices"]
+            print(f"  Particle cache: BWE event signature MISMATCH "
+                  f"(cached {len(data['bwe_lats'])} vs current {len(bwe_events)} "
+                  f"events, or coordinates differ) — REBUILDING")
+        elif "bwe_lats" not in data.files:
+            print(f"  Particle cache: {cache_path.name} has NO validation "
+                  f"metadata (legacy) — TRUSTING but will re-validate on "
+                  f"next rebuild")
+            return data["final_lats"], data["final_lons"], data["event_indices"]
+        else:
+            print(f"  Particle cache: event-count mismatch "
+                  f"(cached {len(data['bwe_lats'])} vs current {len(bwe_events)}) "
+                  f"— REBUILDING")
 
     print("\n" + "=" * 70)
     print("STEP 3a: Lagrangian particle simulation (advection)")
@@ -858,31 +920,69 @@ def advect_all_particles(bwe_events, current_field):
 def compute_drift_weights(bwe_events, segments, final_lats, final_lons, event_indices):
     """Phase 2: Spatial join cached particle positions to segments.
 
-    Caches the segment-event drift weights to Data/Processed/drift_weights*.parquet
-    (suffix keyed to advection/diffusion parameters). Regenerates only if the cache
-    is absent. The spatial join over ~60M particles takes ~2.5 hours; caching
-    makes repeated pipeline runs fast.
+    Caches the segment-event drift weights to
+    Data/Processed/drift_weights[_<segkm>km][_<dur>d_<kh>kh].parquet
+    plus a sidecar `.meta.json` carrying (n_events, n_segments, segment_km,
+    bwe_event_hash, segment_hash). The spatial join over ~60M particles takes
+    ~2.5 hours; caching makes repeated pipeline runs fast.
+
+    Cache validation (DO NOT WEAKEN — see Bug #3 in the 2026-04-16 review):
+      - Filename suffix covers SEGMENT_KM, DURATION_DAYS, K_H so a CLI
+        change cannot collide with a baseline cache.
+      - The sidecar JSON encodes the BWE-event hash and segment hash; a
+        mismatch on EITHER triggers a rebuild. The previous implementation
+        used `cached_events.issubset(expected_events)` which silently
+        accepted a cache that was MISSING new BWE events.
+      - Legacy parquet files without a sidecar are trusted ONCE (full
+        rebuild is ~2.5h) and a sidecar is written on next regeneration.
     """
+    import json
     print("\n" + "=" * 70)
     print("STEP 3b: Assigning particles to segments")
     print("=" * 70)
 
-    # Cache path (keyed to non-default particle parameters)
+    # Cache path (keyed to non-default segment AND particle parameters)
     suffix = ""
+    if SEGMENT_KM != 25:
+        suffix += f"_{SEGMENT_KM}km"
     if DURATION_DAYS != 60 or K_H != 50:
-        suffix = f"_{DURATION_DAYS}d_{int(K_H)}kh"
+        suffix += f"_{DURATION_DAYS}d_{int(K_H)}kh"
     cache_path = PROCESSED / f"drift_weights{suffix}.parquet"
+    meta_path = cache_path.with_suffix(".meta.json")
+
+    bwe_hash = _bwe_event_signature(bwe_events)
+    seg_hash = _segment_signature(segments)
+    expected_meta = {
+        "n_events": int(len(bwe_events)),
+        "n_segments": int(len(segments)),
+        "segment_km": int(SEGMENT_KM),
+        "duration_days": int(DURATION_DAYS),
+        "k_h": float(K_H),
+        "bwe_event_hash": bwe_hash,
+        "segment_hash": seg_hash,
+    }
 
     if cache_path.exists():
-        # Sanity check: cache must contain all BWE event indices
-        drift_df = pd.read_parquet(cache_path)
-        cached_events = set(drift_df["event_idx"].unique())
-        expected_events = set(range(len(bwe_events)))
-        if cached_events.issubset(expected_events):
-            print(f"  Cache found: {cache_path.name} ({len(drift_df):,} rows) — skipping sjoin")
-            return drift_df
+        if meta_path.exists():
+            cached_meta = json.loads(meta_path.read_text())
+            keys = ["n_events", "n_segments", "segment_km",
+                    "duration_days", "k_h",
+                    "bwe_event_hash", "segment_hash"]
+            mism = [k for k in keys if cached_meta.get(k) != expected_meta[k]]
+            if not mism:
+                drift_df = pd.read_parquet(cache_path)
+                print(f"  Cache found: {cache_path.name} ({len(drift_df):,} rows), "
+                      f"signature validated — skipping sjoin")
+                return drift_df
+            print(f"  Cache MISMATCH on {mism}: {cache_path.name} — REBUILDING")
         else:
-            print(f"  Cache mismatch: {cache_path.name} has events not in current BWE set — rebuilding")
+            # Legacy cache: trust once, write sidecar so next run can validate
+            drift_df = pd.read_parquet(cache_path)
+            meta_path.write_text(json.dumps(expected_meta, indent=2))
+            print(f"  Cache found: {cache_path.name} ({len(drift_df):,} rows), "
+                  f"NO sidecar metadata (legacy) — TRUSTING and writing "
+                  f"{meta_path.name} for future validation")
+            return drift_df
 
     seg_gdf = segments[["segment_id", "geometry"]].copy()
     n_total = len(final_lats)
@@ -903,7 +1003,7 @@ def compute_drift_weights(bwe_events, segments, final_lats, final_lons, event_in
         )
 
         matched = gpd.sjoin_nearest(particles_gdf, seg_gdf[["segment_id", "geometry"]],
-                                     how="inner", max_distance=1.0)
+                                     how="inner", max_distance=SJOIN_MAX_DEG)  # ~111km max in degrees
 
         if len(matched) > 0:
             counts = (
@@ -941,10 +1041,13 @@ def compute_drift_weights(bwe_events, segments, final_lats, final_lons, event_in
           f"({100*n_matched/n_events:.1f}%)")
     print(f"  Segments reached: {n_segments_hit}")
 
-    # Save cache (parquet for efficiency; ~100 MB typical)
+    # Save cache (parquet for efficiency; ~100 MB typical) + sidecar metadata
+    # so the next run can validate signature without re-doing the sjoin.
     try:
         drift_df.to_parquet(cache_path, index=False)
-        print(f"  Cached: {cache_path.name} ({len(drift_df):,} rows)")
+        meta_path.write_text(json.dumps(expected_meta, indent=2))
+        print(f"  Cached: {cache_path.name} ({len(drift_df):,} rows) + "
+              f"{meta_path.name}")
     except Exception as e:
         print(f"  Cache save failed: {e}")
 
@@ -979,7 +1082,7 @@ def build_treatment_panel(drift_df, bwe_events, segments):
     treat_drift["n_bwe_events_drift"] = treat_drift["n_bwe_events_drift"].fillna(0).astype(int)
 
     # --- Naive 300km buffer BWE (for comparison) ---
-    print("  Building naive 300km buffer treatment for comparison...")
+    print(f"  Building naive {NAIVE_BWE_KM}km buffer treatment for comparison...")
     seg_centroids = segments[["segment_id", "centroid_lat", "centroid_lon"]].copy()
 
     from numpy import radians as nr, sin as ns, cos as nc, arctan2 as na2, sqrt as nsq
@@ -1150,9 +1253,9 @@ def build_balanced_panel(bwe_path, monitoring_path, segments):
 if __name__ == "__main__":
     t_start = time.time()
     print("=" * 70)
-    print("  3_build_panels.py — Data Construction (2007-2019)")
-    print("  Builds panels for Section 4 (2007-2015) and Section 5 (2007-2019)")
-    print("  NO estimation — run 4_estimate.py for tables and figures")
+    print("  2_build_panels.py — Data Construction (2007-2019)")
+    print(f"  Builds the unified Section 4/5 panel ({YEAR_MIN}-{YEAR_MAX})")
+    print("  NO estimation — run 3_estimate.py for tables and figures")
     print("=" * 70)
     print(f"  ROOT: {ROOT}")
 

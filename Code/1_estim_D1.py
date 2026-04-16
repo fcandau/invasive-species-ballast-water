@@ -1,5 +1,5 @@
 """
-2_estim_D1.py
+1_estim_D1.py
 =============
 Descriptive figures for main2.tex.
 
@@ -7,7 +7,7 @@ Produces:
   Output/Appendix/fig_bwe_eez.png — BWE by EEZ territory
 
 NOTE: fig_bwts_adoption.png (transit vs non-transit BWTS adoption) and
-fig_bwe_volumes.png (Caribbean BWE totals) are produced by 4_estimate.py
+fig_bwe_volumes.png (Caribbean BWE totals) are produced by 3_estimate.py
 Part 3b because they share the same NBIC load and route classification.
 
 Raw data sources:
@@ -15,7 +15,7 @@ Raw data sources:
   Data/Raw/World_EEZ_v12_20231025_gpkg/eez_v12.gpkg — EEZ boundaries (VLIZ v12)
 
 Usage:
-  python 2_estim_D1.py
+  python 1_estim_D1.py
 """
 
 import pandas as pd
@@ -26,6 +26,11 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import geopandas as gpd
 import time
+
+# Plotting in this script is matplotlib-only — DO NOT add seaborn.
+# A previous version called sns.lineplot without importing seaborn, which
+# silently crashed the script (the appendix figure on disk was stale from
+# an even older version). See Bug #2 in the 2026-04-16 review.
 
 ROOT      = Path(__file__).resolve().parent.parent
 RAW_DIR   = ROOT / "Data" / "Raw"
@@ -42,7 +47,7 @@ def _style_ax(ax):
 
 
 print("=" * 70)
-print("  2_estim_D1.py — Descriptive figures for main2.tex")
+print("  1_estim_D1.py — Descriptive figures for main2.tex")
 print("=" * 70)
 t0 = time.time()
 
@@ -82,18 +87,19 @@ bw_zone = bw_zone[
 ]
 bw_zone["log_bwe"] = np.log(bw_zone["bwe_mt"])
 
-plt.figure(figsize=(10, 6))
-sns.lineplot(data=bw_zone, x="year", y="log_bwe", hue="TERRITORY1")
-plt.axvspan(2012 - 0.03, 2012 + 0.03, color="black", alpha=0.8)
-plt.title("Ballast Water Exchange in Mid-Ocean (D1)")
-plt.xlabel("Year")
-plt.ylabel("Log Ballast Water Exchange (MT)")
-plt.legend(title="Marine Exclusive economic zone")
-plt.tight_layout()
-plt.savefig(APPENDIX / "fig_bwe_eez.png",
-            dpi=300, bbox_inches="tight")
-plt.close()
-print(f"  Saved: fig_bwe_eez.png")
+fig, ax = plt.subplots(figsize=(10, 6))
+for terr, grp in bw_zone.sort_values("year").groupby("TERRITORY1"):
+    ax.plot(grp["year"], grp["log_bwe"], marker="o", label=terr)
+ax.axvline(2012, color="black", linestyle="--", linewidth=1.2)
+ax.set_title("Ballast Water Exchange in Mid-Ocean (D1)")
+ax.set_xlabel("Year")
+ax.set_ylabel("Log Ballast Water Exchange (MT)")
+ax.legend(title="Marine Exclusive economic zone")
+_style_ax(ax)
+fig.tight_layout()
+fig.savefig(APPENDIX / "fig_bwe_eez.png", dpi=300, bbox_inches="tight")
+plt.close(fig)
+print("  Saved: fig_bwe_eez.png")
 
 elapsed = time.time() - t0
 print(f"\n{'=' * 70}")

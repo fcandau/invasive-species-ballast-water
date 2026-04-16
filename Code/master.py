@@ -4,31 +4,44 @@ All estimation is Python + R. No Stata.
 
 COMPLETE RUN ORDER:
 ─────────────────────────────────────────────────────────────────────────────
-Step 0a  0_a_construct_IAS_datasets.R  IAS datasets from OBIS/WRiMS [MANUAL R]
-Step 0b  0_b_obis_all.R               ALL OBIS marine records 2007-2019 [MANUAL R]
+Step 0   0_obis_download.R      OBIS WRiMS + ALL marine/brackish records
+                                  for the Caribbean (2007-2019). [MANUAL R]
+                                  Section 1 -> IS_region_total.csv
+                                  Section 2 -> obis_all_caribbean.csv
 
-Step 1   1_prepa_data.py        Data prep (prereq for step 2)
-Step 2   2_estim_D1.py          Descriptive figures: BWTS adoption, BWE by EEZ
+Step 1   1_estim_D1.py          Descriptive figure: BWE by EEZ.
+                                  (BWTS adoption + BWE volume figures are
+                                  emitted by 3_estimate.py Part 3b — they
+                                  share the same NBIC tank-level load.)
 
-Step 3   3_build_panels.py      Data construction: segments, particles, IAS/OBIS,
-                                  unified 2007-2019 panel. NO estimation.
+Step 2   2_build_panels.py      Data construction: segments, particles,
+                                  IAS/OBIS, unified 2007-2019 panel. NO estimation.
 
-Step 4   4_estimate.py          All estimation: merged √BWE spec (exchange-era +
-                                  treatment-era), composition table, event study,
-                                  robustness (LOO, no-port, monitoring, Lagrangian
-                                  vs naive), falsification, counterfactual. 2007-2019.
+Step 3   3_estimate.py          All estimation: merged √BWE spec (exchange-era
+                                  + treatment-era), composition table, event
+                                  study, robustness (LOO, no-port, monitoring,
+                                  Lagrangian vs naive), falsification,
+                                  counterfactual. 2007-2019.
 
-Step 5   5_sensitivity.py       Lagrangian sensitivity: 90d advection + K_h=30
-                                  diffusion (Julie TODO; ~7h runtime when caches
-                                  need rebuilding). 30d run intentionally omitted.
+Step 4   4_sensitivity.py       Lagrangian sensitivity: 90d advection + K_h=30
+                                  diffusion. SKIPPED BY DEFAULT (~7h runtime
+                                  when caches need rebuilding); pass
+                                  --with-sensitivity to enable. The output
+                                  table tab_lagrangian_sensitivity.tex is
+                                  currently commented out of main2.tex
+                                  (Julie TODO).
 
-Step 6   6_appendix.py          Descriptive stats + overdispersion figure.
+Step 5   5_appendix.py          Descriptive stats + overdispersion figure.
 
-Step 7   7_triple_diff.py       Triple-difference placebo using Caribbean-native
+Step 6   6_triple_diff.py       Triple-difference placebo using Caribbean-native
                                   species as an internal control group. Produces
                                   tab_triple_diff.tex, lionfish_macros.tex,
                                   triplediff_macros.tex, species_classification.csv.
 ─────────────────────────────────────────────────────────────────────────────
+
+Usage:
+    python Code/master.py                      # default: skip Step 4 (~30 min)
+    python Code/master.py --with-sensitivity   # also run Step 4 (+~7 h)
 """
 
 import subprocess
@@ -38,7 +51,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CODE = ROOT / "Code"
+PROCESSED = ROOT / "Data" / "Processed"
 PYTHON = sys.executable
+
+# Outputs of the manual R step that the Python pipeline depends on.
+# If either is missing, Step 2 (and downstream) will crash deep in the run;
+# fail fast at the top instead.
+R_REQUIRED_OUTPUTS = [
+    PROCESSED / "IS_region_total.csv",
+    PROCESSED / "obis_all_caribbean.csv",
+]
 
 
 def run_step(name, script):
@@ -58,35 +80,56 @@ def run_step(name, script):
     print(f"  Done ({elapsed:.1f} min)")
 
 
+def check_r_outputs():
+    """Fail fast if the manual R prerequisite has not been run."""
+    missing = [p for p in R_REQUIRED_OUTPUTS if not p.exists()]
+    if missing:
+        print("\n" + "=" * 72)
+        print("  ERROR: required R-step outputs are missing:")
+        for p in missing:
+            print(f"    {p.relative_to(ROOT)}")
+        print("\n  Run the manual R step first:")
+        print("    conda run -n r-env Rscript Code/0_obis_download.R")
+        print("=" * 72)
+        sys.exit(1)
+
+
 if __name__ == "__main__":
+    with_sensitivity = "--with-sensitivity" in sys.argv
+
     print(f"Python: {PYTHON}")
     print(f"Root:   {ROOT}")
     print(f"Target: Article/main2.tex")
+    print(f"Sensitivity (Step 4): {'ENABLED' if with_sensitivity else 'SKIPPED (use --with-sensitivity to enable; ~7h runtime)'}")
 
-    # Steps 1-2: Data prep + descriptive figures
-    run_step("Step 1: Data preparation",       "1_prepa_data.py")
-    run_step("Step 2: Descriptive figures",     "2_estim_D1.py")
+    # Precondition: manual R step (Step 0) must have been run.
+    check_r_outputs()
 
-    # Step 3: Data construction (segments, particles, panels)
-    print(f"\n{'=' * 72}")
-    print("  Step 3: Data construction (2007-2019)")
-    print("  Requires manual R steps:")
-    print("    conda run -n r-env Rscript Code/0_a_construct_IAS_datasets.R")
-    print("    conda run -n r-env Rscript Code/0_b_obis_all.R")
-    print(f"{'=' * 72}")
-    run_step("Step 3: Build panels",            "3_build_panels.py")
+    # Step 1: Descriptive figures
+    run_step("Step 1: Descriptive figures",     "1_estim_D1.py")
 
-    # Step 4: All estimation (merged √BWE spec + robustness)
-    run_step("Step 4: Estimation",              "4_estimate.py")
+    # Step 2: Data construction (segments, particles, panels)
+    run_step("Step 2: Build panels",            "2_build_panels.py")
 
-    # Step 5: Sensitivity (optional, ~7h)
-    run_step("Step 5: Lagrangian sensitivity",  "5_sensitivity.py")
+    # Step 3: All estimation (merged √BWE spec + robustness)
+    run_step("Step 3: Estimation",              "3_estimate.py")
 
-    # Step 6: Appendix
-    run_step("Step 6: Appendix",               "6_appendix.py")
+    # Step 4: Sensitivity — opt-in only. Skipping saves ~7h on default runs.
+    # The output (tab_lagrangian_sensitivity.tex) is currently commented out
+    # of main2.tex anyway; enable this only when Julie reruns sensitivity.
+    if with_sensitivity:
+        run_step("Step 4: Lagrangian sensitivity",  "4_sensitivity.py")
+    else:
+        print(f"\n{'=' * 72}")
+        print("  Step 4: Lagrangian sensitivity — SKIPPED (default).")
+        print("  Pass --with-sensitivity to enable (~7h runtime).")
+        print(f"{'=' * 72}")
 
-    # Step 7: Triple-difference placebo with native species control
-    run_step("Step 7: Triple-diff placebo",    "7_triple_diff.py")
+    # Step 5: Appendix
+    run_step("Step 5: Appendix",                "5_appendix.py")
+
+    # Step 6: Triple-difference placebo with native species control
+    run_step("Step 6: Triple-diff placebo",     "6_triple_diff.py")
 
     print(f"\n{'=' * 72}")
     print("  Pipeline complete. Compile with:")

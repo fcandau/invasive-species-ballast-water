@@ -1,5 +1,5 @@
 """
-6_appendix.py
+5_appendix.py
 
 Appendix script: descriptive statistics + overdispersion figure.
 
@@ -9,7 +9,7 @@ Appendix script: descriptive statistics + overdispersion figure.
           Output/Appendix/overdispersion_macros.tex
 
 Runs LAST in master.py because it reads the segment panel produced by
-3_build_panels.py.
+2_build_panels.py.
 
 [REMOVED 2026-04-16] A second part of this script previously built a
 Searoute x EEZ map of maritime trajectories from Lloyd's List Intelligence
@@ -50,7 +50,7 @@ FIG.mkdir(parents=True, exist_ok=True)
 seg_path = PROCESSED / "D1_unified_segment_data.csv"
 if not seg_path.exists():
     raise FileNotFoundError(
-        f"{seg_path.name} not found. Run 3_build_panels.py first."
+        f"{seg_path.name} not found. Run 2_build_panels.py first."
     )
 
 d1_seg = pd.read_csv(seg_path)
@@ -77,52 +77,45 @@ d1_seg["treatment_x_sqrt"] = d1_seg["treatment_era"] * d1_seg["sqrt_bwe"]
 # =============================================================================
 def collapse_segment_year(df):
     """Collapse species-level panel to segment-year, aggregating appropriately."""
-    agg = {
-        "mean_sst": "mean",
-        "bwe_drift": "first",
-        "sqrt_bwe": "first",
-        "exchange_x_sqrt": "first",
-        "treatment_x_sqrt": "first",
-    }
-    # Richness = species count
-    sy = df.groupby(["segment_id", "year"], as_index=False).agg(agg)
-    # Shannon (persistence-filtered) computed from species panel
+    # Build segment-year covariates in a single pass.
+    sy = df.groupby(["segment_id", "year"], as_index=False).agg(
+        mean_sst=("mean_sst", "mean"),
+        bwe_drift=("bwe_drift", "first"),
+        sqrt_bwe=("sqrt_bwe", "first"),
+        exchange_x_sqrt=("exchange_x_sqrt", "first"),
+        treatment_x_sqrt=("treatment_x_sqrt", "first"),
+        richness=("species", "nunique"),
+        total_abundance=("occurence", "sum"),
+    )
+
+    # Composition indicators (richness already computed above).
+    # Vectorized via per-cell totals + transform — no Python-level apply,
+    # one full pass over df instead of three.
+    cell_total = df.groupby(["segment_id", "year"])["occurence"].transform("sum")
+    p = df["occurence"] / cell_total.replace(0, np.nan)
+    df_p = df.assign(_p=p, _is_common=(p >= 0.05).astype(int))
+
+    sy_comp = df_p.groupby(["segment_id", "year"], as_index=False).agg(
+        n_common=("_is_common", "sum"),
+        berger_parker=("_p", "max"),
+    )
+    sy = sy.merge(sy_comp, on=["segment_id", "year"], how="left")
+
+    # Shannon needs the persistence filter (species seen in >=2 years), so it
+    # runs on a different sample. Vectorized via -sum(p log p) with the
+    # convention that 0*log(0) = 0.
     n_yrs = df.groupby(["segment_id", "species"])["year"].transform("nunique")
     pers = df[n_yrs >= 2].copy()
-    def _sha(g):
-        c = g["occurence"].values.astype(float)
-        t = c.sum()
-        if t == 0:
-            return np.nan
-        p = c / t
-        p = p[p > 0]
-        return -(p * np.log(p)).sum()
-    sy_sha = pers.groupby(["segment_id", "year"]).apply(
-        _sha, include_groups=False).reset_index(name="shannon")
-    sy_rich = df.groupby(["segment_id", "year"])["species"].nunique().reset_index(name="richness")
-    sy_abund = df.groupby(["segment_id", "year"])["occurence"].sum().reset_index(name="total_abundance")
-    def _ncom(g):
-        c = g["occurence"].values.astype(float)
-        t = c.sum()
-        if t == 0:
-            return np.nan
-        p = c / t
-        return int((p >= 0.05).sum())
-    sy_ncom = df.groupby(["segment_id", "year"]).apply(
-        _ncom, include_groups=False).reset_index(name="n_common")
-    def _bp(g):
-        c = g["occurence"].values.astype(float)
-        t = c.sum()
-        if t == 0:
-            return np.nan
-        return c.max() / t
-    sy_bp = df.groupby(["segment_id", "year"]).apply(
-        _bp, include_groups=False).reset_index(name="berger_parker")
-    sy = sy.merge(sy_sha,   on=["segment_id", "year"], how="left")
-    sy = sy.merge(sy_rich,  on=["segment_id", "year"], how="left")
-    sy = sy.merge(sy_abund, on=["segment_id", "year"], how="left")
-    sy = sy.merge(sy_ncom,  on=["segment_id", "year"], how="left")
-    sy = sy.merge(sy_bp,    on=["segment_id", "year"], how="left")
+    cell_total_p = pers.groupby(["segment_id", "year"])["occurence"].transform("sum")
+    p_pers = (pers["occurence"] / cell_total_p.replace(0, np.nan)).values
+    plogp = np.zeros_like(p_pers, dtype=float)
+    mask = (p_pers > 0) & np.isfinite(p_pers)
+    plogp[mask] = -p_pers[mask] * np.log(p_pers[mask])
+    sy_sha = (pers.assign(_plogp=plogp)
+                  .groupby(["segment_id", "year"], as_index=False)
+                  .agg(shannon=("_plogp", "sum")))
+    sy = sy.merge(sy_sha, on=["segment_id", "year"], how="left")
+
     return sy
 
 
@@ -287,7 +280,7 @@ print(f"  Overdispersion stats: var/mean = {disp:,.0f}, slope = {slope:.2f}")
 # Write overdispersion macros for main2.tex
 # Use \renewcommand to override placeholders declared in main2.tex preamble
 macros = "\n".join([
-    r"% Auto-generated by 6_appendix.py - do not edit by hand",
+    r"% Auto-generated by 5_appendix.py - do not edit by hand",
     r"\renewcommand{\occVarMean}{" + f"{disp:,.0f}" + "}",
     r"\renewcommand{\occMax}{"     + f"{int(occ.max()):,}" + "}",
     r"\renewcommand{\occMedian}{"  + f"{int(occ.median())}" + "}",
@@ -297,4 +290,4 @@ macros = "\n".join([
 (APPENDIX / "overdispersion_macros.tex").write_text(macros, encoding="utf-8")
 print(f"  Written: {APPENDIX / 'overdispersion_macros.tex'}")
 
-print("\n=== 6_appendix.py complete ===")
+print("\n=== 5_appendix.py complete ===")

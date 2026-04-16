@@ -22,17 +22,15 @@ Download the data and place it in `Data/Raw/` before running the code.
 ```
 Article/               LaTeX paper (main2.tex, ballast_litterature.bib)
 Code/
-  master.py            Pipeline orchestrator (runs steps 1-7 for main2.tex)
-  0_a_construct_IAS_datasets.R   IAS datasets from OBIS/WRiMS [manual R]
-  0_b_obis_all.R                 ALL OBIS marine records 2007-2019 [manual R]
-  1_prepa_data.py                Data preparation
-  2_estim_D1.py                  Descriptive figures (BWTS adoption, BWE by EEZ)
+  master.py            Pipeline orchestrator (runs steps 1-6 for main2.tex)
+  0_obis_download.R              OBIS WRiMS + ALL marine/brackish download [manual R]
+  1_estim_D1.py                  Descriptive figure: BWE by EEZ (fig_bwe_eez.png)
   lagrangian_utils.py            Shared advection physics
-  3_build_panels.py              Data construction: segments, particles, panels
-  4_estimate.py                  All Section 4 estimation + composition + counterfactual
-  5_sensitivity.py               Lagrangian parameter sensitivity (90d, K_h=30)
-  6_appendix.py                  Descriptive stats, overdispersion figure
-  7_triple_diff.py               Triple-difference placebo (Section 5.3)
+  2_build_panels.py              Data construction: segments, particles, panels
+  3_estimate.py                  All Section 4 estimation + composition + counterfactual
+  4_sensitivity.py               Lagrangian parameter sensitivity (90d, K_h=30)
+  5_appendix.py                  Descriptive stats, overdispersion figure
+  6_triple_diff.py               Triple-difference placebo (Section 5.3)
   old_code/                      Archived scripts
 Data/
   Raw/                 Original source files (from Zenodo + OBIS download)
@@ -52,18 +50,20 @@ All estimation uses Python (`pyfixest.fepois` for PPML, `pyfixest.feols` for OLS
 
 ## Replication Instructions
 
-### Step 0: Manual R scripts (run once)
+### Step 0: Manual R script (run once)
 
 ```bash
-conda run -n r-env Rscript Code/0_a_construct_IAS_datasets.R
-conda run -n r-env Rscript Code/0_b_obis_all.R
+conda run -n r-env Rscript Code/0_obis_download.R
 ```
 
-### Steps 1–7: Automated pipeline
+### Steps 1–6: Automated pipeline
 
 ```bash
-python Code/master.py
+python Code/master.py                      # default ~30 min (skips Step 4 sensitivity)
+python Code/master.py --with-sensitivity   # also runs Step 4 (~7h on cold cache)
 ```
+
+`master.py` will fail fast with a clear error if the manual R-step outputs (`Data/Processed/IS_region_total.csv`, `obis_all_caribbean.csv`) are missing.
 
 ### Compile the paper
 
@@ -76,15 +76,13 @@ pdflatex main2 && biber main2 && pdflatex main2 && pdflatex main2
 
 | Step | Script | Description |
 |------|--------|-------------|
-| 0a | `0_a_construct_IAS_datasets.R` | IAS datasets from OBIS/WRiMS + BWTS registry |
-| 0b | `0_b_obis_all.R` | Full OBIS download 2007-2019 (monitoring denominator) |
-| 1 | `1_prepa_data.py` | Data prep: D1_data.csv, D1_data_balanced.csv |
-| 2 | `2_estim_D1.py` | Descriptive figures: BWTS adoption, BWE by EEZ |
-| 3 | `3_build_panels.py` | Data construction: segments, particles, panels (no estimation) |
-| 4 | `4_estimate.py` | All Section 4 estimation, composition, event study, counterfactual, robustness |
-| 5 | `5_sensitivity.py` | Lagrangian sensitivity: 90-day advection + K_h=30 diffusion |
-| 6 | `6_appendix.py` | Descriptive stats, overdispersion figure |
-| 7 | `7_triple_diff.py` | Section 5.3 triple-difference placebo + lionfish-specific check |
+| 0 | `0_obis_download.R` | OBIS WRiMS occurrences + ALL marine/brackish records (monitoring denominator), 2007-2019 |
+| 1 | `1_estim_D1.py` | Descriptive figure: BWE by EEZ (BWTS adoption + BWE volumes are emitted by `3_estimate.py` Part 3b) |
+| 2 | `2_build_panels.py` | Data construction: segments, particles, panels (no estimation) |
+| 3 | `3_estimate.py` | All Section 4 estimation, composition, event study, counterfactual, robustness |
+| 4 | `4_sensitivity.py` | Lagrangian sensitivity: 90-day advection + K_h=30 diffusion |
+| 5 | `5_appendix.py` | Descriptive stats, overdispersion figure |
+| 6 | `6_triple_diff.py` | Section 5.3 triple-difference placebo + lionfish-specific check |
 
 ## Output Mapping
 
@@ -92,34 +90,34 @@ pdflatex main2 && biber main2 && pdflatex main2 && pdflatex main2
 
 | File | Content | Script |
 |------|---------|--------|
-| `tab_merged.tex` | Section 4 main table: Occurrence / Abundance / Shannon | `4_estimate.py` |
-| `tab_merged_composition.tex` | Section 5 composition: Richness / N common / Berger-Parker | `4_estimate.py` |
-| `tab_triple_diff.tex` | Section 5.3 triple-diff: Lionfish + 16 non-natives vs natives | `7_triple_diff.py` |
+| `tab_merged.tex` | Section 4 main table: Occurrence / Abundance / Shannon | `3_estimate.py` |
+| `tab_merged_composition.tex` | Section 5 composition: Richness / N common / Berger-Parker | `3_estimate.py` |
+| `tab_triple_diff.tex` | Section 5.3 triple-diff: Lionfish + 16 non-natives vs natives | `6_triple_diff.py` |
 
 ### Main figures (in `Output/Figures/`)
 
 | File | Content | Script |
 |------|---------|--------|
 | `map_bwe_locations.png` | BWE map | Manual |
-| `fig_bwts_adoption.png` | BWTS adoption share | `2_estim_D1.py` |
-| `fig_overdispersion.png` | Overdispersion diagnostic | `6_appendix.py` |
-| `fig_es_merged.png` | Section 4 event study (3-panel: Occ, NewArr, Shannon) | `4_estimate.py` |
-| `fig_es_composition.png` | Section 5 composition event study (3-panel) | `4_estimate.py` |
-| `fig_bwe_volumes.png` | BWE volumes + BWTS adoption over time | `4_estimate.py` |
+| `fig_bwts_adoption.png` | BWTS adoption share | `3_estimate.py` (Part 3b) |
+| `fig_overdispersion.png` | Overdispersion diagnostic | `5_appendix.py` |
+| `fig_es_merged.png` | Section 4 event study (3-panel: Occ, NewArr, Shannon) | `3_estimate.py` |
+| `fig_es_composition.png` | Section 5 composition event study (3-panel) | `3_estimate.py` |
+| `fig_bwe_volumes.png` | BWE volumes + BWTS adoption over time | `3_estimate.py` |
 
 ### Appendix (in `Output/Appendix/`)
 
 | File | Content | Script |
 |------|---------|--------|
 | `fig_traffic_exposure.png` | Traffic exposure | Manual |
-| `fig_bwe_eez.png` | BWE by EEZ | `2_estim_D1.py` |
-| `tab_stat_desc.tex` | Descriptive statistics | `6_appendix.py` |
-| `tab_lagrangian_naive.tex` | Lagrangian vs naive treatment | `4_estimate.py` |
-| `tab_loo_occurrence.tex` | LOO occurrence | `4_estimate.py` |
-| `tab_loo_shannon.tex` | LOO Shannon | `4_estimate.py` |
-| `tab_D1_noport.tex` | No-port subsample | `4_estimate.py` |
-| `tab_D1_monitoring.tex` | Monitoring control | `4_estimate.py` |
-| `falsification_macros.tex`, `counterfactual_macros.tex`, `triplediff_macros.tex`, `lionfish_macros.tex`, `overdispersion_macros.tex` | Inline numbers loaded via preamble | `4_estimate.py`, `7_triple_diff.py`, `6_appendix.py` |
+| `fig_bwe_eez.png` | BWE by EEZ | `1_estim_D1.py` |
+| `tab_stat_desc.tex` | Descriptive statistics | `5_appendix.py` |
+| `tab_lagrangian_naive.tex` | Lagrangian vs naive treatment | `3_estimate.py` |
+| `tab_loo_occurrence.tex` | LOO occurrence | `3_estimate.py` |
+| `tab_loo_shannon.tex` | LOO Shannon | `3_estimate.py` |
+| `tab_D1_noport.tex` | No-port subsample | `3_estimate.py` |
+| `tab_D1_monitoring.tex` | Monitoring control | `3_estimate.py` |
+| `falsification_macros.tex`, `counterfactual_macros.tex`, `triplediff_macros.tex`, `lionfish_macros.tex`, `overdispersion_macros.tex` | Inline numbers loaded via preamble | `3_estimate.py`, `6_triple_diff.py`, `5_appendix.py` |
 
 ## Data Sources
 
@@ -127,9 +125,9 @@ pdflatex main2 && biber main2 && pdflatex main2 && pdflatex main2
 - **Country polygons:** Natural Earth 10m Admin 0, `Data/Raw/ne_10m_admin_0_countries/`
 - **Coastline:** Natural Earth 10m, `Data/Raw/ne_coastline/ne_10m_coastline.shp`
 - **Ocean currents:** HYCOM GLBu0.08 monthly climatology, `Data/Raw/HYCOM/`
-- **Species classification (Section 5.3):** hand-curated from WoRMS / FishBase / WRiMS / CABI; stored as `Data/Processed/species_classification.csv` (output of `7_triple_diff.py`)
+- **Species classification (Section 5.3):** hand-curated from WoRMS / FishBase / WRiMS / CABI; stored as `Data/Processed/species_classification.csv` (output of `6_triple_diff.py`)
 
-US record exclusion uses a two-step filter: (1) records inside the US EEZ polygon, (2) records within 30 km of US land. See `3_build_panels.py` for full documentation.
+US record exclusion uses a two-step filter: (1) records inside the US EEZ polygon, (2) records within 30 km of US land. See `2_build_panels.py` for full documentation.
 
 ## Computational Notes
 

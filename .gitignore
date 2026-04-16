@@ -52,3 +52,6 @@ mail_*.txt
 # Internal review artifacts (referee2 audits, cross-language replication checks)
 correspondence/
 Code/replication/
+
+# Replication data archives
+*.zip

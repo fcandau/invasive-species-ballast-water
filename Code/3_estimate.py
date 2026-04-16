@@ -1,11 +1,11 @@
 """
-4_estimate.py
+3_estimate.py
 =============
 All estimation for the merged specification (2007-2019).
 Treatment: sqrt(BWE_drift) interacted with exchange-era (2012-2015)
 and treatment-era (2016-2019) dummies.
 
-NO data construction — reads pre-built panel from 3_build_panels.py.
+NO data construction — reads pre-built panel from 2_build_panels.py.
 
 Reads:
   Data/Processed/D1_unified_segment_data.csv  (2007-2019 species-level panel)
@@ -28,7 +28,7 @@ Robustness outputs (all on merged 2007-2019 √BWE spec):
   Output/Appendix/falsification_macros.tex   — \\falsExchP, \\falsTreatP for main2.tex
 
 Usage:
-  python 4_estimate.py
+  python 3_estimate.py
 """
 
 import pandas as pd
@@ -40,6 +40,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import warnings
 import time
+
+from estimation_utils import stars, shannon, n_common, berger_parker
 
 warnings.filterwarnings("ignore", message=".*singleton.*")
 warnings.filterwarnings("ignore", message=".*SettingWithCopy.*")
@@ -64,6 +66,13 @@ ES_YEARS = [y for y in ALL_YEARS if y != REF_YEAR]
 # ==============================================================================
 
 def run_ppml(data, dep_var, xvars, fe_str, cluster_col, label=""):
+    # CONTRACT: returns a dict shaped {varname: {coef, se, pval}, "_nobs", "_label", "_fit"}.
+    # Table writers (fmt_cell, nobs) consume the dict layout. Anything that needs the raw
+    # estimator object (.coef() Series, ._vcov, .se() Series, .wald_test, etc.) MUST go
+    # through result["_fit"] — DO NOT call result.coef() / result._vcov directly. A prior
+    # version of the counterfactual block did exactly that and silently crashed for months
+    # because the table block ran first and the macro file from an earlier successful run
+    # stayed on disk; see Bug #1 in the 2026-04-16 review.
     formula = f"{dep_var} ~ {' + '.join(xvars)} | {fe_str}"
     fe_cols = [c.strip() for c in fe_str.split("+")]
     needed = [dep_var] + xvars + [cluster_col] + fe_cols
@@ -81,6 +90,7 @@ def run_ppml(data, dep_var, xvars, fe_str, cluster_col, label=""):
         result[v] = {"coef": coefs[i], "se": ses[i], "pval": pvals[i]}
     result["_nobs"] = fit._N
     result["_label"] = label
+    result["_fit"] = fit  # see CONTRACT above
     print(f"  === {label} === N={fit._N}")
     for v in xvars[:4]:
         if v in result:
@@ -91,7 +101,11 @@ def run_ppml(data, dep_var, xvars, fe_str, cluster_col, label=""):
 
 
 def run_ols(data, dep_var, xvars, fe_str, cluster_col, label=""):
-    """OLS with FE — for proportions (Berger-Parker)."""
+    """OLS with FE — for proportions (Berger-Parker).
+
+    Same return contract as run_ppml: dict layout for table writers; the raw
+    Feols object lives on result["_fit"]. Never call result.coef()/result._vcov.
+    """
     formula = f"{dep_var} ~ {' + '.join(xvars)} | {fe_str}"
     fe_cols = [c.strip() for c in fe_str.split("+")]
     needed = [dep_var] + xvars + [cluster_col] + fe_cols
@@ -109,6 +123,7 @@ def run_ols(data, dep_var, xvars, fe_str, cluster_col, label=""):
         result[v] = {"coef": coefs[i], "se": ses[i], "pval": pvals[i]}
     result["_nobs"] = fit._N
     result["_label"] = label
+    result["_fit"] = fit
     print(f"  === {label} (OLS) === N={fit._N}")
     for v in xvars[:4]:
         if v in result:
@@ -118,12 +133,9 @@ def run_ols(data, dep_var, xvars, fe_str, cluster_col, label=""):
     return result
 
 
-def star_sym(p):
-    if pd.isna(p): return ""
-    if p < 0.01: return r"\sym{***}"
-    elif p < 0.05: return r"\sym{**}"
-    elif p < 0.10: return r"\sym{*}"
-    return ""
+# `stars` (significance markers) lives in estimation_utils — imported above.
+star_sym = stars  # local alias preserves prior call sites
+
 
 def nobs(result):
     return f"{int(result['_nobs']):,}" if result else ""
@@ -142,7 +154,7 @@ def fmt_cell(result, var):
 if __name__ == "__main__":
     t0 = time.time()
     print("=" * 70)
-    print("  4_estimate.py — Merged specification (sqrt BWE, 2007-2019)")
+    print("  3_estimate.py — Merged specification (sqrt BWE, 2007-2019)")
     print("=" * 70)
 
     fe_occ = "segment_id + year + species"
@@ -150,7 +162,7 @@ if __name__ == "__main__":
 
     unified_path = PROCESSED / "D1_unified_segment_data.csv"
     if not unified_path.exists():
-        print(f"  ERROR: {unified_path.name} not found. Run 3_build_panels.py first.")
+        print(f"  ERROR: {unified_path.name} not found. Run 2_build_panels.py first.")
         raise SystemExit(1)
 
     # Load species-level panel
@@ -163,26 +175,26 @@ if __name__ == "__main__":
     print(f"  Rows: {len(mpanel):,}, Segments: {mpanel['segment_id'].nunique()}")
     print(f"  Countries: {mpanel['iso3'].nunique()}, Species: {mpanel['species'].nunique()}")
 
-    # sqrt treatment (compresses skewed BWE distribution, skewness=11.6)
+    # sqrt treatment (compresses skewed BWE distribution, skewness=11.6).
+    # bwe_drift is non-negative by construction (sum of weights * volumes,
+    # both >=0), but we clip defensively to keep this script numerically
+    # identical to 4_sensitivity.py's preprocessing — otherwise the headline
+    # would silently drop rows via NaN that the sensitivity rows would keep
+    # at zero, and the two would have different sample N. See Bug #4 in the
+    # 2026-04-16 review. DO NOT REMOVE THE CLIP.
     mpanel["exchange_era"] = ((mpanel["year"] >= 2012) & (mpanel["year"] <= 2015)).astype(int)
     mpanel["treatment_era"] = (mpanel["year"] >= 2016).astype(int)
-    mpanel["sqrt_bwe"] = np.sqrt(mpanel["bwe_drift"])
+    mpanel["sqrt_bwe"] = np.sqrt(mpanel["bwe_drift"].clip(lower=0))
     mpanel["exchange_x_sqrt"] = mpanel["exchange_era"] * mpanel["sqrt_bwe"]
     mpanel["treatment_x_sqrt"] = mpanel["treatment_era"] * mpanel["sqrt_bwe"]
 
     # ── Segment-year indicators ──
 
-    # Shannon with persistence filter
+    # Shannon with persistence filter (uses shared helper from estimation_utils)
     n_yrs = mpanel.groupby(["segment_id", "species"])["year"].transform("nunique")
     persistent = mpanel[n_yrs >= 2].copy()
-    def _sha(g):
-        c = g["occurence"].values.astype(float)
-        t = c.sum()
-        if t == 0: return np.nan
-        p = c / t; p = p[p > 0]
-        return -(p * np.log(p)).sum()
     msy_sha = persistent.groupby(["segment_id", "year"]).apply(
-        _sha, include_groups=False).reset_index(name="shannon")
+        shannon, include_groups=False).reset_index(name="shannon")
 
     # Richness
     msy_rich = mpanel.groupby(["segment_id", "year"])["species"].nunique().reset_index(name="richness")
@@ -190,24 +202,13 @@ if __name__ == "__main__":
     # Total abundance
     msy_abund = mpanel.groupby(["segment_id", "year"])["occurence"].sum().reset_index(name="total_abundance")
 
-    # Number of common species (share >= 5%)
-    def _n_common(g):
-        c = g["occurence"].values.astype(float)
-        t = c.sum()
-        if t == 0: return np.nan
-        p = c / t
-        return int((p >= 0.05).sum())
+    # Number of common species (share >= 5%; shared helper)
     msy_ncom = mpanel.groupby(["segment_id", "year"]).apply(
-        _n_common, include_groups=False).reset_index(name="n_common")
+        n_common, include_groups=False).reset_index(name="n_common")
 
-    # Berger-Parker index (dominance = max proportion)
-    def _berger_parker(g):
-        c = g["occurence"].values.astype(float)
-        t = c.sum()
-        if t == 0: return np.nan
-        return c.max() / t
+    # Berger-Parker dominance (shared helper)
     msy_bp = mpanel.groupby(["segment_id", "year"]).apply(
-        _berger_parker, include_groups=False).reset_index(name="berger_parker")
+        berger_parker, include_groups=False).reset_index(name="berger_parker")
 
     # New arrivals
     if "is_new" in mpanel.columns:
@@ -224,7 +225,7 @@ if __name__ == "__main__":
     if missing:
         raise KeyError(
             f"D1_unified_segment_data.csv is missing required columns: {missing}. "
-            f"Re-run 3_build_panels.py to rebuild the panel."
+            f"Re-run 2_build_panels.py to rebuild the panel."
         )
 
     # Build segment-year panel
@@ -280,7 +281,7 @@ if __name__ == "__main__":
         mlines.append(f"{label}&{c1:>21s}&{c2:>21s}&{c3:>21s}\\\\")
         mlines.append(f"            &{s1:>21s}&{s2:>21s}&{s3:>21s}\\\\")
 
-    mlines.append("[0.5em]")
+    mlines.append(r"\addlinespace")
     for var, label in [("sqrt_bwe", r"$\sqrt{BWE^{drift}}$ (levels)"),
                         ("mean_sst", "Sea surface temp.")]:
         c1, s1 = fmt_cell(res_occ, var)
@@ -289,7 +290,7 @@ if __name__ == "__main__":
         mlines.append(f"{label}&{c1:>21s}&{c2:>21s}&{c3:>21s}\\\\")
         mlines.append(f"            &{s1:>21s}&{s2:>21s}&{s3:>21s}\\\\")
 
-    mlines.append("[0.5em]")
+    mlines.append(r"\addlinespace")
     mlines.append(f"Observations&{nobs(res_occ):>21s}&{nobs(res_abund):>21s}&{nobs(res_sha):>21s}\\\\")
     mlines.append(f"Mean dep.\\ var.&{oc['occurence'].mean():21.3f}&{ac['total_abundance'].mean():21.3f}&{sc['shannon'].mean():21.3f}\\\\")
     mlines.append(f"Clusters&{oc['iso3'].nunique():>21d}&{ac['iso3'].nunique():>21d}&{sc['iso3'].nunique():>21d}\\\\")
@@ -325,7 +326,10 @@ if __name__ == "__main__":
     print("=" * 70)
 
     if res_abund is not None:
-        ba = res_abund.coef()
+        # res_abund is a dict (run_ppml contract); the Fepois object is on "_fit".
+        # All vcov/coef/se accesses go through fit_abund, never res_abund.
+        fit_abund = res_abund["_fit"]
+        ba = fit_abund.coef()
         b_exch = ba.get("exchange_x_sqrt", 0.0)
         b_treat = ba.get("treatment_x_sqrt", 0.0)
 
@@ -342,23 +346,23 @@ if __name__ == "__main__":
         excess = total_obs - total_cf
         pct = excess / total_obs * 100
 
-        # Parametric bootstrap for CI. Grab the two-coefficient vcov if we
-        # can; fall back to diagonal marginal SEs otherwise.
+        # Parametric bootstrap for CI. Grab the two-coefficient cluster-robust
+        # vcov from pyfixest; fall back to diagonal marginal SEs if unavailable.
         try:
-            vcov_full = res_abund._vcov
-            names = list(ba.keys())
+            vcov_full = fit_abund._vcov
+            names = list(ba.index)
             idx = [names.index(n) for n in ["exchange_x_sqrt", "treatment_x_sqrt"]]
             vcov_sub = np.asarray(vcov_full)[np.ix_(idx, idx)]
         except (AttributeError, ValueError, KeyError, TypeError) as err:
             import warnings as _w
             _w.warn(
-                f"res_abund._vcov unavailable ({type(err).__name__}); "
+                f"fit_abund._vcov unavailable ({type(err).__name__}); "
                 "falling back to diagonal SEs for bootstrap. This ignores the "
                 "covariance between beta_exch and beta_treat and will usually "
                 "OVERSTATE the counterfactual CI.",
                 RuntimeWarning, stacklevel=1,
             )
-            se = res_abund.se()
+            se = fit_abund.se()
             vcov_sub = np.diag([
                 se.get("exchange_x_sqrt", 0.0) ** 2,
                 se.get("treatment_x_sqrt", 0.0) ** 2,
@@ -392,7 +396,7 @@ if __name__ == "__main__":
         # Write with \renewcommand so the values overwrite the \providecommand
         # fallbacks defined in main2.tex preamble.
         macros = [
-            r"% Auto-generated by 4_estimate.py - do not edit by hand",
+            r"% Auto-generated by 3_estimate.py - do not edit by hand",
             r"\renewcommand{\cfNSegYears}{" + f"{len(post)}" + "}",
             r"\renewcommand{\cfTotalObs}{" + _fmt_int(total_obs) + "}",
             r"\renewcommand{\cfExcess}{" + _fmt_int(excess) + "}",
@@ -435,8 +439,8 @@ if __name__ == "__main__":
         clines.append(f"{label}&{c1:>21s}&{c2:>21s}&{c3:>21s}\\\\")
         clines.append(f"            &{s1:>21s}&{s2:>21s}&{s3:>21s}\\\\")
         if var == "treatment_x_sqrt":
-            clines.append("[0.5em]")
-    clines.append("[0.5em]")
+            clines.append(r"\addlinespace")
+    clines.append(r"\addlinespace")
     clines.append(f"Observations&{nobs(res_rich):>21s}&{nobs(res_ncom):>21s}&{nobs(res_bp):>21s}\\\\")
     clines.append(r"\hline")
     clines.append(r"Segment FE            &    \cmark{}&    \cmark{}&    \cmark{}\\")
@@ -739,7 +743,7 @@ if __name__ == "__main__":
             c2, s2 = fmt_cell(res_naive, var_na)
             lines.append(f"{label} & {c1} & {c2} \\\\")
             lines.append(f" & {s1} & {s2} \\\\")
-        lines.append("[0.5em]")
+        lines.append(r"\addlinespace")
         lines.append(f"Observations & {nobs(res_lag_same)} & {nobs(res_naive)} \\\\")
         lines.append(r"\hline")
         lines.append(r"Segment FE & \cmark{} & \cmark{} \\")
@@ -837,7 +841,7 @@ if __name__ == "__main__":
         c1, s1 = fmt_cell(res_inter, "treatment_x_sqrt_x_port")
         lines.append(f"$\\quad\\times$ has\\_port (Treatment) & {c1} & \\\\")
         lines.append(f" & {s1} & \\\\")
-    lines.append("[0.5em]")
+    lines.append(r"\addlinespace")
     lines.append(f"Observations & {nobs(res_inter)} & {nobs(res_np)} \\\\")
     lines.append(r"\hline")
     lines.append(r"Segment FE & \cmark{} & \cmark{} \\")
@@ -909,7 +913,7 @@ if __name__ == "__main__":
             c3, s3 = fmt_cell(res_sha_mon, var)
             mlines.append(f"{label}&{c1:>21s}&{c2:>21s}&{c3:>21s}\\\\")
             mlines.append(f"            &{s1:>21s}&{s2:>21s}&{s3:>21s}\\\\")
-        mlines.append("[0.5em]")
+        mlines.append(r"\addlinespace")
         mlines.append(f"Observations&{nobs(res_occ_mon):>21s}&{nobs(res_ab_mon):>21s}&{nobs(res_sha_mon):>21s}\\\\")
         mlines.append(r"\hline")
         mlines.append(r"Segment FE            &    \cmark{}&    \cmark{}&    \cmark{}\\")
@@ -953,7 +957,7 @@ if __name__ == "__main__":
             # Save falsification p-values to macro file for main2.tex
             # Use \renewcommand to override placeholders declared in main2.tex preamble
             macro_text = "\n".join([
-                r"% Auto-generated by 4_estimate.py - do not edit by hand",
+                r"% Auto-generated by 3_estimate.py - do not edit by hand",
                 r"\renewcommand{\falsExchCoef}{" + f"{b_ex:+.4f}" + "}",
                 r"\renewcommand{\falsExchP}{"    + f"{p_ex:.3f}"  + "}",
                 r"\renewcommand{\falsTreatCoef}{" + f"{b_tr:+.4f}" + "}",
@@ -967,5 +971,5 @@ if __name__ == "__main__":
 
     elapsed = time.time() - t0
     print(f"\n{'=' * 70}")
-    print(f"  4_estimate.py complete in {elapsed/60:.1f} minutes")
+    print(f"  3_estimate.py complete in {elapsed/60:.1f} minutes")
     print(f"{'=' * 70}")
