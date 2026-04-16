@@ -1,16 +1,18 @@
 """
 2_estim_D1.py
 =============
-Descriptive figures for main2.tex (BWTS adoption, BWE by EEZ).
+Descriptive figures for main2.tex.
 
 Produces:
-  Output/Figures/fig_bwts_adoption.png                       — BWTS adoption share by vessel type
   Output/Appendix/fig_bwe_eez.png — BWE by EEZ territory
 
+NOTE: fig_bwts_adoption.png (transit vs non-transit BWTS adoption) and
+fig_bwe_volumes.png (Caribbean BWE totals) are produced by 4_estimate.py
+Part 3b because they share the same NBIC load and route classification.
+
 Raw data sources:
-  Data/Raw/nbic_vessel_arrivals.csv   — NBIC vessel arrival records
   Data/Raw/nbic_tank_level_ballast.csv — NBIC tank-level BWE records
-  Data/Raw/marine_eez_world.gpkg      — EEZ boundaries
+  Data/Raw/World_EEZ_v12_20231025_gpkg/eez_v12.gpkg — EEZ boundaries (VLIZ v12)
 
 Usage:
   python 2_estim_D1.py
@@ -22,7 +24,6 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-import seaborn as sns
 import geopandas as gpd
 import time
 
@@ -34,71 +35,16 @@ APPENDIX  = OUTPUT / "Appendix"
 for d in [FIG, APPENDIX]:
     d.mkdir(parents=True, exist_ok=True)
 
-VESSEL_TYPES = ["Tanker", "Bulker", "Container", "General Cargo", "RoRo", "Reefer"]
-
 
 def _style_ax(ax):
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
 
 
-# ==============================================================================
-# Figure 1: Share of vessels with BWTS (%) by type
-# ==============================================================================
-
 print("=" * 70)
 print("  2_estim_D1.py — Descriptive figures for main2.tex")
 print("=" * 70)
 t0 = time.time()
-
-print("\n--- BWTS adoption figure ---")
-
-ballast = pd.read_csv(RAW_DIR / "nbic_vessel_arrivals.csv", low_memory=False)
-ballast = ballast[ballast["Transit_Type"] == "Overseas"]
-ballast["IMO_Number"] = pd.to_numeric(ballast["IMO_Number"], errors="coerce")
-ballast = ballast.dropna(subset=["IMO_Number"])
-ballast["Arrival_Date"] = pd.to_datetime(ballast["Arrival_Date"], errors="coerce")
-ballast["year"] = ballast["Arrival_Date"].dt.year
-ballast = ballast[ballast["Vessel_Type"].isin(VESSEL_TYPES)]
-ballast["connection"] = 1
-
-bwt_list = (
-    ballast[ballast["sum_Treatment_MT"] > 0]
-    .drop_duplicates(subset=["Treatment_System"])
-    [["Treatment_System"]]
-    .assign(has_bwts=1)
-)
-df_fig = pd.merge(ballast, bwt_list, on="Treatment_System", how="left")
-df_fig["has_bwts"] = df_fig["has_bwts"].fillna(0)
-
-ship_year = (
-    df_fig.groupby(["year", "Vessel_Type"])[["connection"]]
-    .sum().reset_index()
-    .rename(columns={"connection": "connection_all"})
-)
-bwts_year = (
-    df_fig[df_fig["has_bwts"] == 1]
-    .groupby(["year", "Vessel_Type"])[["connection"]]
-    .sum().reset_index()
-    .rename(columns={"connection": "connection_bwts"})
-)
-fig3 = pd.merge(bwts_year, ship_year, on=["year", "Vessel_Type"], how="inner")
-fig3["diff"] = (fig3["connection_bwts"] / fig3["connection_all"]) * 100
-
-fig_stat, ax_stat = plt.subplots(figsize=(10, 6))
-sns.lineplot(data=fig3, x="year", y="diff", hue="Vessel_Type", ax=ax_stat)
-ax_stat.set_xticks(fig3["year"].unique())
-ax_stat.set_title("")
-ax_stat.set_xlabel("Year")
-ax_stat.set_ylabel("Percent of ships with BWTS")
-legend = ax_stat.get_legend()
-if legend is not None:
-    legend.set_title("Vessel Type")
-_style_ax(ax_stat)
-plt.tight_layout()
-fig_stat.savefig(FIG / "fig_bwts_adoption.png", dpi=300, bbox_inches="tight")
-plt.close()
-print(f"  Saved: fig_bwts_adoption.png")
 
 
 # ==============================================================================
@@ -119,24 +65,25 @@ tank_gdf = gpd.GeoDataFrame(
     tank, geometry=gpd.points_from_xy(tank["bwe_lon"], tank["bwe_lat"]),
     crs="EPSG:4326"
 )
-eez = gpd.read_file(RAW_DIR / "marine_eez_world.gpkg")
-bw_raw = gpd.sjoin(tank_gdf, eez[["Territory1", "geometry"]], how="inner",
+eez = gpd.read_file(RAW_DIR / "World_EEZ_v12_20231025_gpkg" / "eez_v12.gpkg")
+bw_raw = gpd.sjoin(tank_gdf, eez[["TERRITORY1", "geometry"]], how="inner",
                    predicate="within")
+bw_raw = bw_raw[~bw_raw.index.duplicated(keep="first")]
 
 bw_zone = (
-    bw_raw.groupby(["Territory1", "year"], as_index=False)
+    bw_raw.groupby(["TERRITORY1", "year"], as_index=False)
     .agg(bwe_mt=("bwe_mt", "sum"))
 )
 
 territories_to_keep = ["Mexico", "Cayman Islands", "United States", "Cuba"]
 bw_zone = bw_zone[
-    bw_zone["Territory1"].isin(territories_to_keep)
+    bw_zone["TERRITORY1"].isin(territories_to_keep)
     & bw_zone["year"].between(2008, 2016)
 ]
 bw_zone["log_bwe"] = np.log(bw_zone["bwe_mt"])
 
 plt.figure(figsize=(10, 6))
-sns.lineplot(data=bw_zone, x="year", y="log_bwe", hue="Territory1")
+sns.lineplot(data=bw_zone, x="year", y="log_bwe", hue="TERRITORY1")
 plt.axvspan(2012 - 0.03, 2012 + 0.03, color="black", alpha=0.8)
 plt.title("Ballast Water Exchange in Mid-Ocean (D1)")
 plt.xlabel("Year")

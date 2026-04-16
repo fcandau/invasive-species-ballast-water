@@ -35,6 +35,7 @@ Usage:
 import pandas as pd
 import numpy as np
 import geopandas as gpd
+from shapely.ops import unary_union
 from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
@@ -52,6 +53,9 @@ TAB = ROOT / "Output" / "Tables"
 FIG = ROOT / "Output" / "Figures"
 APPENDIX = ROOT / "Output" / "Appendix"
 NE_DIR = RAW / "ne_coastline"
+EEZ_PATH = RAW / "World_EEZ_v12_20231025_gpkg" / "eez_v12.gpkg"
+EEZ_ISO_COL = "ISO_TER1"
+NE_COUNTRIES = RAW / "ne_10m_admin_0_countries"
 
 # Parameters (same as 4_particle_tracking.py — DO NOT CHANGE)
 SEGMENT_KM = 25
@@ -158,7 +162,38 @@ def simulate_particles(bwe_events, current_field):
         old_idx = old_data["event_indices"]
         print(f"  Existing particles: {len(old_lats):,} (2007-2015)")
 
-        if len(new_events) == 0:
+        # Validate cache alignment: check that stored BWE event coordinates
+        # match our BWE events DataFrame. This catches any filtering difference
+        # between 4_particle_tracking.py and this script.
+        max_old_idx = int(old_idx.max())
+        if max_old_idx >= len(old_events):
+            print(f"  WARNING: Cache max index ({max_old_idx}) >= old_events length "
+                  f"({len(old_events)}). Cache is incompatible — re-simulating all.")
+            old_lats, old_lons, old_idx = None, None, None
+            events_to_simulate = bwe_events
+        elif "bwe_lats" in old_data and "bwe_lons" in old_data:
+            # Compare stored BWE coordinates against our events
+            cache_bwe_lats = old_data["bwe_lats"]
+            cache_bwe_lons = old_data["bwe_lons"]
+            our_lats = old_events["lat"].values
+            our_lons = old_events["lon"].values
+            if len(cache_bwe_lats) != len(our_lats):
+                print(f"  WARNING: Cache has {len(cache_bwe_lats)} BWE events, "
+                      f"we have {len(our_lats)}. Re-simulating all.")
+                old_lats, old_lons, old_idx = None, None, None
+                events_to_simulate = bwe_events
+            elif not (np.allclose(cache_bwe_lats, our_lats, atol=1e-6) and
+                      np.allclose(cache_bwe_lons, our_lons, atol=1e-6)):
+                print(f"  WARNING: BWE event coordinates don't match cache. Re-simulating all.")
+                old_lats, old_lons, old_idx = None, None, None
+                events_to_simulate = bwe_events
+            else:
+                print(f"  Cache validation passed ({len(cache_bwe_lats)} events, coordinates match)")
+        else:
+            print(f"  Cache has no BWE coordinates for validation (old format). "
+                  f"Proceeding with index check only (max_idx={max_old_idx}, events={len(old_events)})")
+
+        if old_lats is not None and len(new_events) == 0:
             np.savez_compressed(cache_path,
                                 final_lats=old_lats, final_lons=old_lons,
                                 event_indices=old_idx)
@@ -246,8 +281,8 @@ def assign_particles_to_segments(segments, final_lats, final_lons, event_indices
             crs="EPSG:4326")
         joined = gpd.sjoin_nearest(pts, segments[["segment_id", "geometry"]],
                                     how="inner", max_distance=1.0)
-        joined = joined[~joined.index.duplicated(keep="first")]
-        counts = joined.groupby(["event_idx", "segment_id"]).size().reset_index(name="n_particles")
+        counts = (joined.groupby(["event_idx", "segment_id"])
+                  .size().reset_index(name="n_particles"))
         all_results.append(counts)
         print(f"    Batch {end:,}/{n_total:,}")
 
@@ -284,15 +319,36 @@ def assign_ias_to_segments(segments):
     isr = isr[isr["mean_bathymetry"].abs() <= 200].copy()
     print(f"  IAS records (coastal, 2007-2019): {len(isr):,}")
 
-    # Exclude US EEZ
+    # Exclude US records — Strategy B: EEZ + 30km land buffer.
+    # See 4_particle_tracking.py IAS exclusion block for full rationale,
+    # including why sjoin_nearest and other alternatives were rejected.
     ias_gdf = gpd.GeoDataFrame(
         isr, geometry=gpd.points_from_xy(isr["decimalLongitude"], isr["decimalLatitude"]),
         crs="EPSG:4326")
-    eez = gpd.read_file(RAW / "marine_eez_world.gpkg")
-    us_eez = eez[eez["ISO_Ter1"] == "USA"]
-    in_us = gpd.sjoin(ias_gdf, us_eez[["geometry"]], how="inner", predicate="within")
-    ias_gdf = ias_gdf[~ias_gdf.index.isin(set(in_us.index))]
-    print(f"  After excluding US EEZ: {len(ias_gdf):,}")
+    # Step 1: US EEZ
+    eez = gpd.read_file(EEZ_PATH)
+    us_eez = eez[eez[EEZ_ISO_COL] == "USA"]
+    in_us_eez = gpd.sjoin(ias_gdf, us_eez[["geometry"]], how="inner", predicate="within")
+    eez_idx = set(in_us_eez.index)
+    # Step 2: 30km US land buffer
+    # Natural Earth 10m has PRI and VIR as separate ISO_A3 entries,
+    # so ISO_A3 == "USA" correctly excludes them.
+    # NOTE: EPSG:3857 distorts buffer by ~1/cos(lat): effectively ~27km at lat 25.
+    # Still exceeds the 22km (12 NM) territorial sea gap.
+    if not NE_COUNTRIES.exists():
+        sys.exit(f"Natural Earth 10m countries not found at {NE_COUNTRIES}. "
+                 f"Download from https://www.naturalearthdata.com/downloads/10m-cultural-vectors/")
+    us_land = gpd.read_file(NE_COUNTRIES)
+    us_land = us_land[us_land["ISO_A3"] == "USA"]
+    us_buf = unary_union(us_land.to_crs("EPSG:3857").geometry.buffer(30000))
+    us_buf_gdf = gpd.GeoDataFrame(geometry=[us_buf], crs="EPSG:3857").to_crs("EPSG:4326")
+    in_us_buf = gpd.sjoin(ias_gdf, us_buf_gdf[["geometry"]], how="inner", predicate="within")
+    buf_idx = set(in_us_buf.index)
+    # Combined
+    us_idx = eez_idx | buf_idx
+    ias_gdf = ias_gdf[~ias_gdf.index.isin(us_idx)]
+    print(f"  After excluding US (EEZ + 30km buffer): {len(ias_gdf):,} "
+          f"({len(us_idx):,} removed)")
 
     # Assign to segments
     joined = gpd.sjoin_nearest(ias_gdf, segments[["segment_id", "geometry"]],
@@ -324,12 +380,24 @@ def assign_monitoring_to_segments(segments):
         obis, geometry=gpd.points_from_xy(obis["decimalLongitude"], obis["decimalLatitude"]),
         crs="EPSG:4326")
 
-    # Exclude US EEZ
-    eez = gpd.read_file(RAW / "marine_eez_world.gpkg")
-    us_eez = eez[eez["ISO_Ter1"] == "USA"]
-    in_us = gpd.sjoin(obis_gdf, us_eez[["geometry"]], how="inner", predicate="within")
-    obis_gdf = obis_gdf[~obis_gdf.index.isin(set(in_us.index))]
-    print(f"  After excluding US EEZ: {len(obis_gdf):,}")
+    # Exclude US records — same Strategy B as IAS above.
+    # See 4_particle_tracking.py IAS exclusion block for full rationale.
+    eez = gpd.read_file(EEZ_PATH)
+    us_eez = eez[eez[EEZ_ISO_COL] == "USA"]
+    in_us_eez = gpd.sjoin(obis_gdf, us_eez[["geometry"]], how="inner", predicate="within")
+    eez_idx = set(in_us_eez.index)
+    # Reloads NE file — redundant with IAS block but keeps function self-contained
+    us_land = gpd.read_file(NE_COUNTRIES)
+    us_land = us_land[us_land["ISO_A3"] == "USA"]
+    us_buf = unary_union(us_land.to_crs("EPSG:3857").geometry.buffer(30000))
+    us_buf_gdf = gpd.GeoDataFrame(geometry=[us_buf], crs="EPSG:3857").to_crs("EPSG:4326")
+    in_us_buf = gpd.sjoin(obis_gdf, us_buf_gdf[["geometry"]], how="inner", predicate="within")
+    buf_idx = set(in_us_buf.index)
+    us_idx = eez_idx | buf_idx
+    obis_gdf = obis_gdf[~obis_gdf.index.isin(us_idx)]
+    print(f"  After excluding US (EEZ + 30km buffer): {len(obis_gdf):,} "
+          f"({len(eez_idx):,} EEZ + {len(buf_idx - eez_idx):,} buffer-only = "
+          f"{len(us_idx):,} total removed)")
 
     # Assign to segments (batched for memory)
     BATCH = 500_000
@@ -363,7 +431,7 @@ def build_panel(ias_joined, treat, segments, monitoring=None):
     print("\n  Building unified panel (2007-2019)...")
 
     ias_agg = ias_joined.groupby(["segment_id", "species", "date_year"]).agg(
-        occurence=("species", "size"),
+        occurence=("occurence", "sum"),  # sum location-level counts (matches 4_particle_tracking.py)
         mean_sst=("mean_sst", "mean"),
     ).reset_index().rename(columns={"date_year": "year"})
 
@@ -389,15 +457,21 @@ def build_panel(ias_joined, treat, segments, monitoring=None):
 
     # Shannon at segment-year (with persistence filter: species must appear in >= 2 years)
     def _shannon(group):
-        counts = group["occurence"].values
+        counts = group["occurence"].values.astype(float)
         total = counts.sum()
-        if total == 0 or len(counts) <= 1:
-            return 0.0
+        if total == 0:
+            return np.nan  # matches 4_particle_tracking.py
         p = counts / total
-        p = p[p > 0]
-        return -np.sum(p * np.log(p))
+        mask = p > 0
+        return -(p[mask] * np.log(p[mask])).sum()
 
-    # Persistence filter: only species observed at a segment in >= 2 distinct years
+    # Persistence filter: only species observed at a segment in >= 2 distinct years.
+    # NOTE: The filter uses the FULL 2007-2019 window. A species seen in 2007 and 2017
+    # passes the filter here but would fail in 4_particle_tracking.py (2007-2015 only).
+    # This means the Shannon index for 2007-2015 is NOT directly comparable across scripts:
+    # script 9 includes more species because the wider window provides more chances
+    # to meet the >= 2 years threshold. This is intentional — each script uses its
+    # own sample period for the filter.
     n_years = panel.groupby(["segment_id", "species"])["year"].transform("nunique")
     persistent = panel[n_years >= 2].copy()
     print(f"  Persistence filter: {len(panel):,} -> {len(persistent):,} obs "
@@ -452,7 +526,7 @@ def estimate_and_output(panel, sy):
     print(f"  coef={c:.4f} ({s:.4f}) {star}, N={res_occ._N}")
 
     sha_data = sy.dropna(subset=["shannon"] + xvars)
-    sha_data = sha_data[sha_data["shannon"] > 0]
+    # Keep Shannon = 0 observations (matches 5_segment_estimation.py)
     print("\n--- Shannon ---")
     res_sha = pf.fepois(f"shannon ~ {' + '.join(xvars)} | {fe_py}",
                          data=sha_data, vcov={"CRV1": "iso3"}, fixef_rm="singleton")
@@ -570,7 +644,7 @@ def estimate_and_output(panel, sy):
     try:
         print("  Shannon ES...")
         sha_es = sy.dropna(subset=["shannon", "bwe_drift", "mean_sst"])
-        sha_es = sha_es[sha_es["shannon"] > 0]
+        # Keep Shannon = 0 (matches 5_segment_estimation.py)
         m_es_sha = pf.fepois(f"shannon ~ {' + '.join(xvars_es)} | {fe_py}",
                               data=sha_es, vcov={"CRV1": "iso3"}, fixef_rm="singleton")
         es_sha = extract_es(m_es_sha)

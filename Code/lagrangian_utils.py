@@ -2,7 +2,7 @@
 lagrangian_utils.py
 ===================
 Shared Lagrangian particle advection utilities used by both
-4_particle_tracking.py (2007-2015) and 9_unified_lagrangian.py (2007-2019).
+3_build_panels.py.
 
 Contains:
   - load_current_field(): load HYCOM monthly climatology

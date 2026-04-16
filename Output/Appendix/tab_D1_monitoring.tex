@@ -1,20 +1,23 @@
-\begin{tabular}{l*{2}{c}}
+\begin{tabular}{l*{3}{c}}
 \hline\hline
-            &\multicolumn{1}{c}{(1)}&\multicolumn{1}{c}{(2)}\\
-            &\multicolumn{1}{c}{Baseline}&\multicolumn{1}{c}{Monitoring ctrl.}\\
+            &\multicolumn{1}{c}{(1)}&\multicolumn{1}{c}{(2)}&\multicolumn{1}{c}{(3)}\\
+            &\multicolumn{1}{c}{Occurrence}&\multicolumn{1}{c}{Abundance}&\multicolumn{1}{c}{Shannon H$'$}\\
 \hline
-Post2012 $\times$ BWE$^{drift}$&      0.0007\sym{***}&      0.0007\sym{***}\\
-            &             (0.0002)&             (0.0002)\\
-BWE$^{drift}$ (levels)&     -0.0014\sym{***}&     -0.0013\sym{***}\\
-            &             (0.0004)&             (0.0004)\\
-Sea surface temp.&              -0.5577&              -0.6346\\
-            &             (0.7860)&             (0.7061)\\
-$\log(n^{native})$&                     &      0.2052\sym{***}\\
-            &                     &             (0.0595)\\
+Exchange era $\times$ $\sqrt{BWE^{drift}}$&      0.1379\sym{***}&      0.1248\sym{***}&              -0.0273\\
+            &             (0.0446)&             (0.0394)&             (0.0343)\\
+Treatment era $\times$ $\sqrt{BWE^{drift}}$&      0.1073\sym{***}&      0.1033\sym{***}&       0.0658\sym{**}\\
+            &             (0.0350)&             (0.0389)&             (0.0283)\\
+$\sqrt{BWE^{drift}}$ (levels)&     -0.2643\sym{***}&     -0.3109\sym{***}&              -0.0473\\
+            &             (0.0386)&             (0.0422)&             (0.0336)\\
+Sea surface temp.&              -2.2585&      1.5697\sym{***}&              -1.0295\\
+            &             (1.8034)&             (0.4419)&             (0.7581)\\
+$\log(n^{native})$&      0.2712\sym{***}&      0.4629\sym{***}&        0.1125\sym{*}\\
+            &             (0.0874)&             (0.0661)&             (0.0647)\\
 [0.5em]
-Observations&                  295&                  295\\
+Observations&                5,211&                  724&                  487\\
 \hline
-Segment FE            &    \cmark{}&    \cmark{}\\
-Year FE               &    \cmark{}&    \cmark{}\\
+Segment FE            &    \cmark{}&    \cmark{}&    \cmark{}\\
+Year FE               &    \cmark{}&    \cmark{}&    \cmark{}\\
+Species FE            &    \cmark{}&            &            \\
 \hline\hline
 \end{tabular}

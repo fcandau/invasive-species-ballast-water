@@ -10,7 +10,8 @@ to 25 km coastal segments along Caribbean/Central American coastlines.
 Inputs:
   Data/Raw/nbic_tank_level_ballast.csv   — BWE events with lat/lon/date/volume
   Data/Processed/IS_region_total.csv     — IAS occurrences (from step 0)
-  Data/Raw/marine_eez_world.gpkg         — EEZ boundaries
+  Data/Raw/World_EEZ_v12_20231025_gpkg/eez_v12.gpkg — EEZ boundaries (VLIZ v12)
+  Data/Raw/ne_10m_admin_0_countries/     — Natural Earth 10m country polygons (for US buffer)
   Data/Raw/world_port_index.shp          — Port locations
 
 Downloads (one-time):
@@ -57,6 +58,9 @@ RAW       = ROOT / "Data" / "Raw"
 PROCESSED = ROOT / "Data" / "Processed"
 HYCOM_DIR = RAW / "HYCOM"
 NE_DIR    = RAW / "ne_coastline"
+EEZ_PATH  = RAW / "World_EEZ_v12_20231025_gpkg" / "eez_v12.gpkg"
+NE_COUNTRIES = RAW / "ne_10m_admin_0_countries"  # Natural Earth 10m country polygons
+EEZ_ISO_COL = "ISO_TER1"  # Column name for ISO3 codes in EEZ v12
 
 for d in [HYCOM_DIR, NE_DIR, PROCESSED]:
     d.mkdir(parents=True, exist_ok=True)
@@ -70,8 +74,15 @@ BBOX_LON = (-120, -55)
 BBOX_GEOM = box(BBOX_LON[0], BBOX_LAT[0], BBOX_LON[1], BBOX_LAT[1])
 
 # D1 neighbor countries (ISO3) — 39 Caribbean + Pacific Central American EEZ territories
+# NOTE: PRI (Puerto Rico) and VIR (US Virgin Islands) are US territories subject
+# to the same BWMA regulation as mainland US. They are included here because their
+# EEZ codes differ from "USA" in the VLIZ Marine Regions data (ISO_TER1 = "PRI"/"VIR"),
+# and they receive BWE drift from passing vessels. Their inclusion is a conservative
+# choice: if regulation protects their coastlines (as it should for US territories),
+# including them biases AGAINST finding an externality. A robustness check excluding
+# PRI/VIR is warranted.
 NEIGHBOR_ISO3 = {
-    # Original 28 Caribbean
+    # Original 28 Caribbean (includes PRI and VIR — see note above)
     "ATG", "ABW", "BHS", "BRB", "BLZ", "VGB", "CYM", "COL", "CRI",
     "CUB", "DMA", "DOM", "GRD", "HTI", "HND", "JAM", "MEX", "MSR",
     "NIC", "PAN", "PRI", "LCA", "SXM", "KNA", "TTO", "TCA", "VIR", "VEN",
@@ -277,14 +288,14 @@ def build_coastal_segments():
     print(f"  After Caribbean clip: {len(coast)} features")
 
     # Load EEZ and filter to neighbor countries
-    eez = gpd.read_file(RAW / "marine_eez_world.gpkg")
-    eez_nb = eez[eez["ISO_Ter1"].isin(NEIGHBOR_ISO3)].copy()
+    eez = gpd.read_file(EEZ_PATH)
+    eez_nb = eez[eez[EEZ_ISO_COL].isin(NEIGHBOR_ISO3)].copy()
     eez_nb = eez_nb.to_crs("EPSG:4326")
     print(f"  Neighbor EEZ polygons: {len(eez_nb)}")
 
     # Fix invalid EEZ geometries before dissolving
     eez_nb["geometry"] = eez_nb.geometry.make_valid()
-    eez_dissolved = eez_nb.dissolve(by="ISO_Ter1").reset_index()
+    eez_dissolved = eez_nb.dissolve(by=EEZ_ISO_COL).reset_index()
 
     # Clip coastline to neighbor EEZs (keep only coast within neighbor waters)
     # Buffer EEZ slightly (1km) to catch coastline on the boundary
@@ -349,18 +360,20 @@ def build_coastal_segments():
         geometry=centroids_ll,
         crs="EPSG:4326",
     )
-    joined = gpd.sjoin(centroid_gdf, eez_dissolved[["ISO_Ter1", "geometry"]],
+    joined = gpd.sjoin(centroid_gdf, eez_dissolved[[EEZ_ISO_COL, "geometry"]],
                        how="left", predicate="within")
-    segments_4326["iso3"] = joined["ISO_Ter1"].values
+    joined = joined[~joined.index.duplicated(keep="first")]
+    segments_4326["iso3"] = joined[EEZ_ISO_COL].values
 
     # Segments not in any EEZ: try nearest EEZ
     missing = segments_4326["iso3"].isna()
     if missing.any():
         print(f"  {missing.sum()} segments not inside any EEZ — assigning nearest")
         missing_pts = centroid_gdf.loc[missing]
-        nearest_join = gpd.sjoin_nearest(missing_pts, eez_dissolved[["ISO_Ter1", "geometry"]],
+        nearest_join = gpd.sjoin_nearest(missing_pts, eez_dissolved[[EEZ_ISO_COL, "geometry"]],
                                           how="left")
-        segments_4326.loc[missing, "iso3"] = nearest_join["ISO_Ter1"].values
+        nearest_join = nearest_join[~nearest_join.index.duplicated(keep="first")]
+        segments_4326.loc[missing, "iso3"] = nearest_join[EEZ_ISO_COL].values
 
     # Drop segments outside neighbor countries (shouldn't happen after EEZ clip)
     segments_4326 = segments_4326[segments_4326["iso3"].isin(NEIGHBOR_ISO3)].copy()
@@ -370,7 +383,7 @@ def build_coastal_segments():
     print("  Clipping segments to country EEZs (prevents island overlap)...")
     clipped_geoms = []
     for _, row in segments_4326.iterrows():
-        country_eez = eez_dissolved[eez_dissolved["ISO_Ter1"] == row["iso3"]]
+        country_eez = eez_dissolved[eez_dissolved[EEZ_ISO_COL] == row["iso3"]]
         if len(country_eez) > 0:
             eez_geom = shapely.make_valid(country_eez.geometry.iloc[0])
             seg_geom = shapely.make_valid(row.geometry)
@@ -467,19 +480,86 @@ def assign_ias_to_segments(segments):
     print(f"  After bathymetry filter (<=200m): {len(isr):,} "
           f"({n_before - len(isr):,} deep-ocean records removed)")
 
-    # Exclude US EEZ records (prevent US coastal data contaminating neighbor segments)
+    # -----------------------------------------------------------------------
+    # EXCLUDE US RECORDS — Strategy B: EEZ + 30km land buffer
+    #
+    # Two-step filter to remove records on US territory:
+    #   Step 1: sjoin("within") with the US EEZ polygon (VLIZ v12) — catches
+    #           records in US open-ocean jurisdiction (12-200 NM from coast).
+    #   Step 2: sjoin("within") with the US land polygon (Natural Earth 10m)
+    #           buffered 30km seaward — catches records in bays, estuaries,
+    #           and near-shore areas that fall in gaps between the coastline
+    #           and the EEZ inner boundary.
+    #
+    # WHY THE GAP EXISTS:
+    # The VLIZ EEZ polygon starts at the 12 NM territorial sea baseline, not
+    # at the coastline. Records in US bays (Tampa FL), estuaries (Cameron LA),
+    # and near-shore waters fall INSIDE the 12 NM zone but OUTSIDE the EEZ
+    # polygon. Without the buffer, ~27,000 US coastal records survive the
+    # EEZ filter and contaminate transit-country segments — especially near
+    # the US-Mexico border where the nearest Mexican segment is only ~58km
+    # from Laguna Madre TX.
+    #
+    # WHY 30km BUFFER:
+    # The 30km buffer covers the 12 NM (~22km) gap plus a safety margin.
+    # It does NOT reach any transit-country territory (closest is Bahamas
+    # at ~80km from Florida). The buffer is conservative: it may exclude
+    # a few hundred legitimate transit-country records very close to US
+    # waters, but this biases AGAINST finding an effect (conservative).
+    #
+    # *** REJECTED ALTERNATIVES — DO NOT IMPLEMENT ***
+    #
+    # 1. sjoin_nearest to the full EEZ layer, then exclude ISO_TER1=="USA":
+    #    DESTROYED 96% of the sample. The US EEZ boundary is physically
+    #    close to many transit-country records in the Gulf of Mexico and
+    #    Straits of Florida, so sjoin_nearest assigned them all to the US.
+    #    Tested April 2026 — reduced non-US sample from ~64k to ~10k,
+    #    removing legitimate transit-country observations.
+    #
+    # 2. Keep only records inside transit-country EEZ+TS polygons
+    #    (Strategy D): Too strict — drops records in open water near
+    #    transit segments that are not inside any EEZ. Loses ~3,400 valid
+    #    observations compared to Strategy B.
+    #
+    # 3. sjoin("within") with EEZ only (no buffer): Leaves ~27,000 US
+    #    gap records in the sample. These are concentrated in 2007-2008
+    #    (US survey campaigns) and cause massive pre-trend spikes in
+    #    event studies, invalidating the parallel trends assumption.
+    # -----------------------------------------------------------------------
     ias_gdf = gpd.GeoDataFrame(
         isr,
         geometry=gpd.points_from_xy(isr["decimalLongitude"], isr["decimalLatitude"]),
         crs="EPSG:4326",
     )
-    eez = gpd.read_file(RAW / "marine_eez_world.gpkg")
-    us_eez = eez[eez["ISO_Ter1"] == "USA"]
-    in_us = gpd.sjoin(ias_gdf, us_eez[["geometry"]], how="inner", predicate="within")
-    us_idx = set(in_us.index)
+    # Step 1: Exclude records inside US EEZ polygon
+    eez = gpd.read_file(EEZ_PATH)
+    us_eez = eez[eez[EEZ_ISO_COL] == "USA"]
+    in_us_eez = gpd.sjoin(ias_gdf, us_eez[["geometry"]], how="inner", predicate="within")
+    eez_idx = set(in_us_eez.index)
+    # Step 2: Exclude records within 30km of US land (catches bay/estuary gaps)
+    # Natural Earth 10m has PRI and VIR as separate ISO_A3 entries,
+    # so ISO_A3 == "USA" correctly excludes them from this buffer.
+    # NOTE: EPSG:3857 distorts distances by ~1/cos(lat). At lat 25 (Florida),
+    # the 30,000m buffer is effectively ~27km; at lat 30 (Louisiana), ~26km.
+    # Both exceed the 22km (12 NM) territorial sea gap we need to cover.
+    if not NE_COUNTRIES.exists():
+        raise FileNotFoundError(
+            f"Natural Earth 10m countries not found at {NE_COUNTRIES}. "
+            f"Download from https://www.naturalearthdata.com/downloads/10m-cultural-vectors/"
+        )
+    us_land = gpd.read_file(NE_COUNTRIES)
+    us_land = us_land[us_land["ISO_A3"] == "USA"]
+    us_land_proj = us_land.to_crs("EPSG:3857")
+    us_buf = unary_union(us_land_proj.geometry.buffer(30000))
+    us_buf_gdf = gpd.GeoDataFrame(geometry=[us_buf], crs="EPSG:3857").to_crs("EPSG:4326")
+    in_us_buf = gpd.sjoin(ias_gdf, us_buf_gdf[["geometry"]], how="inner", predicate="within")
+    buf_idx = set(in_us_buf.index)
+    # Combined exclusion
+    us_idx = eez_idx | buf_idx
     ias_gdf = ias_gdf[~ias_gdf.index.isin(us_idx)]
-    print(f"  After excluding US EEZ: {len(ias_gdf):,} "
-          f"({len(us_idx):,} US records removed)")
+    print(f"  After excluding US (EEZ + 30km buffer): {len(ias_gdf):,} "
+          f"({len(eez_idx):,} EEZ + {len(buf_idx - eez_idx):,} buffer-only = "
+          f"{len(us_idx):,} total removed)")
 
     # Assign each IAS record to its nearest segment (one-to-one, no double-counting)
     joined = gpd.sjoin_nearest(ias_gdf, segments[["segment_id", "geometry"]],
@@ -603,18 +683,33 @@ def assign_all_obis_to_segments(segments):
     obis = obis[obis["mean_bathymetry"].abs() <= 200].copy()
     print(f"  After bathymetry filter (<=200m): {len(obis):,}")
 
-    # Exclude US EEZ
+    # Exclude US records — same Strategy B (EEZ + 30km buffer) as IAS above.
+    # See the IAS exclusion comment block for full rationale and rejected alternatives.
     obis_gdf = gpd.GeoDataFrame(
         obis,
         geometry=gpd.points_from_xy(obis["decimalLongitude"], obis["decimalLatitude"]),
         crs="EPSG:4326",
     )
-    eez = gpd.read_file(RAW / "marine_eez_world.gpkg")
-    us_eez = eez[eez["ISO_Ter1"] == "USA"]
-    in_us = gpd.sjoin(obis_gdf, us_eez[["geometry"]], how="inner", predicate="within")
-    us_idx = set(in_us.index)
+    # Step 1: US EEZ
+    eez = gpd.read_file(EEZ_PATH)
+    us_eez = eez[eez[EEZ_ISO_COL] == "USA"]
+    in_us_eez = gpd.sjoin(obis_gdf, us_eez[["geometry"]], how="inner", predicate="within")
+    eez_idx = set(in_us_eez.index)
+    # Step 2: 30km US land buffer (reloads EEZ + NE files — same as IAS block;
+    # redundant but keeps each function self-contained)
+    us_land = gpd.read_file(NE_COUNTRIES)
+    us_land = us_land[us_land["ISO_A3"] == "USA"]
+    us_land_proj = us_land.to_crs("EPSG:3857")
+    us_buf = unary_union(us_land_proj.geometry.buffer(30000))
+    us_buf_gdf = gpd.GeoDataFrame(geometry=[us_buf], crs="EPSG:3857").to_crs("EPSG:4326")
+    in_us_buf = gpd.sjoin(obis_gdf, us_buf_gdf[["geometry"]], how="inner", predicate="within")
+    buf_idx = set(in_us_buf.index)
+    # Combined
+    us_idx = eez_idx | buf_idx
     obis_gdf = obis_gdf[~obis_gdf.index.isin(us_idx)]
-    print(f"  After excluding US EEZ: {len(obis_gdf):,} ({len(us_idx):,} US removed)")
+    print(f"  After excluding US (EEZ + 30km buffer): {len(obis_gdf):,} "
+          f"({len(eez_idx):,} EEZ + {len(buf_idx - eez_idx):,} buffer-only = "
+          f"{len(us_idx):,} total removed)")
 
     # Assign to nearest segment (one-to-one)
     joined = gpd.sjoin_nearest(obis_gdf, segments[["segment_id", "geometry"]],
@@ -758,12 +853,15 @@ def advect_all_particles(bwe_events, current_field):
     all_final_lons = all_final_lons[:pos]
     all_event_idx = all_event_idx[:pos]
 
-    # Save cache
+    # Save cache (include BWE event coordinates for cross-script validation)
     np.savez_compressed(cache_path,
                         final_lats=all_final_lats,
                         final_lons=all_final_lons,
-                        event_indices=all_event_idx)
-    print(f"  Saved particle cache: {cache_path.name} ({pos:,} particles)")
+                        event_indices=all_event_idx,
+                        bwe_lats=bwe_events["BWE_Lat"].values,
+                        bwe_lons=bwe_events["BWE_Lon"].values)
+    print(f"  Saved particle cache: {cache_path.name} ({pos:,} particles, "
+          f"{len(bwe_events):,} BWE events stored for validation)")
 
     return all_final_lats, all_final_lons, all_event_idx
 
@@ -793,7 +891,7 @@ def compute_drift_weights(bwe_events, segments, final_lats, final_lons, event_in
         )
 
         matched = gpd.sjoin_nearest(particles_gdf, seg_gdf[["segment_id", "geometry"]],
-                                     how="inner")
+                                     how="inner", max_distance=1.0)
 
         if len(matched) > 0:
             counts = (
