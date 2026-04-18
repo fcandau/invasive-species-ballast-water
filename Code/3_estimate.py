@@ -462,8 +462,8 @@ if __name__ == "__main__":
     clines.append(r"            &\multicolumn{1}{c}{(1)}&\multicolumn{1}{c}{(2)}&\multicolumn{1}{c}{(3)}\\")
     clines.append(r"            &\multicolumn{1}{c}{Richness}&\multicolumn{1}{c}{N common}&\multicolumn{1}{c}{Berger-Parker}\\")
     clines.append(r"\hline")
-    for var, label in [("exchange_x_sqrt", r"Exchange era $\times$ $\sqrt{BWE^{drift}}$"),
-                        ("treatment_x_sqrt", r"Treatment era $\times$ $\sqrt{BWE^{drift}}$"),
+    for var, label in [("exchange_x_sqrt", r"Exchange era (2012--15) $\times$ $\sqrt{BWE^{drift}}$"),
+                        ("treatment_x_sqrt", r"Treatment era (2016--19) $\times$ $\sqrt{BWE^{drift}}$"),
                         ("sqrt_bwe", r"$\sqrt{BWE^{drift}}$ (levels)"),
                         ("mean_sst", "Sea surface temp.")]:
         c1, s1 = fmt_cell(res_rich, var)
@@ -482,9 +482,15 @@ if __name__ == "__main__":
             clines.append(r"\addlinespace")
     clines.append(r"\addlinespace")
     clines.append(f"Observations&{nobs(res_rich):>21s}&{nobs(res_ncom):>21s}&{nobs(res_bp):>21s}\\\\")
-    clines.append(f"Clusters&{msy.dropna(subset=['richness'])[CLUSTER].nunique():>21d}&"
-                  f"{msy.dropna(subset=['n_common'])[CLUSTER].nunique():>21d}&"
-                  f"{msy.dropna(subset=['berger_parker'])[CLUSTER].nunique():>21d}\\\\")
+    # Count clusters on the SAME dropna filter the regression uses
+    # (previously only dropna'd on the outcome, missing mean_sst NaN rows;
+    # that overcounted by 1 vs Table 1, matching a single SST-missing
+    # segment-year in an otherwise unrepresented cluster).
+    clines.append(
+        f"Clusters&"
+        f"{msy.dropna(subset=['richness','sqrt_bwe','mean_sst'])[CLUSTER].nunique():>21d}&"
+        f"{msy.dropna(subset=['n_common','sqrt_bwe','mean_sst'])[CLUSTER].nunique():>21d}&"
+        f"{msy.dropna(subset=['berger_parker','sqrt_bwe','mean_sst'])[CLUSTER].nunique():>21d}\\\\")
     clines.append(r"\hline")
     clines.append(r"Segment FE            &    \cmark{}&    \cmark{}&    \cmark{}\\")
     clines.append(r"Year FE               &    \cmark{}&    \cmark{}&    \cmark{}\\")
@@ -544,7 +550,7 @@ if __name__ == "__main__":
                         yerr=[es["coef"]-es["ci_lo"], es["ci_hi"]-es["coef"]],
                         fmt="o-", color="steelblue", markersize=5, capsize=3, linewidth=1)
         ax.axhline(0, color="gray", linewidth=0.5, linestyle="--")
-        ax.axvline(2011.5, color="red", linewidth=0.8, linestyle="--", alpha=0.7)
+        ax.axvline(2011.5, color="red", linewidth=1.2, linestyle="--", alpha=0.9, label="BWMA 2012")
         ax.axvline(2015.5, color="#4d9221", linewidth=1.0, linestyle="--", alpha=0.7,
                    label="BWTS adoption")
         ax.set_xlabel("Year")
@@ -590,7 +596,7 @@ if __name__ == "__main__":
                         yerr=[es["coef"]-es["ci_lo"], es["ci_hi"]-es["coef"]],
                         fmt="o-", color="steelblue", markersize=5, capsize=3, linewidth=1)
         ax.axhline(0, color="gray", linewidth=0.5, linestyle="--")
-        ax.axvline(2011.5, color="red", linewidth=0.8, linestyle="--", alpha=0.7)
+        ax.axvline(2011.5, color="red", linewidth=1.2, linestyle="--", alpha=0.9, label="BWMA 2012")
         ax.axvline(2015.5, color="#4d9221", linewidth=1.0, linestyle="--", alpha=0.7,
                    label="BWTS adoption")
         ax.set_xlabel("Year")
@@ -717,7 +723,7 @@ if __name__ == "__main__":
         ax.set_ylabel("Share of vessels with BWTS use (%)")
         ax.set_xticks(range(2007, 2020))
         ax.tick_params(axis="x", rotation=45)
-        ax.axvline(2011.5, color="red", linewidth=0.8, linestyle="--", alpha=0.7)
+        ax.axvline(2011.5, color="red", linewidth=1.2, linestyle="--", alpha=0.9)
         ax.axvline(2015.5, color="#4d9221", linewidth=1.0, linestyle="--", alpha=0.7)
         ymax = max(adopt_transit.max(), adopt_nontransit.max()) * 1.15
         ax.set_ylim(0, max(ymax, 5))
@@ -780,8 +786,8 @@ if __name__ == "__main__":
         lines.append(r" & (1) Lagrangian & (2) Naive 300km \\")
         lines.append(r"\hline")
         for var_lag, var_na, label in [
-            ("exchange_x_sqrt", "exchange_x_sqrt_naive", r"Exchange era $\times$ $\sqrt{BWE}$"),
-            ("treatment_x_sqrt", "treatment_x_sqrt_naive", r"Treatment era $\times$ $\sqrt{BWE}$"),
+            ("exchange_x_sqrt", "exchange_x_sqrt_naive", r"Exchange era (2012--15) $\times$ $\sqrt{BWE}$"),
+            ("treatment_x_sqrt", "treatment_x_sqrt_naive", r"Treatment era (2016--19) $\times$ $\sqrt{BWE}$"),
         ]:
             c1, s1 = fmt_cell(res_lag_same, var_lag)
             c2, s2 = fmt_cell(res_naive, var_na)
@@ -789,6 +795,10 @@ if __name__ == "__main__":
             lines.append(f" & {s1} & {s2} \\\\")
         lines.append(r"\addlinespace")
         lines.append(f"Observations & {nobs(res_lag_same)} & {nobs(res_naive)} \\\\")
+        # Clusters row for parallel structure with Tables 1-2
+        lines.append(
+            f"Clusters (country $\\times$ basin) & "
+            f"{mpanel_naive[CLUSTER].nunique()} & {mpanel_naive[CLUSTER].nunique()} \\\\")
         lines.append(r"\hline")
         lines.append(r"Segment FE & \cmark{} & \cmark{} \\")
         lines.append(r"Year FE & \cmark{} & \cmark{} \\")
@@ -870,8 +880,8 @@ if __name__ == "__main__":
     lines.append(r" & (1) Interaction & (2) No-Port \\")
     lines.append(r"\hline")
     for var, label in [
-        ("exchange_x_sqrt", r"Exchange era $\times$ $\sqrt{BWE^{drift}}$"),
-        ("treatment_x_sqrt", r"Treatment era $\times$ $\sqrt{BWE^{drift}}$"),
+        ("exchange_x_sqrt", r"Exchange era (2012--15) $\times$ $\sqrt{BWE^{drift}}$"),
+        ("treatment_x_sqrt", r"Treatment era (2016--19) $\times$ $\sqrt{BWE^{drift}}$"),
     ]:
         c1, s1 = fmt_cell(res_inter, var)
         c2, s2 = fmt_cell(res_np, var)
@@ -887,6 +897,9 @@ if __name__ == "__main__":
         lines.append(f" & {s1} & \\\\")
     lines.append(r"\addlinespace")
     lines.append(f"Observations & {nobs(res_inter)} & {nobs(res_np)} \\\\")
+    lines.append(
+        f"Clusters (country $\\times$ basin) & "
+        f"{mpanel[CLUSTER].nunique()} & {mpanel_np[CLUSTER].nunique()} \\\\")
     lines.append(r"\hline")
     lines.append(r"Segment FE & \cmark{} & \cmark{} \\")
     lines.append(r"Year FE & \cmark{} & \cmark{} \\")
@@ -946,8 +959,8 @@ if __name__ == "__main__":
         mlines.append(r"            &\multicolumn{1}{c}{Occurrence}&\multicolumn{1}{c}{Abundance}&\multicolumn{1}{c}{Shannon H$'$}\\")
         mlines.append(r"\hline")
         for var, label in [
-            ("exchange_x_sqrt", r"Exchange era $\times$ $\sqrt{BWE^{drift}}$"),
-            ("treatment_x_sqrt", r"Treatment era $\times$ $\sqrt{BWE^{drift}}$"),
+            ("exchange_x_sqrt", r"Exchange era (2012--15) $\times$ $\sqrt{BWE^{drift}}$"),
+            ("treatment_x_sqrt", r"Treatment era (2016--19) $\times$ $\sqrt{BWE^{drift}}$"),
             ("sqrt_bwe", r"$\sqrt{BWE^{drift}}$ (levels)"),
             ("mean_sst", "Sea surface temp."),
             ("log_n_native", r"$\log(n^{native})$"),
@@ -959,6 +972,11 @@ if __name__ == "__main__":
             mlines.append(f"            &{s1:>21s}&{s2:>21s}&{s3:>21s}\\\\")
         mlines.append(r"\addlinespace")
         mlines.append(f"Observations&{nobs(res_occ_mon):>21s}&{nobs(res_ab_mon):>21s}&{nobs(res_sha_mon):>21s}\\\\")
+        mlines.append(
+            f"Clusters (country $\\times$ basin)&"
+            f"{mpanel_mon.dropna(subset=['occurence','sqrt_bwe','mean_sst','log_n_native'])[CLUSTER].nunique():>21d}&"
+            f"{msy_mon.dropna(subset=['total_abundance','sqrt_bwe','mean_sst','log_n_native'])[CLUSTER].nunique():>21d}&"
+            f"{msy_mon.dropna(subset=['shannon','sqrt_bwe','mean_sst','log_n_native'])[CLUSTER].nunique():>21d}\\\\")
         mlines.append(r"\hline")
         mlines.append(r"Segment FE            &    \cmark{}&    \cmark{}&    \cmark{}\\")
         mlines.append(r"Year FE               &    \cmark{}&    \cmark{}&    \cmark{}\\")

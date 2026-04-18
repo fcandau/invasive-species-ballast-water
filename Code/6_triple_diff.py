@@ -328,7 +328,7 @@ lines.append(r"\hline")
 c1, s1 = _fmt(m1, "exch_sqb_nn")
 c2, s2 = _fmt(m2, "exch_sqb_nn")
 lines.append(
-    r"Exchange era $\times\ \sqrt{BWE^{drift}}\times$ NonNative"
+    r"Exchange era (2012--15) $\times\ \sqrt{BWE^{drift}}\times$ NonNative"
     + " & " + c1 + " & " + c2 + r" \\")
 lines.append(r"            " + " & " + s1 + " & " + s2 + r" \\")
 
@@ -336,7 +336,7 @@ lines.append(r"            " + " & " + s1 + " & " + s2 + r" \\")
 c1, s1 = _fmt(m1, "treat_sqb_nn")
 c2, s2 = _fmt(m2, "treat_sqb_nn")
 lines.append(
-    r"Treatment era $\times\ \sqrt{BWE^{drift}}\times$ NonNative"
+    r"Treatment era (2016--19) $\times\ \sqrt{BWE^{drift}}\times$ NonNative"
     + " & " + c1 + " & " + c2 + r" \\")
 lines.append(r"            " + " & " + s1 + " & " + s2 + r" \\")
 
