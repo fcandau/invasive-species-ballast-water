@@ -31,6 +31,9 @@ Code/
   4_sensitivity.py               Lagrangian parameter sensitivity (90d, K_h=30)
   5_appendix.py                  Descriptive stats, overdispersion figure
   6_triple_diff.py               Triple-difference placebo (Section 5.3)
+  cluster_cr3.R                  CR3 cluster-jackknife SEs (clubSandwich)
+  placebo_ri.py                  Randomization-inference placebo (opt-in)
+  placebo_rotate.py              Rotated-currents physical placebo (opt-in)
   old_code/                      Archived scripts
 Data/
   Raw/                 Original source files (from Zenodo + OBIS download)
@@ -59,8 +62,9 @@ conda run -n r-env Rscript Code/0_obis_download.R
 ### Steps 1–6: Automated pipeline
 
 ```bash
-python Code/master.py                      # default ~30 min (skips Step 4 sensitivity)
-python Code/master.py --with-sensitivity   # also runs Step 4 (~7h on cold cache)
+python Code/master.py                      # default ~30 min (skips Step 4 + placebos)
+python Code/master.py --with-sensitivity   # also runs Step 4 Lagrangian sensitivity (~7h cold)
+python Code/master.py --with-placebos      # also runs RI + rotated-currents placebos (~3-4h cold)
 ```
 
 `master.py` will fail fast with a clear error if the manual R-step outputs (`Data/Processed/IS_region_total.csv`, `obis_all_caribbean.csv`) are missing.
@@ -83,6 +87,9 @@ pdflatex main2 && biber main2 && pdflatex main2 && pdflatex main2
 | 4 | `4_sensitivity.py` | Lagrangian sensitivity: 90-day advection + K_h=30 diffusion |
 | 5 | `5_appendix.py` | Descriptive stats, overdispersion figure |
 | 6 | `6_triple_diff.py` | Section 5.3 triple-difference placebo + lionfish-specific check |
+| 7 | `cluster_cr3.R` | CR3 cluster-jackknife SEs for Tables 1–2 (clubSandwich, MacKinnon-Nielsen-Webb 2023) |
+| opt | `placebo_ri.py` | Randomization-inference (Fisher permutation) placebo for Table 1 coefficients — opt-in via `--with-placebos` (~15–30 min) |
+| opt | `placebo_rotate.py` | Rotated-currents physical placebo (180° HYCOM rotation) — opt-in via `--with-placebos` (~3–4 h cold) |
 
 ## Output Mapping
 
@@ -117,7 +124,8 @@ pdflatex main2 && biber main2 && pdflatex main2 && pdflatex main2
 | `tab_loo_shannon.tex` | LOO Shannon | `3_estimate.py` |
 | `tab_D1_noport.tex` | No-port subsample | `3_estimate.py` |
 | `tab_D1_monitoring.tex` | Monitoring control | `3_estimate.py` |
-| `falsification_macros.tex`, `counterfactual_macros.tex`, `triplediff_macros.tex`, `lionfish_macros.tex`, `overdispersion_macros.tex` | Inline numbers loaded via preamble | `3_estimate.py`, `6_triple_diff.py`, `5_appendix.py` |
+| `tab_placebo.tex` | Randomization inference + rotated-currents placebo (Section 4.5) | `placebo_ri.py` + `placebo_rotate.py` |
+| `falsification_macros.tex`, `counterfactual_macros.tex`, `triplediff_macros.tex`, `lionfish_macros.tex`, `overdispersion_macros.tex`, `placebo_ri_macros.tex`, `placebo_rotate_macros.tex` | Inline numbers loaded via preamble | `3_estimate.py`, `6_triple_diff.py`, `5_appendix.py`, `placebo_ri.py`, `placebo_rotate.py` |
 
 ## Data Sources
 

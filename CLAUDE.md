@@ -14,11 +14,11 @@ The paper is `Article/main2.tex`.
 - **Section 2** Background (D1 exchange, D2 treatment)
 - **Section 3** Data (sources, segment-level treatment via particle tracking, monitoring control)
 - **Section 4** Exchange-Based Compliance and Transit-Country Coastlines
-  - **4.1** The Difference-in-Differences Design (eq:d1_seg, three named identification threats)
+  - **4.1** A Continuous Difference-in-Differences Design (eq:d1_seg, three named identification threats; two further threats in Appendix C)
   - **4.2** Results (Table 1: Occurrence / Abundance / Shannon)
   - **4.3** Counterfactual (Beheshti-style aggregate, ~18% of post-2012 records attributable)
   - **4.4** Why does the externality strengthen after 2015?
-  - **4.5** Robustness
+  - **4.5** Robustness (includes Randomization Inference + Rotated-Currents placebo, Table 4)
 - **Section 5** Does Exchange Diversify the Invasive Community?
   - **5.1** Three dimensions of community change (richness, n_common, Berger-Parker definitions)
   - **5.2** Results (Table 2 + composition event study)
@@ -54,6 +54,15 @@ Code/
   5_appendix.py            Descriptive stats, overdispersion figure
   6_triple_diff.py         Triple-difference placebo (Section 5.3) using Caribbean-
                            native species as control. Generates tab_triple_diff.tex.
+  cluster_cr3.R            CR3 cluster-jackknife SEs (clubSandwich) for Tables 1-2.
+  placebo_ri.py            Randomization-inference placebo (Fisher permutation,
+                           1,000 draws) for Table 1. Opt-in via master.py
+                           --with-placebos (~15-30 min). Writes placebo_ri_macros.tex.
+  placebo_rotate.py        Rotated-currents physical placebo (180 deg HYCOM
+                           rotation). Opt-in via master.py --with-placebos
+                           (~3-4 h cold). Uses SEPARATE cache (particle_finals_rotated.npz,
+                           drift_weights_rotated.parquet) so the baseline pipeline
+                           caches are never touched. Writes placebo_rotate_macros.tex.
   old_code/                Archived scripts
 Data/
   Raw/                     Original source files (immutable)
@@ -92,11 +101,14 @@ Output/
 | `tab_D1_noport.tex` | Table | `3_estimate.py` | Appendix C |
 | `tab_D1_monitoring.tex` | Table | `3_estimate.py` | Appendix C |
 | `tab_lagrangian_sensitivity.tex` | Table | `4_sensitivity.py` | Appendix C [COMMENTED OUT until rerun] |
+| `tab_placebo.tex` | Table | `placebo_ri.py` + `placebo_rotate.py` | Section 4.5 / Appendix C (Randomization inference + Rotated-currents placebo) |
 | `falsification_macros.tex` | Macro | `3_estimate.py` | Section 4.1 (auto-loaded) |
 | `counterfactual_macros.tex` | Macro | `3_estimate.py` | Section 4.3 (auto-loaded) |
 | `triplediff_macros.tex` | Macro | `6_triple_diff.py` | Section 5.3 (auto-loaded) |
 | `lionfish_macros.tex` | Macro | `6_triple_diff.py` | Section 5.3 + Conclusion (auto-loaded) |
 | `overdispersion_macros.tex` | Macro | `5_appendix.py` | Appendix B (auto-loaded) |
+| `placebo_ri_macros.tex` | Macro | `placebo_ri.py` | Section 4.5 Panel A (auto-loaded; `\providecommand` fallback in preamble) |
+| `placebo_rotate_macros.tex` | Macro | `placebo_rotate.py` | Section 4.5 Panel B (auto-loaded; `\providecommand` fallback in preamble) |
 | `map_bwe_locations.png` | Figure | Manual | Background |
 | `fig_traffic_exposure.png` | Figure | Manual | Appendix A |
 
@@ -106,11 +118,15 @@ Output/
 # Manual R step (run once)
 conda run -n r-env Rscript Code/0_obis_download.R
 
-# Automated pipeline (default ~30 min: skips Step 4 sensitivity)
+# Automated pipeline (default ~30 min: skips Step 4 sensitivity + placebos)
 python Code/master.py
 
 # Optional: include Step 4 Lagrangian sensitivity (~7 h on cold cache; Julie TODO)
 python Code/master.py --with-sensitivity
+
+# Optional: include randomization-inference + rotated-currents physical placebos
+# (~3-4 h cold; cached afterwards; writes placebo_ri_macros.tex and placebo_rotate_macros.tex)
+python Code/master.py --with-placebos
 ```
 
 ### Scripts
@@ -124,6 +140,9 @@ python Code/master.py --with-sensitivity
 | 4 | `4_sensitivity.py` | tab_lagrangian_sensitivity.tex (Julie TODO; ~7h runtime) |
 | 5 | `5_appendix.py` | tab_stat_desc.tex, fig_overdispersion.png |
 | 6 | `6_triple_diff.py` | tab_triple_diff.tex, triplediff_macros.tex, lionfish_macros.tex, species_classification.csv |
+| 7 | `cluster_cr3.R` | cr3_macros.tex (CR3 cluster-jackknife SEs for Tables 1-2) |
+| opt | `placebo_ri.py` | placebo_ri_macros.tex (Fisher permutation p-values, B=1000 draws, ~15-30 min). Panel A of `tab:inference_placebo` |
+| opt | `placebo_rotate.py` | placebo_rotate_macros.tex, particle_finals_rotated.npz, drift_weights_rotated.parquet (~3-4 h cold). Panel B of `tab:inference_placebo` |
 
 ### Key variables
 
@@ -184,6 +203,8 @@ All scripts auto-detect the root path via `Path(__file__).resolve().parent.paren
 ## Particle caches (DO NOT DELETE)
 
 - `Data/Processed/particle_finals.npz` — 60-day, K_h=50 baseline particles (~3.5h to regenerate)
+- `Data/Processed/particle_finals_rotated.npz` — rotated-currents placebo particles (~3-4h to regenerate). Paired with `drift_weights_rotated.parquet`. Produced by `placebo_rotate.py`; never touched by the baseline pipeline.
+- `Data/Processed/drift_weights_rotated.parquet` — segment-year rotated-currents treatment (paired with above)
 - `Data/Processed/particle_finals_90d_50kh.npz` — 90-day variant (Julie TODO; not yet built)
 - `Data/Processed/particle_finals_60d_30kh.npz` — K_h=30 variant (Julie TODO; not yet built)
 - `Data/Processed/obis_all_caribbean_checkpoint.rds` — OBIS 2007-2015

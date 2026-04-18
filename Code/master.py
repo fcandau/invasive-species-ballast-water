@@ -37,11 +37,24 @@ Step 6   6_triple_diff.py       Triple-difference placebo using Caribbean-native
                                   species as an internal control group. Produces
                                   tab_triple_diff.tex, lionfish_macros.tex,
                                   triplediff_macros.tex, species_classification.csv.
+
+Opt     placebo_ri.py          Randomization inference (Fisher permutation,
+                                  1,000 draws) for the headline coefficients.
+                                  Opt-in via --with-placebos (~15-30 min).
+                                  Produces placebo_ri_macros.tex.
+
+Opt     placebo_rotate.py      Rotated-currents physical placebo (HYCOM u,v
+                                  negated 180 deg). Opt-in via --with-placebos
+                                  (~3-4 h cold, cached afterwards). Produces
+                                  placebo_rotate_macros.tex. Uses separate
+                                  cache files (particle_finals_rotated.npz)
+                                  so the baseline pipeline caches are untouched.
 ─────────────────────────────────────────────────────────────────────────────
 
 Usage:
-    python Code/master.py                      # default: skip Step 4 (~30 min)
+    python Code/master.py                      # default: skip Step 4 + placebos (~30 min)
     python Code/master.py --with-sensitivity   # also run Step 4 (+~7 h)
+    python Code/master.py --with-placebos      # also run RI + rotation placebos (+~3-4 h cold)
 """
 
 import subprocess
@@ -113,11 +126,13 @@ def check_r_outputs():
 
 if __name__ == "__main__":
     with_sensitivity = "--with-sensitivity" in sys.argv
+    with_placebos = "--with-placebos" in sys.argv
 
     print(f"Python: {PYTHON}")
     print(f"Root:   {ROOT}")
     print(f"Target: Article/main2.tex")
     print(f"Sensitivity (Step 4): {'ENABLED' if with_sensitivity else 'SKIPPED (use --with-sensitivity to enable; ~7h runtime)'}")
+    print(f"Placebos (RI + rotation): {'ENABLED' if with_placebos else 'SKIPPED (use --with-placebos to enable; ~3-4h cold)'}")
 
     # Precondition: manual R step (Step 0) must have been run.
     check_r_outputs()
@@ -151,6 +166,20 @@ if __name__ == "__main__":
     # Step 7: CR3 cluster-jackknife SEs for Tables 1, 2, 3 (R, uses clubSandwich).
     # Runs after 6_triple_diff.py because it reads triple-diff panel CSVs.
     run_r_step("Step 7: CR3 jackknife SEs",     "cluster_cr3.R")
+
+    # Opt-in: randomization-inference and rotated-currents physical placebos.
+    # These validate the §4 identification but do not gate the pipeline —
+    # their outputs (placebo_ri_macros.tex, placebo_rotate_macros.tex) are
+    # consumed by Table~\ref{tab:inference_placebo} with \providecommand
+    # fallbacks in the preamble, so main2.tex compiles either way.
+    if with_placebos:
+        run_step("Placebo 1: Randomization inference", "placebo_ri.py")
+        run_step("Placebo 2: Rotated-currents (180 deg)", "placebo_rotate.py")
+    else:
+        print(f"\n{'=' * 72}")
+        print("  Placebos (RI + rotation) — SKIPPED (default).")
+        print("  Pass --with-placebos to enable (~3-4h cold; cached after first run).")
+        print(f"{'=' * 72}")
 
     print(f"\n{'=' * 72}")
     print("  Pipeline complete. Compile with:")
