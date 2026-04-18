@@ -136,10 +136,17 @@ python Code/master.py --with-sensitivity
 
 ### Fixed effects
 
-- **Occurrence (Section 4):** segment + species + year FE. Country-clustered SEs (28 clusters).
-- **Shannon, segment-year outcomes:** segment + year FE. Country-clustered SEs (16-28 clusters).
+- **Occurrence (Section 4):** segment + species + year FE. Clustered at **country × basin** (32 clusters).
+- **Shannon, segment-year outcomes:** segment + year FE. Clustered at country × basin (32 clusters; no persistence filter — H' on all detected species).
 - **Berger-Parker:** OLS with segment + year FE (proportion, not count).
-- **Triple-diff (Section 5.3):** segment-by-year + species FE. Country-clustered SEs.
+- **Triple-diff (Section 5.3):** segment-by-year + species FE. Clustered at country × basin (24–25 clusters).
+
+### Clustering and small-G inference
+
+- **Cluster variable: `country_basin`** (constructed in `2_build_panels.py`). Refines `iso3` by splitting the 7 two-coast countries (MEX, GTM, HND, NIC, CRI, PAN, COL) at the isthmus because ocean currents do not cross land. Rationale: §8 of `cluster.md`.
+- **CR3 cluster-jackknife row** (MacKinnon-Nielsen-Webb 2023) in Tables 1 and 2 only (headline specifications), produced by `Code/cluster_cr3.R` via `clubSandwich::coef_test(vcov="CR3")`. Table 3 (triple-diff) does NOT carry a CR3 row: the triple-difference is itself a placebo design, and segment-by-year FE absorb the small-G concerns that CR3 addresses. Master.py invokes cluster_cr3.R after Python estimation steps. Macros in `Output/Appendix/cr3_macros.tex`; main2.tex preamble has `\providecommand` fallbacks so the paper compiles even if R is unavailable.
+- **Wild cluster bootstrap NOT reported.** Top-5 country × basin clusters carry 81.5% of Var(√BWE) → few-treated-clusters regime (MacKinnon-Webb 2020) where WCB is unreliable. Acknowledged in a preamble footnote in Section 4.1.
+- **CR2 NOT reported.** Satterthwaite df collapses to 1 in the high-leverage setting (honest but unrejectable); CR3 is the right tool. See `cluster.md` §9.
 
 ## Key Data Issues (Resolved)
 

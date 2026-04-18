@@ -125,6 +125,58 @@ YEAR_MIN = 2007
 YEAR_MAX = 2019
 
 
+# ---------------------------------------------------------------------------
+# country_basin helper
+# ---------------------------------------------------------------------------
+# Seven countries have coastlines in two ocean basins separated by land
+# (Pacific vs Atlantic/Caribbean/Gulf). For these, shocks are physically
+# uncorrelated across basins: ocean currents do not cross the isthmus, species
+# pools differ by biogeographic realm, and hurricanes do not jump land bridges.
+# The clustering-at-country rule conflates two independent sub-units for these
+# countries; clustering at country x basin is the correct refinement.
+#
+# Cutoffs below are hand-tuned from segment centroids. Single-coast countries
+# keep country_basin == iso3.
+_TWO_COAST = {"MEX", "GTM", "HND", "NIC", "CRI", "PAN", "COL"}
+
+
+def country_basin_from_iso3_latlon(iso3, lat, lon):
+    """Scalar helper. Returns iso3 for single-coast countries; iso3_PAC or
+    iso3_CAR (iso3_ATL for Mexico) for the seven two-coast countries."""
+    if pd.isna(iso3):
+        return iso3
+    if iso3 not in _TWO_COAST:
+        return iso3
+    if iso3 == "MEX":
+        return "MEX_PAC" if (not pd.isna(lon) and lon < -94)   else "MEX_ATL"
+    if iso3 == "GTM":
+        return "GTM_PAC" if (not pd.isna(lat) and lat <  15)   else "GTM_CAR"
+    if iso3 == "HND":
+        return "HND_PAC" if (not pd.isna(lat) and lat <  14)   else "HND_CAR"
+    if iso3 == "NIC":
+        return "NIC_PAC" if (not pd.isna(lon) and lon < -85)   else "NIC_CAR"
+    if iso3 == "CRI":
+        if pd.isna(lon) or pd.isna(lat): return "CRI_CAR"
+        pacific = (lon < -84) or (lat < 9 and lon < -83)
+        return "CRI_PAC" if pacific else "CRI_CAR"
+    if iso3 == "PAN":
+        return "PAN_PAC" if (not pd.isna(lat) and lat <  9.1) else "PAN_CAR"
+    if iso3 == "COL":
+        return "COL_PAC" if (not pd.isna(lat) and lat <  8)   else "COL_CAR"
+    return iso3
+
+
+def assign_country_basin(df, iso3_col="iso3",
+                          lat_col="centroid_lat", lon_col="centroid_lon"):
+    """Vectorized wrapper: add `country_basin` column to a DataFrame."""
+    df = df.copy()
+    df["country_basin"] = [
+        country_basin_from_iso3_latlon(i, la, lo)
+        for i, la, lo in zip(df[iso3_col], df[lat_col], df[lon_col])
+    ]
+    return df
+
+
 # ############################################################################
 #  STEP 0 — DOWNLOADS
 # ############################################################################
@@ -405,6 +457,9 @@ def build_coastal_segments():
     segments_4326["centroid_lat"] = centroids_ll.y
     segments_4326["centroid_lon"] = centroids_ll.x
 
+    # country x basin refinement (two-coast countries split at the isthmus)
+    segments_4326 = assign_country_basin(segments_4326)
+
     # Flag segments near ports
     ports = gpd.read_file(RAW / "world_port_index.shp")
     ports = ports.to_crs("EPSG:4326")
@@ -612,13 +667,7 @@ def assign_ias_to_segments(segments):
     )
     agg = agg.merge(rich, on=["segment_id", "year"], how="left")
 
-    # Shannon diversity (with persistence filter)
-    n_years = agg.groupby(["segment_id", "species"])["year"].transform("nunique")
-    persistent = agg[n_years >= 2].copy()
-    n_dropped = (n_years < 2).sum()
-    print(f"  Shannon: using {len(agg) - n_dropped:,}/{len(agg):,} rows "
-          f"({n_dropped:,} transient excluded)")
-
+    # Shannon diversity -- H' over all species detected at segment-year.
     def _shannon(g):
         n = g["occurence"].values.astype(float)
         N = n.sum()
@@ -629,7 +678,7 @@ def assign_ias_to_segments(segments):
         return -(p[mask] * np.log(p[mask])).sum()
 
     shannon = (
-        persistent.groupby(["segment_id", "year"])
+        agg.groupby(["segment_id", "year"])
         .apply(_shannon, include_groups=False)
         .reset_index(name="shannon")
     )
@@ -1157,7 +1206,8 @@ def build_segment_panel(ias_path, bwe_path, segments):
     bwe = pd.read_csv(bwe_path)
     df = ias.merge(bwe, on=["segment_id", "year"], how="left")
 
-    seg_meta = segments[["segment_id", "iso3", "has_port", "n_ports",
+    seg_meta = segments[["segment_id", "iso3", "country_basin",
+                          "has_port", "n_ports",
                           "centroid_lat", "centroid_lon"]].copy()
     if "geometry" in seg_meta.columns:
         seg_meta = seg_meta.drop(columns=["geometry"])
@@ -1189,7 +1239,8 @@ def build_balanced_panel(bwe_path, monitoring_path, segments):
     bwe = pd.read_csv(bwe_path)
     mon = pd.read_csv(monitoring_path)
 
-    seg_meta = segments[["segment_id", "iso3", "has_port", "n_ports",
+    seg_meta = segments[["segment_id", "iso3", "country_basin",
+                          "has_port", "n_ports",
                           "centroid_lat", "centroid_lon"]].copy()
     if "geometry" in seg_meta.columns:
         seg_meta = seg_meta.drop(columns=["geometry"])

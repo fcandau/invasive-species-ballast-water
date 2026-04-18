@@ -288,7 +288,7 @@ lion_keep["non_native"] = (lion_keep["species"] == "Pterois volitans").astype(in
 lion_keep["sqb_nn"] = lion_keep["sqrt_bwe"] * lion_keep["non_native"]
 lion_keep["exch_sqb_nn"] = lion_keep["exchange_era"] * lion_keep["sqb_nn"]
 lion_keep["treat_sqb_nn"] = lion_keep["treatment_era"] * lion_keep["sqb_nn"]
-m1 = pf.fepois(f_td, data=lion_keep, vcov={"CRV1": "iso3"}, fixef_rm="singleton")
+m1 = pf.fepois(f_td, data=lion_keep, vcov={"CRV1": "country_basin"}, fixef_rm="singleton")
 print(f"  Exch x sqrt(BWE) x Lionfish:   {m1.coef()['exch_sqb_nn']:+.4f}  "
       f"(SE {m1.se()['exch_sqb_nn']:.4f}, p {m1.pvalue()['exch_sqb_nn']:.3f})")
 print(f"  Treat x sqrt(BWE) x Lionfish:  {m1.coef()['treat_sqb_nn']:+.4f}  "
@@ -300,7 +300,7 @@ print(f"  sqrt(BWE) x Lionfish (base):   {m1.coef()['sqb_nn']:+.4f}  "
 print("\n" + "-" * 70)
 print("Column (2): triple diff, all non-natives (segment*year + species FE)")
 print("-" * 70)
-m2 = pf.fepois(f_td, data=keep, vcov={"CRV1": "iso3"}, fixef_rm="singleton")
+m2 = pf.fepois(f_td, data=keep, vcov={"CRV1": "country_basin"}, fixef_rm="singleton")
 print(f"  Exch x sqrt(BWE) x NonNative:  {m2.coef()['exch_sqb_nn']:+.4f}  "
       f"(SE {m2.se()['exch_sqb_nn']:.4f}, p {m2.pvalue()['exch_sqb_nn']:.3f})")
 print(f"  Treat x sqrt(BWE) x NonNative: {m2.coef()['treat_sqb_nn']:+.4f}  "
@@ -319,6 +319,10 @@ lines.append(r"            &\multicolumn{1}{c}{(1)}&\multicolumn{1}{c}{(2)}\\")
 lines.append(r"            &\multicolumn{1}{c}{Lionfish only}&"
              r"\multicolumn{1}{c}{All non-natives}\\")
 lines.append(r"\hline")
+
+# Table 3 reports CRV1 only. CR3 rows are reserved for Tables 1-2 (the
+# headline specifications); the triple-difference is itself a placebo design
+# and small-G concerns are absorbed by the segment-by-year fixed effects.
 
 # Row 1: exchange era x sqrt(BWE) x NonNative
 c1, s1 = _fmt(m1, "exch_sqb_nn")
@@ -345,11 +349,15 @@ lines.append(
 lines.append(r"            " + " & " + s1 + " & " + s2 + r" \\")
 lines.append(r"\addlinespace")
 lines.append(f"Observations & {int(m1._N):,} & {int(m2._N):,} \\\\")
+lines.append(f"Clusters (country $\\times$ basin) "
+             f"& {lion_keep['country_basin'].nunique()} "
+             f"& {keep['country_basin'].nunique()} \\\\")
 lines.append(r"\hline")
 lines.append(r"Segment $\times$ Year FE     & \cmark & \cmark \\")
 lines.append(r"Species FE                   & \cmark & \cmark \\")
 lines.append(r"\hline\hline")
 lines.append(r"\end{tabular}")
+lines.append(r"% SE clustered at country x basin.")
 (TABLES / "tab_triple_diff.tex").write_text("\n".join(lines), encoding="utf-8")
 print(f"\nSaved: {TABLES / 'tab_triple_diff.tex'}")
 

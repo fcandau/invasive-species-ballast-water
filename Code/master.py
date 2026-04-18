@@ -80,6 +80,23 @@ def run_step(name, script):
     print(f"  Done ({elapsed:.1f} min)")
 
 
+def run_r_step(name, script):
+    """Run an R script via conda r-env and report status."""
+    print(f"\n{'=' * 72}")
+    print(f"  {name}: {script}")
+    print(f"{'=' * 72}")
+    t0 = time.time()
+    result = subprocess.run(
+        ["conda", "run", "-n", "r-env", "Rscript", str(CODE / script)],
+        cwd=str(ROOT),
+    )
+    elapsed = (time.time() - t0) / 60
+    if result.returncode != 0:
+        print(f"  FAILED ({elapsed:.1f} min)")
+        sys.exit(1)
+    print(f"  Done ({elapsed:.1f} min)")
+
+
 def check_r_outputs():
     """Fail fast if the manual R prerequisite has not been run."""
     missing = [p for p in R_REQUIRED_OUTPUTS if not p.exists()]
@@ -130,6 +147,10 @@ if __name__ == "__main__":
 
     # Step 6: Triple-difference placebo with native species control
     run_step("Step 6: Triple-diff placebo",     "6_triple_diff.py")
+
+    # Step 7: CR3 cluster-jackknife SEs for Tables 1, 2, 3 (R, uses clubSandwich).
+    # Runs after 6_triple_diff.py because it reads triple-diff panel CSVs.
+    run_r_step("Step 7: CR3 jackknife SEs",     "cluster_cr3.R")
 
     print(f"\n{'=' * 72}")
     print("  Pipeline complete. Compile with:")

@@ -60,6 +60,14 @@ REF_YEAR = 2011
 ALL_YEARS = list(range(2007, 2020))
 ES_YEARS = [y for y in ALL_YEARS if y != REF_YEAR]
 
+# Cluster variable for all inference. country_basin refines country (iso3) by
+# splitting the seven two-coast countries (MEX, GTM, HND, NIC, CRI, PAN, COL)
+# at the isthmus, because the Pacific and Caribbean/Gulf coasts of these
+# countries are physically disconnected (HYCOM currents do not cross land,
+# species pools differ by biogeographic realm). See cluster.md sec 8.
+# Exception: LOO robustness drops one full iso3 country at a time.
+CLUSTER = "country_basin"
+
 
 # ==============================================================================
 # Helpers
@@ -190,10 +198,8 @@ if __name__ == "__main__":
 
     # ── Segment-year indicators ──
 
-    # Shannon with persistence filter (uses shared helper from estimation_utils)
-    n_yrs = mpanel.groupby(["segment_id", "species"])["year"].transform("nunique")
-    persistent = mpanel[n_yrs >= 2].copy()
-    msy_sha = persistent.groupby(["segment_id", "year"]).apply(
+    # Shannon H' over all species detected at segment-year (no persistence filter)
+    msy_sha = mpanel.groupby(["segment_id", "year"]).apply(
         shannon, include_groups=False).reset_index(name="shannon")
 
     # Richness
@@ -220,7 +226,7 @@ if __name__ == "__main__":
         msy_na = mpanel_na.groupby(["segment_id", "year"])["is_new"].sum().reset_index(name="new_arrivals")
 
     # Validate required columns (raise early on bad panel)
-    required = ["has_port", "bwe_drift", "mean_sst", "iso3"]
+    required = ["has_port", "bwe_drift", "mean_sst", "iso3", "country_basin"]
     missing = [c for c in required if c not in mpanel.columns]
     if missing:
         raise KeyError(
@@ -232,6 +238,7 @@ if __name__ == "__main__":
     msy = mpanel.groupby(["segment_id", "year"]).agg(
         sqrt_bwe=("sqrt_bwe", "first"), bwe_drift=("bwe_drift", "first"),
         mean_sst=("mean_sst", "mean"), iso3=("iso3", "first"),
+        country_basin=("country_basin", "first"),
         exchange_x_sqrt=("exchange_x_sqrt", "first"),
         treatment_x_sqrt=("treatment_x_sqrt", "first"),
         has_port=("has_port", "first"),
@@ -255,9 +262,9 @@ if __name__ == "__main__":
     print("PART 1: Main table (sqrt BWE, exchange-era + treatment-era)")
     print("=" * 70)
 
-    res_occ = run_ppml(mpanel, "occurence", xvars, fe_occ, "iso3", "Occ")
-    res_abund = run_ppml(msy.dropna(subset=["total_abundance"]), "total_abundance", xvars, fe_py, "iso3", "Total Abundance")
-    res_sha = run_ppml(msy.dropna(subset=["shannon"]), "shannon", xvars, fe_py, "iso3", "Shannon")
+    res_occ = run_ppml(mpanel, "occurence", xvars, fe_occ, CLUSTER, "Occ")
+    res_abund = run_ppml(msy.dropna(subset=["total_abundance"]), "total_abundance", xvars, fe_py, CLUSTER, "Total Abundance")
+    res_sha = run_ppml(msy.dropna(subset=["shannon"]), "shannon", xvars, fe_py, CLUSTER, "Shannon")
 
     # Build table
     oc = mpanel.dropna(subset=["occurence", "sqrt_bwe", "mean_sst"])
@@ -271,6 +278,16 @@ if __name__ == "__main__":
     mlines.append(r"            &\multicolumn{1}{c}{Occurrence}&\multicolumn{1}{c}{Abundance}&\multicolumn{1}{c}{Shannon H$'$}\\")
     mlines.append(r"\hline")
 
+    # CR3 macros (populated by Code/cluster_cr3.R; \providecommand fallbacks
+    # in main2.tex preamble keep the paper compilable without the R step).
+    cr3_macros_t1 = {
+        ("exchange_x_sqrt", "Occ"):     r"\CRthreeOccExch",
+        ("exchange_x_sqrt", "Abund"):   r"\CRthreeAbundExch",
+        ("exchange_x_sqrt", "Shannon"): r"\CRthreeShannonExch",
+        ("treatment_x_sqrt", "Occ"):     r"\CRthreeOccTreat",
+        ("treatment_x_sqrt", "Abund"):   r"\CRthreeAbundTreat",
+        ("treatment_x_sqrt", "Shannon"): r"\CRthreeShannonTreat",
+    }
     for var, label in [
         ("exchange_x_sqrt", r"Exchange era (2012--15) $\times$ $\sqrt{BWE^{drift}}$"),
         ("treatment_x_sqrt", r"Treatment era (2016--19) $\times$ $\sqrt{BWE^{drift}}$"),
@@ -280,6 +297,12 @@ if __name__ == "__main__":
         c3, s3 = fmt_cell(res_sha, var)
         mlines.append(f"{label}&{c1:>21s}&{c2:>21s}&{c3:>21s}\\\\")
         mlines.append(f"            &{s1:>21s}&{s2:>21s}&{s3:>21s}\\\\")
+        m1 = cr3_macros_t1[(var, "Occ")]
+        m2 = cr3_macros_t1[(var, "Abund")]
+        m3 = cr3_macros_t1[(var, "Shannon")]
+        mlines.append(
+            r"\quad\textit{CR3 jackknife}"
+            f"      & [{m1}] & [{m2}] & [{m3}] \\\\")
 
     mlines.append(r"\addlinespace")
     for var, label in [("sqrt_bwe", r"$\sqrt{BWE^{drift}}$ (levels)"),
@@ -293,14 +316,15 @@ if __name__ == "__main__":
     mlines.append(r"\addlinespace")
     mlines.append(f"Observations&{nobs(res_occ):>21s}&{nobs(res_abund):>21s}&{nobs(res_sha):>21s}\\\\")
     mlines.append(f"Mean dep.\\ var.&{oc['occurence'].mean():21.3f}&{ac['total_abundance'].mean():21.3f}&{sc['shannon'].mean():21.3f}\\\\")
-    mlines.append(f"Clusters&{oc['iso3'].nunique():>21d}&{ac['iso3'].nunique():>21d}&{sc['iso3'].nunique():>21d}\\\\")
+    mlines.append(f"Clusters&{oc[CLUSTER].nunique():>21d}&{ac[CLUSTER].nunique():>21d}&{sc[CLUSTER].nunique():>21d}\\\\")
     mlines.append(r"\hline")
     mlines.append(r"Segment FE            &    \cmark{}&    \cmark{}&    \cmark{}\\")
     mlines.append(r"Year FE               &    \cmark{}&    \cmark{}&    \cmark{}\\")
     mlines.append(r"Species FE            &    \cmark{}&            &            \\")
     mlines.append(r"\hline\hline")
     mlines.append(r"\end{tabular}")
-    mlines.append(r"% PPML. Treatment: sqrt(BWE_drift) x era dummies. SE clustered at country level.")
+    mlines.append(r"% PPML. Treatment: sqrt(BWE_drift) x era dummies.")
+    mlines.append(r"% SE clustered at country x basin level; CR3 jackknife SE in brackets.")
 
     (TAB / "tab_merged.tex").write_text("\n".join(mlines), encoding="utf-8")
     print(f"  Saved: tab_merged.tex")
@@ -419,10 +443,19 @@ if __name__ == "__main__":
     print("PART 2: Composition table (4 indicators)")
     print("=" * 70)
 
-    res_rich = run_ppml(msy.dropna(subset=["richness"]), "richness", xvars, fe_py, "iso3", "Richness")
-    res_ncom = run_ppml(msy.dropna(subset=["n_common"]), "n_common", xvars, fe_py, "iso3", "N Common")
-    res_bp = run_ols(msy.dropna(subset=["berger_parker"]), "berger_parker", xvars, fe_py, "iso3", "Berger-Parker")
+    res_rich = run_ppml(msy.dropna(subset=["richness"]), "richness", xvars, fe_py, CLUSTER, "Richness")
+    res_ncom = run_ppml(msy.dropna(subset=["n_common"]), "n_common", xvars, fe_py, CLUSTER, "N Common")
+    res_bp = run_ols(msy.dropna(subset=["berger_parker"]), "berger_parker", xvars, fe_py, CLUSTER, "Berger-Parker")
 
+    # CR3 macros populated by cluster_cr3.R (\providecommand fallbacks in main2).
+    cr3_macros_t2 = {
+        ("exchange_x_sqrt", "Rich"): r"\CRthreeRichExch",
+        ("exchange_x_sqrt", "NCom"): r"\CRthreeNComExch",
+        ("exchange_x_sqrt", "BP"):   r"\CRthreeBPExch",
+        ("treatment_x_sqrt", "Rich"): r"\CRthreeRichTreat",
+        ("treatment_x_sqrt", "NCom"): r"\CRthreeNComTreat",
+        ("treatment_x_sqrt", "BP"):   r"\CRthreeBPTreat",
+    }
     clines = []
     clines.append(r"\begin{tabular}{l*{3}{c}}")
     clines.append(r"\hline\hline")
@@ -438,10 +471,20 @@ if __name__ == "__main__":
         c3, s3 = fmt_cell(res_bp, var)
         clines.append(f"{label}&{c1:>21s}&{c2:>21s}&{c3:>21s}\\\\")
         clines.append(f"            &{s1:>21s}&{s2:>21s}&{s3:>21s}\\\\")
+        if var in ("exchange_x_sqrt", "treatment_x_sqrt"):
+            m1 = cr3_macros_t2[(var, "Rich")]
+            m2 = cr3_macros_t2[(var, "NCom")]
+            m3 = cr3_macros_t2[(var, "BP")]
+            clines.append(
+                r"\quad\textit{CR3 jackknife}"
+                f"      & [{m1}] & [{m2}] & [{m3}] \\\\")
         if var == "treatment_x_sqrt":
             clines.append(r"\addlinespace")
     clines.append(r"\addlinespace")
     clines.append(f"Observations&{nobs(res_rich):>21s}&{nobs(res_ncom):>21s}&{nobs(res_bp):>21s}\\\\")
+    clines.append(f"Clusters&{msy.dropna(subset=['richness'])[CLUSTER].nunique():>21d}&"
+                  f"{msy.dropna(subset=['n_common'])[CLUSTER].nunique():>21d}&"
+                  f"{msy.dropna(subset=['berger_parker'])[CLUSTER].nunique():>21d}\\\\")
     clines.append(r"\hline")
     clines.append(r"Segment FE            &    \cmark{}&    \cmark{}&    \cmark{}\\")
     clines.append(r"Year FE               &    \cmark{}&    \cmark{}&    \cmark{}\\")
@@ -449,6 +492,7 @@ if __name__ == "__main__":
     clines.append(r"\end{tabular}")
     clines.append(r"% Richness, N common: PPML (counts). Berger-Parker: OLS (proportion).")
     clines.append(r"% N common = species with share >= 5%. Berger-Parker = max(p_i).")
+    clines.append(r"% SE clustered at country x basin; CR3 jackknife SE in brackets.")
 
     (TAB / "tab_merged_composition.tex").write_text("\n".join(clines), encoding="utf-8")
     print(f"  Saved: tab_merged_composition.tex")
@@ -476,9 +520,9 @@ if __name__ == "__main__":
         rows.append({"year": REF_YEAR, "coef": 0, "ci_lo": 0, "ci_hi": 0})
         return pd.DataFrame(rows).sort_values("year")
 
-    res_es_occ = run_ppml(mpanel, "occurence", xvars_es, fe_occ, "iso3", "ES Occ")
-    res_es_na = run_ppml(msy.dropna(subset=["new_arrivals"]), "new_arrivals", xvars_es, fe_py, "iso3", "ES NewArr")
-    res_es_sha = run_ppml(msy.dropna(subset=["shannon"]), "shannon", xvars_es, fe_py, "iso3", "ES Shannon")
+    res_es_occ = run_ppml(mpanel, "occurence", xvars_es, fe_occ, CLUSTER, "ES Occ")
+    res_es_na = run_ppml(msy.dropna(subset=["new_arrivals"]), "new_arrivals", xvars_es, fe_py, CLUSTER, "ES NewArr")
+    res_es_sha = run_ppml(msy.dropna(subset=["shannon"]), "shannon", xvars_es, fe_py, CLUSTER, "ES Shannon")
 
     es_occ = extract_es(res_es_occ) if res_es_occ else None
     es_na = extract_es(res_es_na) if res_es_na else None
@@ -522,11 +566,11 @@ if __name__ == "__main__":
     print("=" * 70)
 
     res_es_rich = run_ppml(msy.dropna(subset=["richness"]), "richness",
-                           xvars_es, fe_py, "iso3", "ES Richness")
+                           xvars_es, fe_py, CLUSTER, "ES Richness")
     res_es_ncom = run_ppml(msy.dropna(subset=["n_common"]), "n_common",
-                           xvars_es, fe_py, "iso3", "ES N common")
+                           xvars_es, fe_py, CLUSTER, "ES N common")
     res_es_bp = run_ols(msy.dropna(subset=["berger_parker"]), "berger_parker",
-                         xvars_es, fe_py, "iso3", "ES Berger-Parker")
+                         xvars_es, fe_py, CLUSTER, "ES Berger-Parker")
 
     es_rich = extract_es(res_es_rich) if res_es_rich else None
     es_ncom = extract_es(res_es_ncom) if res_es_ncom else None
@@ -727,8 +771,8 @@ if __name__ == "__main__":
         xvars_lag_same = ["exchange_x_sqrt", "treatment_x_sqrt", "sqrt_bwe", "mean_sst"]
         xvars_naive = ["exchange_x_sqrt_naive", "treatment_x_sqrt_naive", "sqrt_bwe_naive", "mean_sst"]
 
-        res_lag_same = run_ppml(mpanel_naive, "occurence", xvars_lag_same, fe_occ, "iso3", "Lagrangian (naive sample)")
-        res_naive    = run_ppml(mpanel_naive, "occurence", xvars_naive,    fe_occ, "iso3", "Naive 300km")
+        res_lag_same = run_ppml(mpanel_naive, "occurence", xvars_lag_same, fe_occ, CLUSTER, "Lagrangian (naive sample)")
+        res_naive    = run_ppml(mpanel_naive, "occurence", xvars_naive,    fe_occ, CLUSTER, "Naive 300km")
 
         lines = []
         lines.append(r"\begin{tabular}{l*{2}{c}}")
@@ -772,7 +816,7 @@ if __name__ == "__main__":
     for c in top_countries:
         sub = mpanel[mpanel["iso3"] != c].copy()
         n_dropped = len(mpanel[mpanel["iso3"] == c])
-        res = run_ppml(sub, "occurence", xvars, fe_occ, "iso3", f"LOO Occ drop {c}")
+        res = run_ppml(sub, "occurence", xvars, fe_occ, CLUSTER, f"LOO Occ drop {c}")
         if res and "exchange_x_sqrt" in res:
             c1, s1 = fmt_cell(res, "exchange_x_sqrt")
             c2, s2 = fmt_cell(res, "treatment_x_sqrt")
@@ -799,7 +843,7 @@ if __name__ == "__main__":
     for c in top_sy:
         sub = sha_data[sha_data["iso3"] != c].copy()
         n_dropped = len(sha_data[sha_data["iso3"] == c])
-        res = run_ppml(sub, "shannon", xvars, fe_py, "iso3", f"LOO Sha drop {c}")
+        res = run_ppml(sub, "shannon", xvars, fe_py, CLUSTER, f"LOO Sha drop {c}")
         if res and "exchange_x_sqrt" in res:
             c1, s1 = fmt_cell(res, "exchange_x_sqrt")
             c2, s2 = fmt_cell(res, "treatment_x_sqrt")
@@ -815,10 +859,10 @@ if __name__ == "__main__":
     mpanel["treatment_x_sqrt_x_port"] = mpanel["treatment_x_sqrt"] * mpanel["has_port"]
     mpanel["sqrt_bwe_x_port"] = mpanel["sqrt_bwe"] * mpanel["has_port"]
     xvars_inter = xvars + ["exchange_x_sqrt_x_port", "treatment_x_sqrt_x_port", "sqrt_bwe_x_port"]
-    res_inter = run_ppml(mpanel, "occurence", xvars_inter, fe_occ, "iso3", "Port interaction")
+    res_inter = run_ppml(mpanel, "occurence", xvars_inter, fe_occ, CLUSTER, "Port interaction")
 
     mpanel_np = mpanel[mpanel["has_port"] == 0].copy()
-    res_np = run_ppml(mpanel_np, "occurence", xvars, fe_occ, "iso3", "No-port")
+    res_np = run_ppml(mpanel_np, "occurence", xvars, fe_occ, CLUSTER, "No-port")
 
     lines = []
     lines.append(r"\begin{tabular}{l*{2}{c}}")
@@ -886,13 +930,13 @@ if __name__ == "__main__":
         xvars_mon = xvars + ["log_n_native"]
 
         res_occ_mon = run_ppml(mpanel_mon.dropna(subset=["occurence"]),
-                                "occurence", xvars_mon, fe_occ, "iso3",
+                                "occurence", xvars_mon, fe_occ, CLUSTER,
                                 "Occ + monitoring")
         res_ab_mon = run_ppml(msy_mon.dropna(subset=["total_abundance"]),
-                               "total_abundance", xvars_mon, fe_py, "iso3",
+                               "total_abundance", xvars_mon, fe_py, CLUSTER,
                                "Abundance + monitoring")
         res_sha_mon = run_ppml(msy_mon.dropna(subset=["shannon"]),
-                                "shannon", xvars_mon, fe_py, "iso3",
+                                "shannon", xvars_mon, fe_py, CLUSTER,
                                 "Shannon + monitoring")
 
         mlines = []
@@ -944,7 +988,7 @@ if __name__ == "__main__":
         dfb["treatment_x_sqrt"] = dfb["treatment_era"] * dfb["sqrt_bwe"]
 
         xvars_fals = ["exchange_x_sqrt", "treatment_x_sqrt", "sqrt_bwe"]
-        res_fals = run_ppml(dfb, "n_native", xvars_fals, fe_py, "iso3", "Falsification")
+        res_fals = run_ppml(dfb, "n_native", xvars_fals, fe_py, CLUSTER, "Falsification")
         if res_fals and "exchange_x_sqrt" in res_fals:
             p_ex = res_fals["exchange_x_sqrt"]["pval"]
             p_tr = res_fals["treatment_x_sqrt"]["pval"]

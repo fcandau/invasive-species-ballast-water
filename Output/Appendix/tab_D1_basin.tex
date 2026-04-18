@@ -1,0 +1,31 @@
+\begin{tabular}{l*{3}{c}}
+\hline\hline
+            & \multicolumn{1}{c}{(1)} & \multicolumn{1}{c}{(2)} & \multicolumn{1}{c}{(3)} \\
+            & \multicolumn{1}{c}{Occurrence} & \multicolumn{1}{c}{Abundance} & \multicolumn{1}{c}{Shannon H$'$} \\
+\hline
+Exchange era (2012--15) $\times$ $\sqrt{BWE^{drift}}$ & 0.1335*** & 0.1071*** & 0.0782** \\
+ \quad\textit{CRV1 (iso3, paper's cluster)} & (0.0429) & (0.0459) & (0.0377) \\
+ \quad\textit{CRV1 (country$\times$basin)} & (0.0414) & (0.0400) & (0.0343) \\
+ \quad\textit{CR2 + Satterthwaite (SE [df] [p])} & (0.0256) [1.0] [p=0.121] & (0.0355) [1.0] [p=0.204] & (0.0546) [1.0] [p=0.388] \\
+ \quad\textit{CR3 jackknife} & (0.0290) & (0.0475) & (0.0626) \\
+\addlinespace
+Treatment era (2016--19) $\times$ $\sqrt{BWE^{drift}}$ & 0.1903*** & 0.2461*** & 0.1194*** \\
+ \quad\textit{CRV1 (iso3, paper's cluster)} & (0.0167) & (0.0323) & (0.0271) \\
+ \quad\textit{CRV1 (country$\times$basin)} & (0.0261) & (0.0329) & (0.0301) \\
+ \quad\textit{CR2 + Satterthwaite (SE [df] [p])} & (0.0354) [1.0] [p=0.117] & (0.0496) [1.0] [p=0.127] & (0.0427) [1.0] [p=0.219] \\
+ \quad\textit{CR3 jackknife} & (0.0396) & (0.0656) & (0.0528) \\
+\addlinespace
+Observations & 5,368 & 846 & 846 \\
+Clusters (country$\times$basin) & 32 & 32 & 32 \\
+\hline
+Segment FE & \cmark{} & \cmark{} & \cmark{} \\
+Year FE    & \cmark{} & \cmark{} & \cmark{} \\
+Species FE & \cmark{} &           &           \\
+\hline\hline
+\end{tabular}
+% Cluster: country x basin (32 clusters for Occ, 32 for Abund, 32 for Shannon).
+% Standard errors in parentheses; Satterthwaite df in brackets.
+% CRV1: analytical cluster-robust (Liang-Zeger 1986).
+% CR2 + Satterthwaite: Imbens-Kolesar (2016), Pustejovsky-Tipton (2018).
+% CR3: cluster jackknife, MacKinnon-Nielsen-Webb (2023).
+% Stars: *** p<0.01, ** p<0.05, * p<0.10 (using CRV1 p-values).

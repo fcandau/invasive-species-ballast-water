@@ -15,10 +15,21 @@ Usage:
 Runtime: ~7 hours (2 x ~3.5h particle simulation, unless caches exist)
 
 ---
-FABIEN TO JULIE (2026-04-16):
+FABIEN TO JULIE (2026-04-16, updated 2026-04-18):
 
 Julie, please run this sensitivity check while I send the paper. Context: we
-need a Lagrangian robustness for the reviewers. Two parameters to vary:
+need a Lagrangian robustness for the reviewers. Two parameters to vary.
+
+PIPELINE CHANGES SINCE THE ORIGINAL TODO (automatically picked up):
+  - Standard errors are now clustered at country x basin (not iso3). The
+    `country_basin` column is built in 2_build_panels.py and flows into
+    D1_unified_segment_data.csv automatically; 4_sensitivity.py already
+    reads it (vcov={"CRV1": "country_basin"} throughout).
+  - Shannon H' is computed on all detected species at the segment-year
+    (no persistence filter). 4_sensitivity.py's Shannon helper matches.
+  - The sensitivity table note in main2.tex already says country x basin.
+  - Everything is wired: re-running this script produces a
+    tab_lagrangian_sensitivity.tex consistent with Tables 1-2.
 
 1. ADVECTION HORIZON. Please run ONLY the 90-day variant (not 30 days).
    30 days is too short to capture Caribbean-wide dispersal and is not
@@ -117,10 +128,8 @@ def estimate_merged(label):
 
     xvars = ["exchange_x_sqrt", "treatment_x_sqrt", "sqrt_bwe", "mean_sst"]
 
-    # Shannon with persistence filter (uses shared helper from estimation_utils)
-    n_yrs = df.groupby(["segment_id", "species"])["year"].transform("nunique")
-    pers = df[n_yrs >= 2].copy()
-    sy_sha = pers.groupby(["segment_id", "year"]).apply(
+    # Shannon H' over all species detected at segment-year (no filter).
+    sy_sha = df.groupby(["segment_id", "year"]).apply(
         shannon, include_groups=False).reset_index(name="shannon")
 
     # Total abundance (segment-year sum of species-level occurrences)
@@ -130,6 +139,7 @@ def estimate_merged(label):
     sy = df.groupby(["segment_id", "year"]).agg(
         sqrt_bwe=("sqrt_bwe", "first"), mean_sst=("mean_sst", "mean"),
         iso3=("iso3", "first"),
+        country_basin=("country_basin", "first"),
         exchange_x_sqrt=("exchange_x_sqrt", "first"),
         treatment_x_sqrt=("treatment_x_sqrt", "first"),
     ).reset_index()
@@ -149,7 +159,7 @@ def estimate_merged(label):
     try:
         f_occ = "occurence ~ " + " + ".join(xvars) + " | segment_id + year + species"
         m = pf.fepois(f_occ, data=df.dropna(subset=["occurence"] + xvars),
-                      vcov={"CRV1": "iso3"}, fixef_rm="singleton")
+                      vcov={"CRV1": "country_basin"}, fixef_rm="singleton")
         _extract(m, "occ")
         print(f"  {label} OCC exch: {out['occ_exchange_x_sqrt_b']:+.4f} "
               f"({out['occ_exchange_x_sqrt_se']:.4f})  "
@@ -162,7 +172,7 @@ def estimate_merged(label):
     try:
         f_ab = "total_abundance ~ " + " + ".join(xvars) + " | segment_id + year"
         m = pf.fepois(f_ab, data=sy.dropna(subset=["total_abundance"] + xvars),
-                      vcov={"CRV1": "iso3"}, fixef_rm="singleton")
+                      vcov={"CRV1": "country_basin"}, fixef_rm="singleton")
         _extract(m, "ab")
         print(f"  {label} AB  exch: {out['ab_exchange_x_sqrt_b']:+.4f} "
               f"({out['ab_exchange_x_sqrt_se']:.4f})  "
@@ -175,7 +185,7 @@ def estimate_merged(label):
     try:
         f_sha = "shannon ~ " + " + ".join(xvars) + " | segment_id + year"
         m = pf.fepois(f_sha, data=sy.dropna(subset=["shannon"] + xvars),
-                      vcov={"CRV1": "iso3"}, fixef_rm="singleton")
+                      vcov={"CRV1": "country_basin"}, fixef_rm="singleton")
         _extract(m, "sha")
         print(f"  {label} SHA exch: {out['sha_exchange_x_sqrt_b']:+.4f} "
               f"({out['sha_exchange_x_sqrt_se']:.4f})  "

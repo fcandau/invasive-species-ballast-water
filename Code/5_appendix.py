@@ -101,19 +101,16 @@ def collapse_segment_year(df):
     )
     sy = sy.merge(sy_comp, on=["segment_id", "year"], how="left")
 
-    # Shannon needs the persistence filter (species seen in >=2 years), so it
-    # runs on a different sample. Vectorized via -sum(p log p) with the
-    # convention that 0*log(0) = 0.
-    n_yrs = df.groupby(["segment_id", "species"])["year"].transform("nunique")
-    pers = df[n_yrs >= 2].copy()
-    cell_total_p = pers.groupby(["segment_id", "year"])["occurence"].transform("sum")
-    p_pers = (pers["occurence"] / cell_total_p.replace(0, np.nan)).values
-    plogp = np.zeros_like(p_pers, dtype=float)
-    mask = (p_pers > 0) & np.isfinite(p_pers)
-    plogp[mask] = -p_pers[mask] * np.log(p_pers[mask])
-    sy_sha = (pers.assign(_plogp=plogp)
-                  .groupby(["segment_id", "year"], as_index=False)
-                  .agg(shannon=("_plogp", "sum")))
+    # Shannon H' over all species detected at the segment-year. Vectorized
+    # via -sum(p log p) with the convention that 0*log(0) = 0.
+    cell_total_p = df.groupby(["segment_id", "year"])["occurence"].transform("sum")
+    p_all = (df["occurence"] / cell_total_p.replace(0, np.nan)).values
+    plogp = np.zeros_like(p_all, dtype=float)
+    mask = (p_all > 0) & np.isfinite(p_all)
+    plogp[mask] = -p_all[mask] * np.log(p_all[mask])
+    sy_sha = (df.assign(_plogp=plogp)
+                .groupby(["segment_id", "year"], as_index=False)
+                .agg(shannon=("_plogp", "sum")))
     sy = sy.merge(sy_sha, on=["segment_id", "year"], how="left")
 
     return sy
