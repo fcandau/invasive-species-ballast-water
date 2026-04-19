@@ -44,6 +44,7 @@ import requests
 import xarray as xr
 import warnings
 import time
+import gc
 from lagrangian_utils import load_current_field, advect_particles
 
 warnings.filterwarnings("ignore", message=".*CRS.*")
@@ -947,6 +948,7 @@ def advect_all_particles(bwe_events, current_field):
             print(f"  Processed {done:,}/{n_total:,} events "
                   f"({100*done/n_total:.0f}%, "
                   f"{elapsed:.0f}s elapsed, ~{eta:.0f}s remaining)")
+            gc.collect()
 
     # Trim to actual size (in case some events had fewer particles)
     all_final_lats = all_final_lats[:pos]
