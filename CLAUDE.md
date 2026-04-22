@@ -28,10 +28,10 @@ The paper is `Article/main2.tex`.
 ### Headline results
 
 - Occurrence and abundance significant in both eras (Section 4, Table 1).
-- Shannon diversity significant in the treatment era only.
-- Composition: richness up, N common up, Berger-Parker down.
-- Counterfactual: ~18% of post-2012 transit-country IAS records attributable to the BWE-channel shift (95% CI 13.3-21.7%).
+- Shannon diversity significant in both eras (unfiltered; see locked inference memory).
+- Composition: richness up (event-study stable through 2019), N common up (event-study peaks 2015, attenuates by 2018-2019), Berger-Parker down (stable).
 - Triple-diff with Caribbean-native placebos: lionfish-specific differential and broader-non-native differential both highly significant (under-saturated specification — see "Open methodological issues" below).
+- **Do not use as a headline**: the counterfactual 18% number (§4.3) is fragile; the "no attenuation through 2019" claim is false for N common species. See `feedback_fragile_claims.md` in memory for details.
 
 ## Repository Structure
 

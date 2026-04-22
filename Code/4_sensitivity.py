@@ -248,8 +248,8 @@ if __name__ == "__main__":
     # 30-day run intentionally omitted (too short to capture Caribbean-wide
     # dispersal). Comment in or out to add/remove runs.
     configs = [
-        (50, 50, "50 days (K_h=50)"),
-        (60, 30, "K_h=30 (60 days)"),
+        (50, 50, r"50 days ($K_h=50$)"),
+        (60, 30, r"$K_h=30$ (60 days)"),
         # (30, 50, "30 days"),  # OMITTED: too short, see header
     ]
     results = [baseline]
