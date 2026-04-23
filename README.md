@@ -124,6 +124,7 @@ pdflatex main2 && biber main2 && pdflatex main2 && pdflatex main2
 | `tab_loo_shannon.tex` | LOO Shannon | `3_estimate.py` |
 | `tab_D1_noport.tex` | No-port subsample | `3_estimate.py` |
 | `tab_D1_monitoring.tex` | Monitoring control | `3_estimate.py` |
+| `tab_controls_full.tex` | Control coefficients for Tables 1--2 (SST, √BWE level), 6 columns, rendered as `sidewaystable` | `3_estimate.py` (Part 2b) |
 | `tab_placebo.tex` | Randomization inference + rotated-currents placebo (Section 4.5) | `placebo_ri.py` + `placebo_rotate.py` |
 | `falsification_macros.tex`, `counterfactual_macros.tex`, `triplediff_macros.tex`, `lionfish_macros.tex`, `overdispersion_macros.tex`, `placebo_ri_macros.tex`, `placebo_rotate_macros.tex` | Inline numbers loaded via preamble | `3_estimate.py`, `6_triple_diff.py`, `5_appendix.py`, `placebo_ri.py`, `placebo_rotate.py` |
 

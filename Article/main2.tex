@@ -444,7 +444,7 @@ Across all three outcomes, the pattern is consistent. Downstream coastlines reco
 
   \begin{minipage}{\linewidth}
   \footnotesize
-  \emph{Notes:} PPML. Treatment: $\text{Era} \times \sqrt{BWE^{\text{drift}}}$ (square root of drift-weighted BWE in thousands MT). Column~(1): occurrence (segment-species-year level) with segment, year, and species FE. Column~(2): total abundance = sum of occurrence counts (segment-year level). Column~(3): Shannon diversity H$'$ (segment-year level). Controls: $\sqrt{BWE^{\text{drift}}}$ level, sea surface temperature. Standard errors clustered at the country $\times$ basin level (see Section~\ref{sec:d1}); cluster counts reported in the table body. Bracketed cells below each standard error row report CR3 cluster-jackknife standard errors \parencite{MacKinnonNielsenWebb2023}. Singleton observations dropped \parencite{Correia2015}. Time period: 2007--2019. \sym{*} \(p<0.10\), \sym{**} \(p<0.05\), \sym{***} \(p<0.01\).
+  \emph{Notes:} PPML. Treatment: $\text{Era} \times \sqrt{BWE^{\text{drift}}}$ (square root of drift-weighted BWE in thousands MT). Column~(1): occurrence (segment-species-year level) with segment, year, and species FE. Column~(2): total abundance = sum of occurrence counts (segment-year level). Column~(3): Shannon diversity H$'$ (segment-year level). Controls (sea surface temperature and $\sqrt{BWE^{\text{drift}}}$ level) are included in every column; their coefficients are reported in Table~\ref{tab:controls_full} in \hyperref[app:B]{Appendix~B}. Standard errors clustered at the country $\times$ basin level (see Section~\ref{sec:d1}); cluster counts reported in the table body. Bracketed cells report cluster-jackknife (CR3) standard errors \parencite{MacKinnonNielsenWebb2023}. Singleton observations dropped \parencite{Correia2015}. Time period: 2007--2019. \sym{*} \(p<0.10\), \sym{**} \(p<0.05\), \sym{***} \(p<0.01\).
   \end{minipage}
 \end{table}
 
@@ -520,7 +520,7 @@ The pattern is consistent with mid-ocean exchange delivering a varied assemblage
 
   \begin{minipage}{\linewidth}
   \footnotesize
-  \emph{Notes:} Segment-year level. Column~(1): richness = count of distinct invasive species (PPML). Column~(2): number of common species = species with $\geq 5\%$ share of total abundance (PPML). Column~(3): Berger-Parker = maximum species share, a dominance index where higher values indicate greater single-species concentration (OLS). Controls: $\sqrt{BWE^{\text{drift}}}$ level, sea surface temperature. Segment and year FE. Standard errors clustered at the country $\times$ basin level; bracketed cells below each standard error row report CR3 cluster-jackknife standard errors \parencite{MacKinnonNielsenWebb2023}. Singleton observations dropped \parencite{Correia2015}. Time period: 2007--2019. \sym{*} \(p<0.10\), \sym{**} \(p<0.05\), \sym{***} \(p<0.01\).
+  \emph{Notes:} Segment-year level. Column~(1): richness = count of distinct invasive species (PPML). Column~(2): number of common species = species with $\geq 5\%$ share of total abundance (PPML). Column~(3): Berger-Parker = maximum species share, a dominance index where higher values indicate greater single-species concentration (OLS). Controls (sea surface temperature and $\sqrt{BWE^{\text{drift}}}$ level) are included in every column; their coefficients are reported in Table~\ref{tab:controls_full} in \hyperref[app:B]{Appendix~B}. Segment and year FE. Standard errors clustered at the country $\times$ basin level; bracketed cells report cluster-jackknife (CR3) standard errors \parencite{MacKinnonNielsenWebb2023}. Singleton observations dropped \parencite{Correia2015}. Time period: 2007--2019. \sym{*} \(p<0.10\), \sym{**} \(p<0.05\), \sym{***} \(p<0.01\).
   \end{minipage}
 \end{table}
 
@@ -635,6 +635,23 @@ A natural question is whether a negative binomial MLE would give more efficient 
 \section*{Appendix B: Robustness and Validation}\label{app:B}
 
 All robustness tables in this appendix use the main merged specification (Equation~\ref{eq:d1_seg}, drift exposure interacted with exchange-era and treatment-era dummies, 2007--2019). They assess the sensitivity of the main identification to alternative treatment construction, country composition, sample restrictions, and monitoring controls.
+
+\subsection*{Control coefficients}
+
+Table~\ref{tab:controls_full} reports the coefficients on the two controls included in every column of Tables~\ref{tab:D1_segment} and~\ref{tab:D1_composition}: $\sqrt{BWE^{\text{drift}}}$ (levels) and sea surface temperature.
+
+\begin{sidewaystable}
+  \centering
+  \caption{Control Coefficients for Tables~\ref{tab:D1_segment} and~\ref{tab:D1_composition}}
+  \label{tab:controls_full}
+  \input{../Output/Appendix/tab_controls_full}
+  \vspace{0.5em}
+
+  \begin{minipage}{\linewidth}
+  \footnotesize
+  \emph{Notes:} Coefficients on the two controls included in every column of Tables~\ref{tab:D1_segment} and~\ref{tab:D1_composition}. Columns~(1)--(3) reproduce the specifications of Table~\ref{tab:D1_segment} (occurrence, total abundance, Shannon diversity); Columns~(4)--(6) reproduce the specifications of Table~\ref{tab:D1_composition} (richness, number of common species, Berger-Parker). Each column includes the exchange-era and treatment-era $\sqrt{BWE^{\text{drift}}}$ interactions (reported in the main-text tables) as well as segment and year fixed effects; Column~(1) additionally includes species fixed effects. Columns~(1)--(2) and~(4)--(5) are PPML; Column~(3) is PPML on Shannon H$'$; Column~(6) is OLS. Standard errors clustered at the country $\times$ basin level. Time period: 2007--2019. \sym{*} \(p<0.10\), \sym{**} \(p<0.05\), \sym{***} \(p<0.01\).
+  \end{minipage}
+\end{sidewaystable}
 
 \subsection*{Treatment construction}
 

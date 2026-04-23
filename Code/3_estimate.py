@@ -301,30 +301,23 @@ if __name__ == "__main__":
         m2 = cr3_macros_t1[(var, "Abund")]
         m3 = cr3_macros_t1[(var, "Shannon")]
         mlines.append(
-            r"\quad\textit{CR3 jackknife}"
+            r"\quad\textit{Jackknife SE}"
             f"      & [{m1}] & [{m2}] & [{m3}] \\\\")
-
-    mlines.append(r"\addlinespace")
-    for var, label in [("sqrt_bwe", r"$\sqrt{BWE^{drift}}$ (levels)"),
-                        ("mean_sst", "Sea surface temp.")]:
-        c1, s1 = fmt_cell(res_occ, var)
-        c2, s2 = fmt_cell(res_abund, var)
-        c3, s3 = fmt_cell(res_sha, var)
-        mlines.append(f"{label}&{c1:>21s}&{c2:>21s}&{c3:>21s}\\\\")
-        mlines.append(f"            &{s1:>21s}&{s2:>21s}&{s3:>21s}\\\\")
 
     mlines.append(r"\addlinespace")
     mlines.append(f"Observations&{nobs(res_occ):>21s}&{nobs(res_abund):>21s}&{nobs(res_sha):>21s}\\\\")
     mlines.append(f"Mean dep.\\ var.&{oc['occurence'].mean():21.3f}&{ac['total_abundance'].mean():21.3f}&{sc['shannon'].mean():21.3f}\\\\")
     mlines.append(f"Clusters&{oc[CLUSTER].nunique():>21d}&{ac[CLUSTER].nunique():>21d}&{sc[CLUSTER].nunique():>21d}\\\\")
     mlines.append(r"\hline")
+    mlines.append(r"Controls (SST, $\sqrt{BWE^{drift}}$ level)&    \cmark{}&    \cmark{}&    \cmark{}\\")
     mlines.append(r"Segment FE            &    \cmark{}&    \cmark{}&    \cmark{}\\")
     mlines.append(r"Year FE               &    \cmark{}&    \cmark{}&    \cmark{}\\")
     mlines.append(r"Species FE            &    \cmark{}&            &            \\")
     mlines.append(r"\hline\hline")
     mlines.append(r"\end{tabular}")
     mlines.append(r"% PPML. Treatment: sqrt(BWE_drift) x era dummies.")
-    mlines.append(r"% SE clustered at country x basin level; CR3 jackknife SE in brackets.")
+    mlines.append(r"% SE clustered at country x basin level; cluster-jackknife (CR3) SE in brackets.")
+    mlines.append(r"% Control coefficients (SST, sqrt(BWE) level) reported in Appendix B, tab_controls_full.")
 
     (TAB / "tab_merged.tex").write_text("\n".join(mlines), encoding="utf-8")
     print(f"  Saved: tab_merged.tex")
@@ -463,23 +456,18 @@ if __name__ == "__main__":
     clines.append(r"            &\multicolumn{1}{c}{Richness}&\multicolumn{1}{c}{N common}&\multicolumn{1}{c}{Berger-Parker}\\")
     clines.append(r"\hline")
     for var, label in [("exchange_x_sqrt", r"Exchange era (2012--15) $\times$ $\sqrt{BWE^{drift}}$"),
-                        ("treatment_x_sqrt", r"Treatment era (2016--19) $\times$ $\sqrt{BWE^{drift}}$"),
-                        ("sqrt_bwe", r"$\sqrt{BWE^{drift}}$ (levels)"),
-                        ("mean_sst", "Sea surface temp.")]:
+                        ("treatment_x_sqrt", r"Treatment era (2016--19) $\times$ $\sqrt{BWE^{drift}}$")]:
         c1, s1 = fmt_cell(res_rich, var)
         c2, s2 = fmt_cell(res_ncom, var)
         c3, s3 = fmt_cell(res_bp, var)
         clines.append(f"{label}&{c1:>21s}&{c2:>21s}&{c3:>21s}\\\\")
         clines.append(f"            &{s1:>21s}&{s2:>21s}&{s3:>21s}\\\\")
-        if var in ("exchange_x_sqrt", "treatment_x_sqrt"):
-            m1 = cr3_macros_t2[(var, "Rich")]
-            m2 = cr3_macros_t2[(var, "NCom")]
-            m3 = cr3_macros_t2[(var, "BP")]
-            clines.append(
-                r"\quad\textit{CR3 jackknife}"
-                f"      & [{m1}] & [{m2}] & [{m3}] \\\\")
-        if var == "treatment_x_sqrt":
-            clines.append(r"\addlinespace")
+        m1 = cr3_macros_t2[(var, "Rich")]
+        m2 = cr3_macros_t2[(var, "NCom")]
+        m3 = cr3_macros_t2[(var, "BP")]
+        clines.append(
+            r"\quad\textit{Jackknife SE}"
+            f"      & [{m1}] & [{m2}] & [{m3}] \\\\")
     clines.append(r"\addlinespace")
     clines.append(f"Observations&{nobs(res_rich):>21s}&{nobs(res_ncom):>21s}&{nobs(res_bp):>21s}\\\\")
     # Count clusters on the SAME dropna filter the regression uses
@@ -492,16 +480,74 @@ if __name__ == "__main__":
         f"{msy.dropna(subset=['n_common','sqrt_bwe','mean_sst'])[CLUSTER].nunique():>21d}&"
         f"{msy.dropna(subset=['berger_parker','sqrt_bwe','mean_sst'])[CLUSTER].nunique():>21d}\\\\")
     clines.append(r"\hline")
+    clines.append(r"Controls (SST, $\sqrt{BWE^{drift}}$ level)&    \cmark{}&    \cmark{}&    \cmark{}\\")
     clines.append(r"Segment FE            &    \cmark{}&    \cmark{}&    \cmark{}\\")
     clines.append(r"Year FE               &    \cmark{}&    \cmark{}&    \cmark{}\\")
     clines.append(r"\hline\hline")
     clines.append(r"\end{tabular}")
     clines.append(r"% Richness, N common: PPML (counts). Berger-Parker: OLS (proportion).")
     clines.append(r"% N common = species with share >= 5%. Berger-Parker = max(p_i).")
-    clines.append(r"% SE clustered at country x basin; CR3 jackknife SE in brackets.")
+    clines.append(r"% SE clustered at country x basin; cluster-jackknife (CR3) SE in brackets.")
+    clines.append(r"% Control coefficients (SST, sqrt(BWE) level) reported in Appendix B, tab_controls_full.")
 
     (TAB / "tab_merged_composition.tex").write_text("\n".join(clines), encoding="utf-8")
     print(f"  Saved: tab_merged_composition.tex")
+
+    # ==================================================================
+    # PART 2b: Controls-only appendix table (SST, sqrt(BWE) level)
+    # ==================================================================
+    # Reports the control coefficients that were stripped from Tables 1 and 2
+    # in the main text. Six columns matching the main-text outcomes.
+    print("\n" + "=" * 70)
+    print("PART 2b: Controls-only appendix table (tab_controls_full)")
+    print("=" * 70)
+
+    results_all = [res_occ, res_abund, res_sha, res_rich, res_ncom, res_bp]
+    headers = ["Occurrence", "Abundance", "Shannon H$'$",
+               "Richness", "N common", "Berger-Parker"]
+
+    xlines = []
+    xlines.append(r"\begin{tabular}{l*{6}{c}}")
+    xlines.append(r"\hline\hline")
+    xlines.append(
+        r"            &\multicolumn{1}{c}{(1)}&\multicolumn{1}{c}{(2)}"
+        r"&\multicolumn{1}{c}{(3)}&\multicolumn{1}{c}{(4)}"
+        r"&\multicolumn{1}{c}{(5)}&\multicolumn{1}{c}{(6)}\\")
+    xlines.append(
+        "            "
+        + "".join(f"&\\multicolumn{{1}}{{c}}{{{h}}}" for h in headers)
+        + r"\\")
+    xlines.append(r"\hline")
+    for var, label in [("sqrt_bwe", r"$\sqrt{BWE^{drift}}$ (levels)"),
+                        ("mean_sst", "Sea surface temp.")]:
+        cells = [fmt_cell(r, var) for r in results_all]
+        coef_row = label + "".join(f"&{c:>21s}" for c, _ in cells) + r"\\"
+        se_row = "            " + "".join(f"&{s:>21s}" for _, s in cells) + r"\\"
+        xlines.append(coef_row)
+        xlines.append(se_row)
+    xlines.append(r"\addlinespace")
+    obs_cells = "".join(f"&{nobs(r):>21s}" for r in results_all)
+    xlines.append(f"Observations{obs_cells}\\\\")
+    xlines.append(r"\hline")
+    # Era interactions, segment/year FE are present in every column; species FE
+    # only in Column (1).
+    xlines.append(
+        r"Era $\times$ $\sqrt{BWE^{drift}}$"
+        + "    &    \\cmark{}" * 6 + r"\\")
+    xlines.append(r"Segment FE            " + "    &    \\cmark{}" * 6 + r"\\")
+    xlines.append(r"Year FE               " + "    &    \\cmark{}" * 6 + r"\\")
+    xlines.append(
+        r"Species FE            "
+        r"&    \cmark{}&            &            "
+        r"&            &            &            \\")
+    xlines.append(r"\hline\hline")
+    xlines.append(r"\end{tabular}")
+    xlines.append(r"% Control coefficients from Tables 1 and 2 of the main text.")
+    xlines.append(r"% Six columns: Occ / Abundance / Shannon (Table 1), then Richness / N common / Berger-Parker (Table 2).")
+    xlines.append(r"% SE clustered at country x basin level.")
+
+    (APPENDIX / "tab_controls_full.tex").write_text("\n".join(xlines), encoding="utf-8")
+    print(f"  Saved: tab_controls_full.tex")
 
     # ==================================================================
     # PART 3: Event study (3-panel, 2007-2019)

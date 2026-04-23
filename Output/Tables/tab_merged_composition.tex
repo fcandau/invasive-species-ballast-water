@@ -3,25 +3,22 @@
             &\multicolumn{1}{c}{(1)}&\multicolumn{1}{c}{(2)}&\multicolumn{1}{c}{(3)}\\
             &\multicolumn{1}{c}{Richness}&\multicolumn{1}{c}{N common}&\multicolumn{1}{c}{Berger-Parker}\\
 \hline
-Exchange era (2012--15) $\times$ $\sqrt{BWE^{drift}}$&               0.0464&      0.0564\sym{***}&     -0.0192\sym{***}\\
-            &             (0.0343)&             (0.0150)&             (0.0040)\\
-\quad\textit{CR3 jackknife}      & [\CRthreeRichExch] & [\CRthreeNComExch] & [\CRthreeBPExch] \\
-Treatment era (2016--19) $\times$ $\sqrt{BWE^{drift}}$&      0.1118\sym{***}&      0.0635\sym{***}&     -0.0280\sym{***}\\
-            &             (0.0385)&             (0.0224)&             (0.0074)\\
-\quad\textit{CR3 jackknife}      & [\CRthreeRichTreat] & [\CRthreeNComTreat] & [\CRthreeBPTreat] \\
+Exchange era (2012--15) $\times$ $\sqrt{BWE^{drift}}$&               0.0410&      0.0539\sym{***}&     -0.0182\sym{***}\\
+            &             (0.0355)&             (0.0165)&             (0.0044)\\
+\quad\textit{Jackknife SE}      & [\CRthreeRichExch] & [\CRthreeNComExch] & [\CRthreeBPExch] \\
+Treatment era (2016--19) $\times$ $\sqrt{BWE^{drift}}$&      0.1144\sym{***}&      0.0685\sym{***}&     -0.0292\sym{***}\\
+            &             (0.0391)&             (0.0232)&             (0.0072)\\
+\quad\textit{Jackknife SE}      & [\CRthreeRichTreat] & [\CRthreeNComTreat] & [\CRthreeBPTreat] \\
 \addlinespace
-$\sqrt{BWE^{drift}}$ (levels)&              -0.0556&              -0.0078&        0.0277\sym{*}\\
-            &             (0.0515)&             (0.0499)&             (0.0140)\\
-Sea surface temp.&       -0.7015\sym{*}&              -0.0872&               0.1195\\
-            &             (0.3807)&             (0.1710)&             (0.1092)\\
-\addlinespace
-Observations&                  743&                  743&                  743\\
-Clusters&                   33&                   33&                   33\\
+Observations&                  724&                  724&                  724\\
+Clusters&                   32&                   32&                   32\\
 \hline
+Controls (SST, $\sqrt{BWE^{drift}}$ level)&    \cmark{}&    \cmark{}&    \cmark{}\\
 Segment FE            &    \cmark{}&    \cmark{}&    \cmark{}\\
 Year FE               &    \cmark{}&    \cmark{}&    \cmark{}\\
 \hline\hline
 \end{tabular}
 % Richness, N common: PPML (counts). Berger-Parker: OLS (proportion).
 % N common = species with share >= 5%. Berger-Parker = max(p_i).
-% SE clustered at country x basin; CR3 jackknife SE in brackets.
+% SE clustered at country x basin; cluster-jackknife (CR3) SE in brackets.
+% Control coefficients (SST, sqrt(BWE) level) reported in Appendix B, tab_controls_full.

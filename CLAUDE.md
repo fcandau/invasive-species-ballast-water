@@ -89,9 +89,10 @@ Output/
 | `fig_bwe_eez.png` | Figure | `1_estim_D1.py` | Appendix A |
 | `fig_overdispersion.png` | Figure | `5_appendix.py` | Data |
 | `tab_stat_desc.tex` | Table | `5_appendix.py` | Appendix B |
-| `tab_merged.tex` | Table | `3_estimate.py` | Section 4 (Occ / Abundance / Shannon) |
-| `tab_merged_composition.tex` | Table | `3_estimate.py` | Section 5 (Richness / N common / Berger-Parker) |
+| `tab_merged.tex` | Table | `3_estimate.py` | Section 4 (Occ / Abundance / Shannon) — controls stripped; ✓ indicator row only |
+| `tab_merged_composition.tex` | Table | `3_estimate.py` | Section 5 (Richness / N common / Berger-Parker) — controls stripped; ✓ indicator row only |
 | `tab_triple_diff.tex` | Table | `6_triple_diff.py` | Section 5.3 (Lionfish + 16 non-natives) |
+| `tab_controls_full.tex` | Table | `3_estimate.py` (Part 2b) | Appendix B (control coefficients for Tables 1--2, 6 columns, wrapped in `sidewaystable`) |
 | `fig_es_merged.png` | Figure | `3_estimate.py` | Section 4 (3-panel event study) |
 | `fig_es_composition.png` | Figure | `3_estimate.py` | Section 5 (3-panel composition event study) |
 | `fig_bwe_volumes.png` | Figure | `3_estimate.py` | Section 4 (BWE volumes + BWTS adoption) |
@@ -199,6 +200,8 @@ All scripts auto-detect the root path via `Path(__file__).resolve().parent.paren
 - **Output naming:** `type_topic_detail.ext` (e.g., `tab_merged.tex`, `fig_es_merged.png`). No script numbers in filenames.
 - **Macro files** (`*_macros.tex` in `Output/Appendix/`) carry inline numbers from scripts to the paper. Always written with `\renewcommand` and loaded via `\providecommand` fallback in the preamble.
 - **Inline numbers in results prose:** never inline `(p<0.01)`, stars, or coefficient values. The table carries the numbers; `(Column~1)` is the only pointer needed.
+- **Main DiD tables strip control coefficients.** Tables 1 (`tab_merged`) and 2 (`tab_merged_composition`) show only the era × √BWE interactions; a `Controls (SST, √BWE level)` ✓ row sits in the FE block. The control coefficients for both tables are reported together in `tab_controls_full` (Appendix B, six columns, `sidewaystable`).
+- **Jackknife row label.** The row beneath each standard-error row is labelled `\textit{Jackknife SE}` (not `CR3 jackknife`). The full technical label "cluster-jackknife (CR3) standard errors \parencite{MacKinnonNielsenWebb2023}" appears once in the table note and nowhere else.
 
 ## Particle caches (DO NOT DELETE)
 
